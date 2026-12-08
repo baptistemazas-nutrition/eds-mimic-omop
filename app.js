@@ -285,6 +285,9 @@ const TABLES_MIMIC = { patients: "Patients : sexe, âge d'ancrage, date de déc�
   inputevents: "Perfusions, insuline IV et nutrition de réanimation" };
 const DOM_TABLE = { patients: ["sexe"], admissions: ["race", "ethnie"], services: ["service"], labevents: ["biologie", "unite"], chartevents: ["reanimation"],
   omr: ["omr"], prescriptions: ["medicament", "voie"], emar: ["medicament"], inputevents: ["nutrition", "medicament"] };
+const STATUTS_EMAR = { Administered: "administrée", "Not Given per Sliding Scale": "non donnée : glycémie sous le seuil de l'échelle", "Not Given": "non donnée",
+  Confirmed: "confirmée", Started: "perfusion débutée", "Hold Dose": "dose suspendue", "in Other Location": "notée dans un autre service", "Delayed Administered": "administrée en retard",
+  "Stopped - Unscheduled": "arrêtée hors programme", "Administered in Other Location": "administrée dans un autre service", Stopped: "arrêtée", "(vide)": "sans statut" };
 const STATUT_AL = { valide: ["aligné", "bon"], repris_ohdsi: ["aligné (OHDSI)", "bon"], ambigu: ["ambigu", "attention"], non_aligne: ["non aligné", "alerte"],
   ecarte: ["écarté", "neutre"], regroupement_local: ["regroupé", "info"] };
 const CIBLES = ["PERSON", "DEATH", "VISIT_OCCURRENCE", "OBSERVATION_PERIOD", "VISIT_DETAIL", "CONDITION_OCCURRENCE", "OBSERVATION", "MEASUREMENT", "DRUG_EXPOSURE", "PROCEDURE_OCCURRENCE"];
@@ -345,7 +348,12 @@ function detailEtl() {
       <div class="tableau"><table><thead><tr><th>Domaine du concept standard</th><th>Table OMOP</th><th class="num">Lignes</th><th class="num">Codes</th></tr></thead><tbody>${d.map(([dom, n, c, z]) =>
         `<tr><td>${dom}</td><td class="code">${cible[dom] ?? dom}</td><td class="num">${fr.format(n)}${z ? `<span class="petit"> dont ${fr.format(z)} sans concept</span>` : ""}</td><td class="num">${fr.format(c)}</td></tr>`).join("")}</tbody></table></div>`; },
     prescriptions: () => { const [n, ndc, rx, via] = D.auto.prescriptions;
-      return `<p class="note">NDC (code produit américain) → RxNorm par «&nbsp;Maps to&nbsp;»&nbsp;: <b>${fr.format(via)}</b> prescriptions sur ${fr.format(n)} (${pct(via, n)})&nbsp;; ${fr.format(rx - via)} de plus par un libellé aligné à la main&nbsp;; ${fr.format(n - rx)} restent sans concept (NDC absent ou dispositif&nbsp;: pompe, seringue).</p>`; },
+      return `<p class="note">NDC (code produit américain) → RxNorm par «&nbsp;Maps to&nbsp;»&nbsp;: <b>${fr.format(via)}</b> prescriptions sur ${fr.format(n)} (${pct(via, n)})&nbsp;; ${fr.format(rx - via)} de plus par un libellé aligné à la main&nbsp;; ${fr.format(n - rx)} restent sans concept (NDC absent ou dispositif&nbsp;: pompe, seringue).</p>
+      <img class="schema-img" src="ndc_rxnorm_atc.png" alt="Un code NDC en trois segments (laboratoire, produit, conditionnement), relié par Maps to au concept RxNorm, puis à l'ingrédient et aux classes ATC">`; },
+    emar: () => { const e = D.auto.emar, tot = somme(e, x => x[1]);
+      return `<p class="note">L'eMAR est la traçabilité infirmière de l'administration, déployée à l'hôpital en 2011-2013 (rien avant)&nbsp;: l'infirmière scanne le code-barres du médicament et celui du bracelet du patient, puis note un statut. Statuts des ${fr.format(tot)} lignes d'insuline&nbsp;: seuls les statuts d'administration sont chargés dans DRUG_EXPOSURE.</p>
+      <div class="tableau"><table><thead><tr><th>Statut eMAR</th><th>Sens</th><th class="num">Lignes</th><th>Entrepôt</th></tr></thead><tbody>${e.map(([s, n, ok]) =>
+        `<tr><td class="code">${echapper(s)}</td><td>${STATUTS_EMAR[s.trim()] ?? ""}</td><td class="num">${fr.format(n)}</td><td><span class="puce ${ok ? "bon" : "neutre"}">${ok ? "chargé" : "non chargé"}</span></td></tr>`).join("")}</tbody></table></div>`; },
     labevents: () => { const [it, itok, n, nok] = D.auto.biologie;
       return `<p class="note">${fr.format(itok)} analyses sur ${fr.format(it)} alignées sur LOINC (${fr.format(n === 0 ? 0 : nok)} résultats sur ${fr.format(n)}, ${pct(nok, n)})&nbsp;: les ${fr.format(D.alignes.filter(a => a[0] === "biologie").length)} analyses du thème à la main, les autres par la table de correspondance publiée par OHDSI.</p>`; } };
   const filtres = Object.entries(STATUT_AL).filter(([k]) => al.some(a => a[8] === k));
@@ -353,7 +361,7 @@ function detailEtl() {
   el.innerHTML = `<span class="surtitre">Table MIMIC</span><h3 class="code" style="font-size:20px;margin:4px 0">${t}</h3>
     <p class="note">${TABLES_MIMIC[t] ?? ""}${v ? ` · ${fr.format(v[2])} lignes, ${v[5] === "tout" ? "toutes gardées" : `${fr.format(v[6])} gardées`}` : ""}</p>
     <div class="detail-g"><div><h4 class="titre-detail">Règles de transformation <span class="petit">(Rabbit-in-a-Hat)</span></h4><div class="tableau"><table class="regles">${regles(lignes)}</table></div></div>
-    <div>${auto[t] ? `<h4 class="titre-detail">Alignement automatique</h4>${auto[t]()}` : ""}
+    <div>${auto[t] ? `<h4 class="titre-detail">${t === "emar" ? "Statuts de l'eMAR pour l'insuline" : "Alignement automatique"}</h4>${auto[t]()}` : ""}
     ${al.length ? `<h4 class="titre-detail">Alignements faits à la main <span class="petit">(${al.length} termes, vérifiés dans Athena à chaque construction)</span></h4>
       <div class="puces" style="margin:6px 0 10px"><button class="puce" data-s="" aria-pressed="${!filtreStatut}">Tous (${al.length})</button>${filtres.map(([k, [lib]]) =>
         `<button class="puce" data-s="${k}" aria-pressed="${filtreStatut === k}">${lib} (${al.filter(a => a[8] === k).length})</button>`).join("")}</div>

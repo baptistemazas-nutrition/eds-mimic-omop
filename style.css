@@ -205,3 +205,4 @@ table.regles td.code { white-space: nowrap; font-size: 12.5px; }
 table.regles tr.groupe-regle td { background: var(--piste); padding: 8px 10px; font-weight: 600; }
 table.alignes { font-size: 14px; }
 table.alignes td { padding: 8px 8px; }
+.schema-img { display: block; width: 100%; max-width: 760px; margin: 12px 0 4px; border-radius: 10px; border: 1px solid var(--ligne); background: #fff; }
