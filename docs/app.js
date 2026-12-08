@@ -60,7 +60,7 @@ function glycemie() {
   const hba = sup200.filter(s => s.hba1c);
   $("#kpi").innerHTML = [
     kpi("info", eff(sup200.length), "séjours avec une glycémie ≥ 2\u00a0g/L", `sur ${fr.format(avec.length)} séjours avec au moins une glycémie`, sup200.length / avec.length),
-    kpi("bon", `${eff(ins.length)} <small>sur ${pers.length}</small>`, "glycémies ≥ 2,5\u00a0g/L suivies d'insuline dans les 6 h", pct(ins.length, pers.length), ins.length / pers.length),
+    kpi("bon", `${eff(ins.length)} <small>sur ${pers.length}</small>`, "séjours à ≥ 2,5\u00a0g/L avec insuline dans les 6 h", pct(ins.length, pers.length), ins.length / pers.length),
     kpi("alerte", eff(sans.length), "séjours à ≥ 2\u00a0g/L ou HbA1c ≥ 6,5\u00a0% sans traitement administré", `sur ${cible.length} séjours concernés ; ${eff(sans.filter(s => s.emar && !s.prescrit).length)} tracés par l'eMAR et sans insuline prescrite`, sans.length / cible.length),
     kpi("alerte", `${eff(hba.length)} <small>sur ${sup200.length}</small>`, "HbA1c disponible après une glycémie ≥ 2\u00a0g/L", `${pct(hba.length, sup200.length)} : elle seule confirme un diabète`, hba.length / sup200.length)
   ].join("");
@@ -228,7 +228,7 @@ function accueil() {
   const axe = (lien, coul, num, titre, question, chiffres) => `<a class="axe" href="${lien}" style="--c:${coul}"><span class="surtitre">Axe ${num}</span><h2>${titre}</h2><p>${question}</p>
     <div class="axe-chiffres">${chiffres.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("")}</div><span class="aller">Ouvrir l'axe ${num} →</span></a>`;
   $("#axes").innerHTML = axe("#glycemie", C.orange, 1, "Glycémie à l'hôpital", "Les hyperglycémies sont-elles repérées et traitées, les hypoglycémies resucrées&nbsp;?",
-      [[eff(s200.length), "séjours avec une glycémie ≥ 2 g/L"], [pct(ins.length, s250.length), "des ≥ 2,5 g/L suivies d'insuline en 6 h"], [eff(somme(S, s => s.hypos)), "hypoglycémies < 0,70 g/L"]])
+      [[eff(s200.length), "séjours avec une glycémie ≥ 2 g/L"], [pct(ins.length, s250.length), "des séjours à ≥ 2,5 g/L avec insuline en 6 h"], [eff(somme(S, s => s.hypos)), "hypoglycémies < 0,70 g/L"]])
     + axe("#diabete", C.bleu, 2, "Diabète au long cours", "Le diabète est-il repéré, équilibré et traité selon les recommandations de la HAS&nbsp;?",
       [[eff(dernier.filter(estDiabetique).length), "patients diabétiques"], [pct(a1c.length, dia.length), "des séjours avec une HbA1c récente"], [eff(dep.length), "séjours à dépister"]]);
   architecture("#architecture");
