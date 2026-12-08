@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glycémie à l'hôpital · entrepôt OMOP sur MIMIC-IV demo</title>
+<meta name="description" content="Entrepôt de données de santé au modèle OMOP CDM 5.4, construit sur MIMIC-IV demo : repérer et suivre la prise en charge de l'hyperglycémie à l'hôpital.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f2a44'/%3E%3Cpath d='M5 20h5l3-9 4 14 3-8h7' fill='none' stroke='%23ff8a3d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script src="lib/vega.min.js"></script>
+<script src="lib/vega-lite.min.js"></script>
+<script src="lib/vega-embed.min.js"></script>
+</head>
+<body>
+<header class="barre">
+  <div class="dedans">
+    <a class="marque" href="#accueil">
+      <svg width="38" height="38" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f2a44"/><path d="M5 20h5l3-9 4 14 3-8h7" fill="none" stroke="#ff8a3d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><b>Glycémie à l'hôpital</b><small>Entrepôt OMOP · MIMIC-IV demo</small></span>
+    </a>
+    <nav aria-label="Pages">
+      <a href="#accueil">Tableau de bord</a>
+      <a href="#revoir">Séjours à revoir</a>
+      <a href="#dossier">Dossier patient</a>
+      <a href="#population">Population</a>
+      <a href="#demarche">Démarche</a>
+      <a href="#apropos">À propos</a>
+    </nav>
+    <label class="bascule"><input type="checkbox" id="masquer" role="switch" checked> Effectifs &lt; 5 masqués</label>
+  </div>
+</header>
+
+<main>
+<p id="attente">Chargement de l'entrepôt…</p>
+
+<section id="accueil" hidden>
+  <div class="entete">
+    <span class="surtitre">Question clinique</span>
+    <h1>L'hyperglycémie des patients hospitalisés est&#8209;elle repérée et traitée&nbsp;?</h1>
+    <p class="chapeau">Indicateurs de l'American Diabetes Association calculés par séjour dans un entrepôt OMOP construit sur MIMIC-IV demo (100 patients, 275 séjours). Glycémies en g/L&nbsp;; seuils de 0,70 et 1,80&nbsp;g/L.</p>
+  </div>
+  <div class="grille g4" id="kpi"></div>
+  <div class="grille g2 bloc">
+    <div class="carte"><h3>Insuline dans les 24&nbsp;h d'une hyperglycémie persistante</h3><p class="note">Au moins deux glycémies ≥ 1,80&nbsp;g/L en 24&nbsp;h</p><div class="barres" id="barres-insuline"></div></div>
+    <div class="carte"><h3>Toutes les glycémies du séjour</h3><p class="note">Veineuses du laboratoire partout, capillaires en réanimation&nbsp;; classes de 0,10&nbsp;g/L</p><div class="fig" id="fig-distribution"></div></div>
+  </div>
+  <div class="grille g2 bloc">
+    <div class="carte"><h3>Protocole hypoglycémie&nbsp;: prévu, puis appliqué</h3><p class="note">Resucrage prescrit «&nbsp;si besoin&nbsp;» chez les patients sous insuline, puis resucrage tracé dans l'heure d'une glycémie &lt; 0,70&nbsp;g/L</p><div class="barres" id="barres-protocole"></div></div>
+    <div class="carte"><h3>Ce que les données ne voient pas</h3>
+      <ul class="note" style="padding-left:18px;display:grid;gap:8px;margin:8px 0 0">
+        <li>Hors réanimation, pas de glycémie capillaire&nbsp;: la glycémie veineuse du laboratoire en tient lieu, environ une par jour contre cinq en réanimation.</li>
+        <li>La traçabilité de l'administration (eMAR) manque pour 92 des 152 séjours antérieurs à octobre 2015&nbsp;: l'insuline donnée dans les services y est invisible.</li>
+        <li>Le resucrage oral (jus, sucre) n'est pas tracé comme un médicament.</li>
+        <li>Les diagnostics ne sont pas datés&nbsp;: ils sont codés en fin de séjour.</li>
+      </ul></div>
+  </div>
+  <div class="bloc liens">
+    <a class="lien" href="#revoir"><b>Séjours à revoir →</b><span>La liste d'audit&nbsp;: hyperglycémies non traitées, hypoglycémies sans resucrage.</span></a>
+    <a class="lien" href="#dossier"><b>Dossier patient →</b><span>Glycémies, insulines et resucrages sur la frise du séjour.</span></a>
+    <a class="lien" href="#demarche"><b>Démarche →</b><span>Des 31 tables de MIMIC à l'entrepôt OMOP&nbsp;: minimisation, alignements, qualité.</span></a>
+  </div>
+</section>
+
+<section id="revoir" hidden>
+  <div class="entete">
+    <span class="surtitre">Audit rétrospectif</span>
+    <h1>Séjours à revoir</h1>
+    <p class="chapeau">Chaque séjour où un critère de prise en charge n'est pas rempli. Un clic ouvre le dossier.</p>
+  </div>
+  <div class="puces" id="filtres-alertes"></div>
+  <p class="note" id="definitions-alertes" style="margin:10px 0 16px"></p>
+  <div class="carte tableau"><table id="table-revoir"></table></div>
+  <p class="avert bloc">Données de démonstration désidentifiées (MIMIC-IV demo)&nbsp;: les dates sont décalées et l'identifiant affiché est un pseudonyme de l'entrepôt. Aucune de ces lignes ne concerne un patient hospitalisé aujourd'hui.</p>
+</section>
+
+<section id="dossier" hidden>
+  <div class="dossier">
+    <aside class="liste-patients">
+      <input type="search" id="recherche" placeholder="Rechercher un patient (P…)" aria-label="Rechercher un patient">
+      <ol id="liste-patients"></ol>
+      <p class="petit">Le nombre en orange compte les alertes de ses séjours.</p>
+    </aside>
+    <div class="fiche" id="fiche"></div>
+  </div>
+</section>
+
+<section id="population" hidden>
+  <div class="entete">
+    <span class="surtitre">Population</span>
+    <h1>Qui sont les patients&nbsp;?</h1>
+    <p class="chapeau">Table 1 des séjours&nbsp;: toute la base, puis la population d'analyse (au moins une glycémie), puis les séjours en hyperglycémie.</p>
+  </div>
+  <div class="carte tableau"><table class="t1" id="table1"></table><p class="petit" style="margin-top:10px">n (%) des séjours, ou médiane [Q1&nbsp;; Q3]. L'IMC et la situation d'obésité sont ceux du patient (mesures ambulatoires).</p></div>
+  <div class="bloc">
+    <h2>Construire une cohorte</h2>
+    <p class="note">Les filtres agissent sur les 275 séjours de l'entrepôt&nbsp;; par exemple, la question du jury&nbsp;: patients de 70 ans et plus, diabétiques, sous insuline.</p>
+    <div class="carte"><div class="filtres" id="filtres-cohorte"></div>
+      <div class="resultat-cohorte" id="resultat-cohorte"></div>
+      <div class="tableau"><table id="table-cohorte"></table></div></div>
+  </div>
+</section>
+
+<section id="demarche" hidden>
+  <div class="entete">
+    <span class="surtitre">Démarche</span>
+    <h1>Des 31 tables de MIMIC à l'entrepôt OMOP</h1>
+    <p class="chapeau">Principe de minimisation&nbsp;: seules les données utiles à la question entrent dans l'entrepôt, puis elles sont standardisées, contrôlées et mises à disposition.</p>
+  </div>
+  <div class="carte"><h3>Volumétrie de MIMIC-IV demo 2.2</h3><p class="note">Lignes par table, échelle logarithmique&nbsp;; la couleur dit ce que nous gardons</p><div class="legende" id="legende-volumetrie"></div><div class="fig haute" id="fig-volumetrie"></div></div>
+  <div class="bloc"><h2>L'entonnoir de la minimisation</h2><p class="note">Des fichiers sources à la couche thématique interrogée par les indicateurs</p><div class="entonnoir" id="entonnoir"></div></div>
+  <div class="bloc"><h2>Ce que devient chaque table</h2><p class="note">Correspondances documentées avec Rabbit-in-a-Hat (OHDSI)&nbsp;: une flèche par table source et table OMOP</p><div class="carte schema" id="schema"></div></div>
+  <div class="bloc grille g2">
+    <div class="carte"><h3>Alignements faits à la main</h3><p class="note">Chaque concept vérifié dans les vocabulaires Athena à chaque construction</p><div class="tableau"><table id="table-alignements"></table></div></div>
+    <div class="carte"><h3>Tables OMOP</h3><p class="note">Lignes chargées dans l'entrepôt</p><div class="tableau"><table id="table-omop"></table></div></div>
+  </div>
+  <div class="bloc"><h2>Ce qu'apporte la standardisation</h2><p class="note">Chaque question écrite deux fois&nbsp;: sur les codes sources de MIMIC, puis sur les concepts standard d'OMOP</p><div class="grille g3" id="requetes"></div></div>
+  <div class="bloc"><h2>Contrôles qualité</h2><p class="note">Recalculés à chaque construction (cadre de Kahn&nbsp;: conformité, complétude, plausibilité)</p><div class="carte tableau"><table id="table-qualite"></table></div></div>
+</section>
+
+<section id="apropos" hidden>
+  <div class="entete">
+    <span class="surtitre">À propos</span>
+    <h1>Un projet du M2 MODES</h1>
+    <p class="chapeau">UE Entrepôts de données de santé, Université Paris Cité, 2026-2027&nbsp;: Baptiste Mazas, Alan Szymczak, Ella Souici.</p>
+  </div>
+  <div class="grille g2">
+    <div class="carte"><h3>Données</h3><p class="note" id="meta" style="margin-top:6px"></p></div>
+    <div class="carte"><h3>Reconstruire</h3><p class="note" style="margin-top:6px">Le dépôt de code reconstruit l'entrepôt en une commande (<span class="code">python construire.py</span>), puis cette page (<span class="code">python interface/exporter.py</span>). Elle se consulte aussi sans réseau&nbsp;: <span class="code">python -m http.server -d interface/site</span>.</p></div>
+  </div>
+  <p class="avert bloc">Outil de démonstration pédagogique&nbsp;: il ne sert pas à soigner. Les résultats, sur 100 patients, sont descriptifs.</p>
+</section>
+</main>
+
+<footer><div class="dedans"><span>Données&nbsp;: MIMIC-IV Clinical Database Demo 2.2 (PhysioNet), licence ODbL&nbsp;; base dérivée sous la même licence.</span><span>Vocabulaires OMOP&nbsp;: Athena (OHDSI).</span></div></footer>
+<script src="app.js"></script>
+</body>
+</html>
