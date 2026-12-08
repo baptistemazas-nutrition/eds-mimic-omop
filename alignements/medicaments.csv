@@ -1,0 +1,22 @@
+domaine,code_source,libelle_source,vocabulaire_cible,code_cible,concept_id_attendu,libelle_cible,equivalence,statut,justification
+medicament,Insulin,Insulin,RxNorm,253182,1596977,"insulin, regular, human",plus_large,ambigu,Libellé générique de l'échelle d'insuline ; le code NDC précise le produit quand il existe
+medicament,Insulin Human Regular,Insulin Human Regular,RxNorm,253182,1596977,"insulin, regular, human",exacte,valide,Insuline rapide humaine
+medicament,Insulin (Regular) for Hyperkalemia,Insulin (Regular) for Hyperkalemia,RxNorm,253182,1596977,"insulin, regular, human",exacte,valide,Même molécule ; l'indication (hyperkaliémie) n'a pas de place dans DRUG_EXPOSURE
+medicament,Insulin Glargine  (CVICU Protocol),Insulin Glargine (CVICU Protocol),RxNorm,274783,1502905,insulin glargine,exacte,valide,Insuline basale
+medicament,HumaLOG,HumaLOG,RxNorm,86009,1550023,insulin lispro,exacte,valide,Nom de marque de l'insuline lispro
+medicament,Insulin Regular Human (U-500),Insulin Regular Human (U-500),RxNorm,253182,1596977,"insulin, regular, human",exacte,valide,"Insuline concentrée U-500, même molécule"
+medicament,Insulin Pump (Self Administering Medication),Insulin Pump (Self Administering Medication),,,,,,non_aligne,"Mode d'administration, pas un produit identifiable"
+medicament,Insulin Syringe U-500,Insulin Syringe U-500,,,,,,non_aligne,"Dispositif médical (seringue), pas un médicament"
+medicament,Insulin - Regular,Insulin - Regular,RxNorm,253182,1596977,"insulin, regular, human",exacte,valide,Insuline rapide en réanimation
+medicament,Insulin - Humalog,Insulin - Humalog,RxNorm,86009,1550023,insulin lispro,exacte,valide,Insuline lispro en réanimation
+medicament,Insulin - Glargine,Insulin - Glargine,RxNorm,274783,1502905,insulin glargine,exacte,valide,Insuline basale en réanimation
+medicament,Insulin - NPH,Insulin - NPH,RxNorm,1605101,46221581,insulin isophane,exacte,valide,"Insuline intermédiaire (NPH) ; le premier choix, 253181 « insulin isophane, human », est un ingrédient précis non standard qu'Athena renvoie (Maps to) vers 1605101"
+medicament,MetFORMIN (Glucophage),MetFORMIN (Glucophage),RxNorm,6809,1503297,metformin,exacte,valide,Antidiabétique oral
+medicament,MetFORMIN XR (Glucophage XR),MetFORMIN XR (Glucophage XR),RxNorm,6809,1503297,metformin,exacte,valide,Forme à libération prolongée
+medicament,GlipiZIDE,GlipiZIDE,RxNorm,4821,1560171,glipizide,exacte,valide,"Sulfamide hypoglycémiant, risque d'hypoglycémie"
+medicament,GlipiZIDE XL,GlipiZIDE XL,RxNorm,4821,1560171,glipizide,exacte,valide,Forme à libération prolongée
+medicament,GlyBURIDE,GlyBURIDE,RxNorm,4815,1559684,glyburide,exacte,valide,"Sulfamide hypoglycémiant, risque d'hypoglycémie"
+medicament,Dextrose 50%,Dextrose 50%,RxNorm,4850,1560524,glucose,exacte,valide,Resucrage intraveineux de l'hypoglycémie
+medicament,Glucose Gel,Glucose Gel,RxNorm,4850,1560524,glucose,exacte,valide,Resucrage oral de l'hypoglycémie
+medicament,Glucagon,Glucagon,RxNorm,4832,1560278,glucagon,exacte,valide,Hypoglycémie sévère
+medicament,Citrate Dextrose 3% (ACD-A) CRRT,Citrate Dextrose 3% (ACD-A) CRRT,,,,,,ecarte,Anticoagulant de l'épuration extrarénale : le mot dextrose ne signale pas un resucrage

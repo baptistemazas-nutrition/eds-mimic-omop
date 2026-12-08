@@ -1,0 +1,22 @@
+domaine,code_source,libelle_source,vocabulaire_cible,code_cible,concept_id_attendu,libelle_cible,equivalence,statut,justification
+sexe,M,Sexe masculin,Gender,,8507,MALE,exacte,valide,Sexe administratif de MIMIC
+sexe,F,Sexe féminin,Gender,,8532,FEMALE,exacte,valide,Sexe administratif de MIMIC
+race,WHITE,WHITE,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+race,WHITE - BRAZILIAN,WHITE - BRAZILIAN,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+race,WHITE - OTHER EUROPEAN,WHITE - OTHER EUROPEAN,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+race,BLACK/AFRICAN AMERICAN,BLACK/AFRICAN AMERICAN,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+race,BLACK/CAPE VERDEAN,BLACK/CAPE VERDEAN,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+race,PORTUGUESE,PORTUGUESE,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+race,HISPANIC OR LATINO,HISPANIC OR LATINO,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+race,HISPANIC/LATINO - SALVADORAN,HISPANIC/LATINO - SALVADORAN,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+race,HISPANIC/LATINO - PUERTO RICAN,HISPANIC/LATINO - PUERTO RICAN,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+race,HISPANIC/LATINO - CUBAN,HISPANIC/LATINO - CUBAN,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+race,OTHER,OTHER,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+race,UNKNOWN,UNKNOWN,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+race,UNABLE TO OBTAIN,UNABLE TO OBTAIN,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+race,PATIENT DECLINED TO ANSWER,PATIENT DECLINED TO ANSWER,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+ethnie,HISPANIC OR LATINO,HISPANIC OR LATINO,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+ethnie,HISPANIC/LATINO - SALVADORAN,HISPANIC/LATINO - SALVADORAN,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+ethnie,HISPANIC/LATINO - PUERTO RICAN,HISPANIC/LATINO - PUERTO RICAN,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+ethnie,HISPANIC/LATINO - CUBAN,HISPANIC/LATINO - CUBAN,,,,,,ecarte,"Minimisation : origine non nécessaire à la question, non chargée (RGPD art. 9 ; référentiel EDS de la CNIL)"
+langue,language,Langue de l'admission (ENGLISH ou ?),LOINC,54899-0,40758030,Preferred language,exacte,valide,"Seule donnée d'origine de MIMIC, objective et autorisée : proxy d'une barrière de langue pour étudier les inégalités de prise en charge"

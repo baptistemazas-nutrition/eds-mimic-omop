@@ -1,0 +1,3 @@
+domaine,code_source,libelle_source,vocabulaire_cible,code_cible,concept_id_attendu,libelle_cible,equivalence,statut,justification
+nutrition,13-Enteral Nutrition,Nutrition entérale (réanimation),SNOMED,229912004,4042005,Enteral feeding,exacte,valide,"Une période de nutrition entérale ; le produit (Glucerna, Jevity…) reste en valeur source"
+nutrition,12-Parenteral Nutrition,Nutrition parentérale (réanimation),SNOMED,876825002,618806,Administration of parenteral nutrition,exacte,valide,Une période de nutrition parentérale ; les poches restent en valeur source

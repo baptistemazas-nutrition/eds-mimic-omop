@@ -1,0 +1,6 @@
+domaine,code_source,libelle_source,vocabulaire_cible,code_cible,concept_id_attendu,libelle_cible,equivalence,statut,justification
+reanimation,225664,Glucose finger stick (range 70-100),LOINC,41653-7,3034962,Glucose [Mass/volume] in Capillary blood by Glucometer,exacte,valide,"Glycémie capillaire au lecteur, absente du laboratoire"
+reanimation,220621,Glucose (serum),LOINC,2345-7,3004501,Glucose [Mass/volume] in Serum or Plasma,exacte,valide,"Résultat du laboratoire affiché en réanimation : les 922 valeurs sur 931 qui recopient le laboratoire (même valeur dans l'heure) sont écartées, les 9 autres gardées"
+reanimation,226537,Glucose (whole blood),LOINC,2339-0,3000483,Glucose [Mass/volume] in Blood,exacte,valide,"Glycémie du gaz du sang affichée en réanimation : les 188 valeurs sur 209 qui recopient le laboratoire (même valeur dans l'heure) sont écartées, les 21 autres gardées"
+reanimation,226512,Admission Weight (Kg),LOINC,29463-7,3025315,Body weight,exacte,valide,Poids d'entrée en réanimation : calcul de l'IMC
+reanimation,226730,Height (cm),LOINC,8302-2,3036277,Body height,exacte,valide,Taille en réanimation : calcul de l'IMC

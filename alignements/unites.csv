@@ -1,0 +1,8 @@
+domaine,code_source,libelle_source,vocabulaire_cible,code_cible,concept_id_attendu,libelle_cible,equivalence,statut,justification
+unite,mg/dL,mg/dL,UCUM,mg/dL,8840,milligram per deciliter,exacte,valide,Unité des glycémies et de la créatinine
+unite,%,%,UCUM,%,8554,percent,exacte,valide,Unité de l'HbA1c
+unite,mEq/L,mEq/L,UCUM,10*-3.eq/L,9557,milliequivalent per liter,exacte,valide,"Potassium, bicarbonates, trou anionique"
+unite,mmol/L,mmol/L,UCUM,mmol/L,8753,millimole per liter,exacte,valide,Unité molaire
+unite,kg,kg,UCUM,kg,9529,kilogram,exacte,valide,Poids converti
+unite,cm,cm,UCUM,cm,8582,centimeter,exacte,valide,Taille convertie
+unite,kg/m2,kg/m2,UCUM,kg/m2,9531,kilogram per square meter,exacte,valide,IMC

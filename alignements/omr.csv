@@ -1,0 +1,6 @@
+domaine,code_source,libelle_source,vocabulaire_cible,code_cible,concept_id_attendu,libelle_cible,equivalence,statut,justification
+omr,BMI (kg/m2),BMI (kg/m2),LOINC,39156-5,3038553,Body mass index (BMI) [Ratio],exacte,valide,IMC mesuré en consultation : obésité mesurée
+omr,Weight (Lbs),Weight (Lbs),LOINC,29463-7,3025315,Body weight,exacte,valide,"Converti en kilogrammes (× 0,45359237)"
+omr,Height (Inches),Height (Inches),LOINC,8302-2,3036277,Body height,exacte,valide,"Converti en centimètres (× 2,54)"
+omr,Blood Pressure (systolic),Blood Pressure (systolique),LOINC,8480-6,3004249,Systolic blood pressure,exacte,valide,"Tension de consultation : valeur systolique découpée de « 120/80 », pour le risque cardiovasculaire du diabétique"
+omr,Blood Pressure (diastolic),Blood Pressure (diastolique),LOINC,8462-4,3012888,Diastolic blood pressure,exacte,valide,"Valeur diastolique découpée de « 120/80 »"

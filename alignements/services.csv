@@ -1,0 +1,14 @@
+domaine,code_source,libelle_source,vocabulaire_cible,code_cible,concept_id_attendu,libelle_cible,equivalence,statut,justification,famille
+service,MED,Médecine générale,,,,,,regroupement_local,Service de médecine,médecine
+service,CMED,Cardiologie médicale,,,,,,regroupement_local,Service de médecine,médecine
+service,NMED,Neurologie médicale,,,,,,regroupement_local,Service de médecine,médecine
+service,OMED,Oncologie médicale,,,,,,regroupement_local,Service de médecine,médecine
+service,PSYCH,Psychiatrie,,,,,,regroupement_local,Service de médecine,médecine
+service,SURG,Chirurgie générale,,,,,,regroupement_local,Service de chirurgie,chirurgie
+service,CSURG,Chirurgie cardiaque,,,,,,regroupement_local,Service de chirurgie,chirurgie
+service,NSURG,Neurochirurgie,,,,,,regroupement_local,Service de chirurgie,chirurgie
+service,VSURG,Chirurgie vasculaire,,,,,,regroupement_local,Service de chirurgie,chirurgie
+service,TSURG,Chirurgie thoracique,,,,,,regroupement_local,Service de chirurgie,chirurgie
+service,ORTHO,Orthopédie,,,,,,regroupement_local,Service de chirurgie,chirurgie
+service,TRAUM,Traumatologie,,,,,,regroupement_local,Service de chirurgie,chirurgie
+service,GYN,Gynécologie,,,,,,regroupement_local,Service de chirurgie,chirurgie

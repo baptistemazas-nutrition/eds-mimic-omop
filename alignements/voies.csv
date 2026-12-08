@@ -1,0 +1,17 @@
+domaine,code_source,libelle_source,vocabulaire_cible,code_cible,concept_id_attendu,libelle_cible,equivalence,statut,justification
+voie,IV,Intraveineuse,SNOMED,,4171047,Intravenous,exacte,repris_ohdsi,Hors thème : repris de l'ETL OHDSI officiel (gcpt_drug_route)
+voie,IV DRIP,Intraveineuse continue,SNOMED,,4171047,Intravenous,plus_large,repris_ohdsi,Hors thème : repris de l'ETL OHDSI officiel (gcpt_drug_route)
+voie,IV BOLUS,Intraveineuse directe,SNOMED,,4171047,Intravenous,plus_large,repris_ohdsi,Hors thème : repris de l'ETL OHDSI officiel (gcpt_drug_route)
+voie,IVPCA,Analgésie autocontrôlée,SNOMED,,4171047,Intravenous,plus_large,repris_ohdsi,Hors thème : repris de l'ETL OHDSI officiel (gcpt_drug_route)
+voie,PO,Orale,SNOMED,,4132161,Oral,exacte,repris_ohdsi,Hors thème : repris de l'ETL OHDSI officiel (gcpt_drug_route)
+voie,ORAL,Orale,SNOMED,,4132161,Oral,exacte,repris_ohdsi,Hors thème : repris de l'ETL OHDSI officiel (gcpt_drug_route)
+voie,PO/NG,Orale ou sonde gastrique,SNOMED,,4167540,Enteral,plus_large,repris_ohdsi,Hors thème : repris de l'ETL OHDSI officiel (gcpt_drug_route)
+voie,NG,Sonde nasogastrique,SNOMED,,4132711,Nasogastric,exacte,repris_ohdsi,Hors thème : repris de l'ETL OHDSI officiel (gcpt_drug_route)
+voie,SC,Sous-cutanée,SNOMED,,4142048,Subcutaneous,exacte,repris_ohdsi,Voie de l'insuline sous-cutanée
+voie,SUBCUT,Sous-cutanée,SNOMED,,4142048,Subcutaneous,exacte,repris_ohdsi,Voie de l'insuline sous-cutanée
+voie,IM,Intramusculaire,SNOMED,,4302612,Intramuscular,exacte,repris_ohdsi,Hors thème : repris de l'ETL OHDSI officiel (gcpt_drug_route)
+voie,IH,Inhalée,SNOMED,447694001,40486069,Respiratory tract,exacte,valide,"Le concept de la table OHDSI (45956874, Inhalation) est déprécié dans Athena ; remplacé par sa cible Maps to"
+voie,TP,Topique,SNOMED,,4263689,Topical,exacte,repris_ohdsi,Hors thème : repris de l'ETL OHDSI officiel (gcpt_drug_route)
+voie,PR,Rectale,SNOMED,,4290759,Rectal,exacte,repris_ohdsi,Hors thème : repris de l'ETL OHDSI officiel (gcpt_drug_route)
+voie,TD,Transdermique,SNOMED,,4262099,Transdermal,exacte,repris_ohdsi,Hors thème : repris de l'ETL OHDSI officiel (gcpt_drug_route)
+voie,SL,Sublinguale,SNOMED,,4292110,Sublingual,exacte,repris_ohdsi,Hors thème : repris de l'ETL OHDSI officiel (gcpt_drug_route)
