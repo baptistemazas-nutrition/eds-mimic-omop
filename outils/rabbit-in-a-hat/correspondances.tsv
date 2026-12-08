@@ -1,0 +1,105 @@
+patients.csv	person			Une ligne par patient ; identifiant re-pseudonymisé, correspondance gardée en zone d’alimentation ; origine ethnique (admissions.race) non chargée : minimisation
+patients.csv	person	subject_id	person_id	Rang de sha256(sel + subject_id)
+patients.csv	person	subject_id	person_source_value	« P » suivi des 10 premiers caractères de l’empreinte
+patients.csv	person	gender	gender_concept_id	M → 8507, F → 8532 (alignements/demographie.csv)
+patients.csv	person	gender	gender_source_value	
+patients.csv	person	anchor_year	year_of_birth	anchor_year − anchor_age
+patients.csv	person	anchor_age	year_of_birth	anchor_year − anchor_age
+admissions.csv	visit_occurrence			Une hospitalisation = une visite ; 262 (urgences puis hospitalisation) si edregtime, sinon 9201 ; type 32817
+admissions.csv	visit_occurrence	hadm_id	visit_occurrence_id	Rang ; hadm_id gardé en zone d’alimentation
+admissions.csv	visit_occurrence	subject_id	person_id	Via la table de correspondance des patients
+admissions.csv	visit_occurrence	admittime	visit_start_datetime	least(admittime, edregtime)
+admissions.csv	visit_occurrence	edregtime	visit_start_datetime	least(admittime, edregtime)
+admissions.csv	visit_occurrence	edregtime	visit_concept_id	262 si présent, sinon 9201
+admissions.csv	visit_occurrence	dischtime	visit_end_datetime	
+admissions.csv	visit_occurrence	admission_type	visit_source_value	
+admissions.csv	observation			Langue de l'admission (seule donnée d'origine disponible, proxy d'une barrière de langue) ; concept LOINC 54899-0 « Preferred language » ; type 32817
+admissions.csv	observation	language	value_as_string	ENGLISH, ou ? (autre langue ou inconnue)
+admissions.csv	observation	hadm_id	visit_occurrence_id	
+admissions.csv	death			Décès hospitalier ou date de décès connue ; type 32817
+admissions.csv	death	deathtime	death_datetime	coalesce(deathtime, dod)
+patients.csv	death			Date de décès hors hôpital
+patients.csv	death	dod	death_date	coalesce(deathtime, dod)
+admissions.csv	observation_period			Première à dernière date observée (séjours, mesures, médicaments) ; type 32828
+admissions.csv	observation_period	admittime	observation_period_start_date	Minimum
+admissions.csv	observation_period	dischtime	observation_period_end_date	Maximum
+transfers.csv	visit_occurrence			Passages aux urgences sans hospitalisation (eventtype ED, sans hadm_id) : une visite 9203 ; les analyses de ces passages y sont rattachées
+transfers.csv	visit_occurrence	intime	visit_start_datetime	
+transfers.csv	visit_occurrence	outtime	visit_end_datetime	
+transfers.csv	visit_occurrence	subject_id	person_id	Via la table de correspondance des patients
+icustays.csv	visit_detail			Un séjour en réanimation = un détail de visite (concept 32037)
+icustays.csv	visit_detail	stay_id	visit_detail_id	Rang
+icustays.csv	visit_detail	hadm_id	visit_occurrence_id	
+icustays.csv	visit_detail	intime	visit_detail_start_datetime	
+icustays.csv	visit_detail	outtime	visit_detail_end_datetime	
+icustays.csv	visit_detail	first_careunit	visit_detail_source_value	
+services.csv	visit_detail			Un passage dans un service = un détail de visite (concept 9201) ; regroupement médecine ou chirurgie (alignements/services.csv)
+services.csv	visit_detail	hadm_id	visit_occurrence_id	
+services.csv	visit_detail	transfertime	visit_detail_start_datetime	Fin = transfert suivant, sinon sortie du séjour
+services.csv	visit_detail	curr_service	visit_detail_source_value	
+diagnoses_icd.csv	condition_occurrence			CIM-9 et CIM-10 vers SNOMED par « Maps to » ; domaine Condition ; type 32821 ; date = entrée du séjour (diagnostics non datés)
+diagnoses_icd.csv	condition_occurrence	icd_code	condition_source_value	Code avec point (250.00, E11.9)
+diagnoses_icd.csv	condition_occurrence	icd_code	condition_source_concept_id	Concept ICD9CM ou ICD10CM selon icd_version
+diagnoses_icd.csv	condition_occurrence	icd_version	condition_source_concept_id	9 → ICD9CM, 10 → ICD10CM
+diagnoses_icd.csv	condition_occurrence	icd_code	condition_concept_id	Cible standard de la relation « Maps to »
+diagnoses_icd.csv	condition_occurrence	seq_num	condition_status_concept_id	1 → 32902 (diagnostic principal), sinon 32908
+diagnoses_icd.csv	condition_occurrence	hadm_id	visit_occurrence_id	
+diagnoses_icd.csv	condition_occurrence	hadm_id	condition_start_date	Date d’entrée du séjour
+diagnoses_icd.csv	observation			Codes dont la cible standard est du domaine Observation (statuts, antécédents : Z79.4 insuline au long cours) ; type 32821
+diagnoses_icd.csv	observation	icd_code	observation_concept_id	Cible standard de la relation « Maps to », domaine Observation
+diagnoses_icd.csv	observation	icd_code	observation_source_value	
+diagnoses_icd.csv	procedure_occurrence			Codes dont la cible standard est du domaine Procedure (Z23 vaccination, Z43 soins de stomie) ; type 32821 ; les cibles du domaine Episode (rémission, progression d’une hémopathie) ne sont pas chargées
+diagnoses_icd.csv	procedure_occurrence	icd_code	procedure_concept_id	Cible standard de la relation « Maps to », domaine Procedure
+diagnoses_icd.csv	procedure_occurrence	icd_code	procedure_source_value	
+diagnoses_icd.csv	measurement			Codes dont la cible standard est du domaine Measurement (790.29 glycémie anormale, R74.0 transaminases élevées : constat sans valeur) ; type 32821
+diagnoses_icd.csv	measurement	icd_code	measurement_concept_id	Cible standard de la relation « Maps to », domaine Measurement
+diagnoses_icd.csv	measurement	icd_code	measurement_source_value	
+labevents.csv	measurement			Biologie ; type 32856 ; toutes les lignes chargées, concept 0 hors thème
+labevents.csv	measurement	itemid	measurement_concept_id	alignements/biologie.csv (LOINC) : 50931 → 2345-7, 50809 → 2339-0, 50852 → 4548-4…
+labevents.csv	measurement	itemid	measurement_source_value	
+labevents.csv	measurement	charttime	measurement_datetime	
+labevents.csv	measurement	valuenum	value_as_number	
+labevents.csv	measurement	valueuom	unit_concept_id	alignements/unites.csv (UCUM)
+labevents.csv	measurement	valueuom	unit_source_value	
+labevents.csv	measurement	ref_range_lower	range_low	
+labevents.csv	measurement	ref_range_upper	range_high	
+labevents.csv	measurement	hadm_id	visit_occurrence_id	hadm_id ; sinon (analyse des urgences avant l'admission), séjour du patient dont l'intervalle arrivée–sortie contient charttime
+chartevents.csv	measurement			Réanimation ; type 32817 ; 5 itemid ; pour 220621 et 226537, les valeurs recopiées du laboratoire (même valeur dans l’heure) sont écartées, les autres gardées
+chartevents.csv	measurement	itemid	measurement_concept_id	225664 → LOINC 41653-7 (glycémie capillaire) ; 220621 → 2345-7 ; 226537 → 2339-0 ; 226512 → 29463-7 (poids) ; 226730 → 8302-2 (taille)
+chartevents.csv	measurement	charttime	measurement_datetime	
+chartevents.csv	measurement	valuenum	value_as_number	
+chartevents.csv	measurement	hadm_id	visit_occurrence_id	
+omr.csv	measurement			Mesures ambulatoires ; IMC, poids et taille ; livres → kg (× 0,45359237), pouces → cm (× 2,54) ; tension « 120/80 » découpée en systolique (8480-6) et diastolique (8462-4)
+omr.csv	measurement	result_name	measurement_concept_id	alignements/omr.csv : BMI → 39156-5, Weight → 29463-7, Height → 8302-2
+omr.csv	measurement	result_value	value_as_number	Conversion des unités anglo-saxonnes
+omr.csv	measurement	chartdate	measurement_date	
+prescriptions.csv	drug_exposure			Prescriptions ; type 32838
+prescriptions.csv	drug_exposure	ndc	drug_concept_id	NDC → RxNorm par « Maps to » ; sans NDC, libellé via alignements/medicaments.csv
+prescriptions.csv	drug_exposure	ndc	drug_source_concept_id	Concept NDC
+prescriptions.csv	drug_exposure	drug	drug_source_value	
+prescriptions.csv	drug_exposure	starttime	drug_exposure_start_datetime	
+prescriptions.csv	drug_exposure	stoptime	drug_exposure_end_datetime	
+prescriptions.csv	drug_exposure	route	route_concept_id	alignements/voies.csv (SNOMED)
+prescriptions.csv	drug_exposure	route	route_source_value	
+prescriptions.csv	drug_exposure	dose_unit_rx	dose_unit_source_value	
+prescriptions.csv	drug_exposure	hadm_id	visit_occurrence_id	
+pharmacy.csv	drug_exposure			Fréquence de chaque prescription, jointe par pharmacy_id ; 2 colonnes chargées (pharmacy_id, frequency)
+pharmacy.csv	drug_exposure	frequency	sig	Texte d'origine : PRN (si besoin), Q15MIN:PRN, ASDIR (selon protocole), BREAKFAST, HS…
+emar.csv	drug_exposure			Administrations effectives d’insuline et de resucrage ; type 32818 ; statuts « Administered » et équivalents seulement
+emar.csv	drug_exposure	medication	drug_concept_id	alignements/medicaments.csv (RxNorm)
+emar.csv	drug_exposure	medication	drug_source_value	
+emar.csv	drug_exposure	charttime	drug_exposure_start_datetime	
+emar.csv	drug_exposure	hadm_id	visit_occurrence_id	hadm_id ; sinon, séjour du patient dont l'intervalle arrivée–sortie contient charttime
+inputevents.csv	drug_exposure			Perfusions d’insuline et de dextrose 50 % ; type 32818 ; nutrition parentérale exclue
+inputevents.csv	drug_exposure	itemid	drug_concept_id	Libellé d_items → alignements/medicaments.csv
+inputevents.csv	drug_exposure	starttime	drug_exposure_start_datetime	
+inputevents.csv	drug_exposure	endtime	drug_exposure_end_datetime	
+inputevents.csv	drug_exposure	amount	quantity	
+inputevents.csv	drug_exposure	ordercategoryname	route_concept_id	« Non IV » → sous-cutanée, sinon intraveineuse
+inputevents.csv	drug_exposure	hadm_id	visit_occurrence_id	
+inputevents.csv	procedure_occurrence			Nutrition artificielle ; une ligne par période ; le produit reste en valeur source
+inputevents.csv	procedure_occurrence	ordercategoryname	procedure_concept_id	13-Enteral Nutrition → 4042005 (Enteral feeding) ; 12-Parenteral Nutrition → 618806 (Administration of parenteral nutrition)
+inputevents.csv	procedure_occurrence	itemid	procedure_source_value	Libellé du produit (d_items)
+inputevents.csv	procedure_occurrence	starttime	procedure_datetime	
+inputevents.csv	procedure_occurrence	endtime	procedure_end_datetime	
+inputevents.csv	procedure_occurrence	hadm_id	visit_occurrence_id	
