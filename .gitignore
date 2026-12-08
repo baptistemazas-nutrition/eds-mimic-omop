@@ -1,0 +1,8 @@
+sorties/
+*.duckdb
+*.duckdb.wal
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.DS_Store
