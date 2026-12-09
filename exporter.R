@@ -167,7 +167,7 @@ omop <- c("person", "observation_period", "visit_occurrence", "visit_detail", "d
           "drug_exposure", "procedure_occurrence")
 riah <- readLines("outils/rabbit-in-a-hat/correspondances.tsv", encoding = "UTF-8")
 donnees <- list(
-  meta = list(construit = cdm[[1]], vocabulaire = cdm[[2]], services = setNames(Map(c, services$libelle_source, services$famille), services$code_source)),
+  meta = list(construit = cdm[[1]], vocabulaire = cdm[[2]], concepts = q("SELECT count(*) FROM omop.concept")[[1]], services = setNames(Map(c, services$libelle_source, services$famille), services$code_source)),
   volumetrie = volumetrie,
   omop = q(paste(sprintf("SELECT '%s', count(*) FROM omop.%s", omop, omop), collapse = " UNION ALL ")),
   theme = q("SELECT 'séjours', count(*) FROM theme.sejour UNION ALL SELECT 'glycémies', count(*) FROM theme.glycemie
