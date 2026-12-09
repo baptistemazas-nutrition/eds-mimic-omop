@@ -1,6 +1,6 @@
 CREATE SCHEMA alim.brut;
 CREATE TABLE alim.brut.patients AS FROM read_csv('{source}/hosp/patients.csv.gz', sample_size = -1);
-CREATE TABLE alim.brut.admissions AS FROM read_csv('{source}/hosp/admissions.csv.gz', sample_size = -1);
+CREATE TABLE alim.brut.admissions AS SELECT * EXCLUDE (race) FROM read_csv('{source}/hosp/admissions.csv.gz', sample_size = -1);
 CREATE TABLE alim.brut.services AS FROM read_csv('{source}/hosp/services.csv.gz', sample_size = -1);
 CREATE TABLE alim.brut.icustays AS FROM read_csv('{source}/icu/icustays.csv.gz', sample_size = -1);
 CREATE TABLE alim.brut.diagnoses_icd AS FROM read_csv('{source}/hosp/diagnoses_icd.csv.gz', sample_size = -1, types = {'icd_code': 'VARCHAR'});
