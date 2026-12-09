@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261209-hypo">
+<link rel="stylesheet" href="style.css?v=20261209-onglets">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317305c'/%3E%3Cpath d='M20 8.5 30 14.25V25.75L20 31.5 10 25.75V14.25Z' fill='none' stroke='%238cc8ef' stroke-width='2'/%3E%3Cg fill='%23e3f0fa'%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='30' cy='14.25' r='3'/%3E%3Ccircle cx='30' cy='25.75' r='3'/%3E%3Ccircle cx='20' cy='31.5' r='3'/%3E%3Ccircle cx='10' cy='25.75' r='3'/%3E%3Ccircle cx='10' cy='14.25' r='3'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.5' fill='%23ff7a45'/%3E%3C/svg%3E">
 <script src="lib/vega.min.js"></script>
 <script src="lib/vega-lite.min.js"></script>
@@ -130,7 +130,7 @@
   <div class="entete">
     <span class="surtitre">Audit rétrospectif</span>
     <h1>Quels séjours s'écartent des critères de prise en charge&nbsp;?</h1>
-    <p class="chapeau">Huit critères en trois familles&nbsp;: hypoglycémie, hyperglycémie, standard de prise en charge. Chaque ligne est un séjour à auditer&nbsp;; un clic ouvre son dossier.</p>
+    <p class="chapeau">Huit critères, rangés comme les indicateurs&nbsp;: hypoglycémie, hyperglycémie, dépistage, suivi du diabète. Chaque ligne est un séjour à revoir&nbsp;; un clic ouvre son dossier.</p>
   </div>
   <div class="familles" id="filtres-alertes"></div>
   <p class="note" id="definitions-alertes"></p>
@@ -138,7 +138,7 @@
   <div class="encadre bloc"><b>Expert dans la boucle</b><span>Critères, seuils et délais sont fixés par un diabétologue et confrontés aux recommandations (ADA, HAS, KDIGO). Dans un hôpital, ils se définiraient avec les équipes (diabétologues, infirmiers de pratique avancée, pharmaciens, cellule qualité), et chaque séjour signalé serait relu avant tout retour au service.</span></div>
   <p class="avert bloc">Données de démonstration désidentifiées (MIMIC-IV demo)&nbsp;: les dates sont décalées et l'identifiant affiché est un pseudonyme de l'entrepôt. Aucune de ces lignes ne concerne un patient hospitalisé aujourd'hui.</p>
   <details class="lire annexe"><summary>Annexe · définitions et limites <span>pour interpréter ces chiffres</span></summary>
-    <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>Un séjour apparaît dès qu'un critère n'est pas rempli&nbsp;; le dossier permet de juger au cas par cas.</li><li>Les pastilles grises disent pourquoi une hyperglycémie «&nbsp;non traitée&nbsp;» peut être une fausse alerte&nbsp;: «&nbsp;pas d'eMAR&nbsp;» (aucune administration tracée pendant ce séjour), «&nbsp;insuline prescrite, non tracée&nbsp;».</li><li><span id="lire-non-traitees"></span></li></ul></div><div><h4>Limites</h4><ul><li>Un écart n'est pas une faute&nbsp;: fin de vie, hyperglycémie isolée, refus, traitement donné hors des données (resucrage oral, stylo personnel).</li><li>Un audit rétrospectif évalue les pratiques&nbsp;; une alerte en temps réel, dans le dossier du patient, serait un usage de soin, avec d'autres outils et un autre cadre.</li></ul></div></div></details>
+    <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>Un séjour apparaît dès qu'un critère n'est pas rempli&nbsp;; le dossier permet de juger au cas par cas.</li><li>Les pastilles grises disent pourquoi un séjour «&nbsp;sans traitement&nbsp;» peut être une fausse alerte&nbsp;: «&nbsp;pas d'eMAR&nbsp;» (aucune administration tracée pendant ce séjour), «&nbsp;insuline prescrite, non tracée&nbsp;».</li><li><span id="lire-non-traitees"></span></li></ul></div><div><h4>Limites</h4><ul><li>Un écart n'est pas une faute&nbsp;: fin de vie, hyperglycémie isolée, refus, traitement donné hors des données (resucrage oral, stylo personnel).</li><li>Un audit rétrospectif évalue les pratiques&nbsp;; une alerte en temps réel, dans le dossier du patient, serait un usage de soin, avec d'autres outils et un autre cadre.</li></ul></div></div></details>
 </section>
 
 <section id="dossier" hidden>
@@ -146,7 +146,7 @@
     <aside class="liste-patients">
       <input type="search" id="recherche" placeholder="Rechercher un patient (P…)" aria-label="Rechercher un patient">
       <ol id="liste-patients"></ol>
-      <p class="petit">Le nombre en orange compte les alertes de ses séjours.</p>
+      <p class="petit">Le nombre compte les critères non remplis dans ses séjours (onglet Audit).</p>
     </aside>
     <div class="fiche" id="fiche"></div>
   </div>
@@ -195,7 +195,7 @@
 
 <section id="carte" hidden>
   <div class="entete">
-    <span class="surtitre">L'entrepôt · démarche et choix</span>
+    <span class="surtitre">L'entrepôt · comment il est construit</span>
     <h1>Des données de soins à un entrepôt interrogeable</h1>
   </div>
   <div class="puces sommaire" id="sommaire"></div>
@@ -213,21 +213,23 @@
 
   <div class="bloc ancre" id="e-regles">
     <h2><span class="rang-e">2</span>Transformation&nbsp;: chaque donnée trouve sa table OMOP</h2>
-    <p class="note">Modèle cible&nbsp;: OMOP CDM 5.4, le modèle commun de la communauté OHDSI, fait pour les questions de population, rétrospectives. Chaque table de MIMIC, à gauche, alimente une ou plusieurs tables OMOP, à droite&nbsp;; c'est le domaine du concept standard qui choisit la table. Cliquez une table pour voir ses règles.</p>
+    <p class="note">Modèle cible&nbsp;: OMOP CDM 5.4, le modèle commun de la communauté OHDSI, fait pour les questions de population. Chaque table de MIMIC, à gauche, alimente une ou plusieurs tables OMOP, à droite&nbsp;; c'est le domaine du concept standard qui choisit la table. 10 des 39 tables d'OMOP sont remplies&nbsp;: celles dont nos questions ont besoin. Cliquez une table pour voir ses règles.</p>
     <div class="carte schema" id="schema"></div>
     <div class="carte bloc-m" id="detail-etl"></div>
+    <div class="carte bloc-m couche" id="couche"></div>
   </div>
 
   <div class="bloc ancre" id="e-alignements">
     <h2><span class="rang-e">3</span>Alignement terminologique&nbsp;: les codes traduits en concepts standard</h2>
     <p class="note">Pendant la transformation, chaque code reçoit un concept standard (SNOMED, LOINC, RxNorm, UCUM) par l'une de trois voies, dans cet ordre&nbsp;; sinon, le concept 0, et le code d'origine reste toujours dans la ligne.</p>
     <div class="voies-g" id="voies"></div>
-    <details class="carte bloc-m termes"><summary>Voir les <span id="n-termes"></span> termes alignés à la main, un par un</summary><div id="alignements"></div></details>
+    <div class="carte bloc-m termes-dom" id="termes-domaines"></div>
+    <details class="carte bloc-m termes"><summary>Voir les <span id="n-termes"></span> termes, un par un, avec leur justification</summary><div id="alignements"></div></details>
   </div>
 
   <div class="bloc ancre" id="e-qualite">
     <h2><span class="rang-e">4</span>Qualité&nbsp;: <span id="n-controles"></span> contrôles à chaque construction</h2>
-    <p class="note">Cadre de Kahn (2016)&nbsp;: conformité, complétude, plausibilité, et nos alignements. Ce sont des vérifications&nbsp;: les données sont confrontées à nos attentes, avec nos seuils.</p>
+    <p class="note">Le cadre de Kahn et coll. (eGEMs, 2016), la référence reprise par l'outil de qualité d'OHDSI (Data Quality Dashboard)&nbsp;: conformité, complétude, plausibilité&nbsp;; nous y ajoutons nos alignements. Chaque contrôle confronte une valeur à ce qu'on attend.</p>
     <div class="qualite-g" id="qualite"></div>
   </div>
 
@@ -247,7 +249,7 @@
     <p class="chapeau">Un entrepôt OMOP reproductible, reconstruit en moins d'une minute, qui mesure l'application des recommandations sur le diabète avec des requêtes courtes et transposables.</p>
   </div>
   <div class="grille g3" id="conclusions"></div>
-  <p class="avert bloc">Résultats descriptifs&nbsp;: 100 patients ne permettent ni test statistique ni conclusion causale.</p>
+  <p class="avert bloc">Résultats descriptifs&nbsp;: avec 100 patients, des pistes à confirmer, sans conclusion causale.</p>
 </section>
 
 <section id="apropos" hidden>
@@ -273,7 +275,7 @@
   <button id="s-suiv" aria-label="Étape suivante">→</button>
   <i class="s-prog"><em id="s-prog"></em></i>
 </div>
-<script src="donnees.js?v=20261209-hypo"></script>
-<script src="app.js?v=20261209-hypo"></script>
+<script src="donnees.js?v=20261209-onglets"></script>
+<script src="app.js?v=20261209-onglets"></script>
 </body>
 </html>

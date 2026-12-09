@@ -16,7 +16,7 @@
   --rose: #cc79a7;
   --prune: #8e4b80;
   --ocre: #9a7b1c;
-  --rea: #e8f1f8;
+  --rea: #eceef3;
   --nutri: #f6efe1;
   --ombre: 0 1px 2px rgba(31, 42, 68, .06), 0 6px 24px rgba(31, 42, 68, .06);
   --rayon: 14px;
@@ -55,7 +55,7 @@ nav a[aria-current] { color: #fff; background: var(--encre); }
 main { max-width: 1280px; margin: 0 auto; padding: 28px max(3vw, 16px) 64px; }
 section[hidden], [hidden] { display: none !important; }
 .entete { display: grid; gap: 10px; margin: 8px 0 26px; max-width: 900px; }
-.surtitre { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; font-weight: 700; color: var(--orange); }
+.surtitre { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; font-weight: 700; color: var(--gris); }
 .chapeau { color: var(--gris); font-size: 18px; }
 .note { color: var(--gris); font-size: 14px; }
 .petit { font-size: 13px; color: var(--gris); }
@@ -135,7 +135,7 @@ details summary { cursor: pointer; color: var(--bleu); font-size: 14px; font-wei
 .liste-patients li button { width: 100%; text-align: left; border: 0; background: none; padding: 9px 12px; display: flex; justify-content: space-between; gap: 8px; cursor: pointer; border-bottom: 1px solid #f1efea; font-size: 14px; }
 .liste-patients li button:hover { background: #faf8f3; }
 .liste-patients li button[aria-current] { background: var(--encre); color: #fff; }
-.liste-patients li button .alertes-n { color: var(--orange); font-weight: 700; }
+.liste-patients li button .alertes-n { color: var(--encre); font-weight: 700; }
 .liste-patients li button[aria-current] .alertes-n { color: #ffb27a; }
 .fiche { display: grid; gap: 14px; }
 .identite { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
@@ -155,7 +155,7 @@ details summary { cursor: pointer; color: var(--bleu); font-size: 14px; font-wei
 .resultat-cohorte b { font-size: 36px; letter-spacing: -.02em; }
 
 .schema svg { width: 100%; height: auto; display: block; }
-.avert { border-left: 4px solid var(--ambre); background: #fff8e8; border-radius: 10px; padding: 12px 16px; font-size: 14px; color: #6a4b00; }
+.avert { border-left: 4px solid var(--clair); background: #f1f2f5; border-radius: 10px; padding: 12px 16px; font-size: 14px; color: var(--gris); }
 .liens { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 .lien { display: grid; gap: 4px; text-decoration: none; color: inherit; background: #fff; border-radius: var(--rayon); padding: 18px 20px; box-shadow: var(--ombre); border: 1px solid transparent; transition: border-color .15s, transform .15s; }
 .lien:hover { border-color: var(--encre); transform: translateY(-1px); }
@@ -175,8 +175,8 @@ footer .dedans { max-width: 1280px; margin: 0 auto; padding: 22px max(3vw, 16px)
 .lire summary::after { content: "▾"; margin-left: auto; color: var(--clair); transition: transform .15s; }
 .lire:not([open]) summary::after { transform: rotate(-90deg); }
 .lire-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 8px 32px; margin-top: 10px; }
-.lire h4 { margin: 2px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--vert); }
-.lire-g > div + div h4 { color: var(--orange); }
+.lire h4 { margin: 2px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--encre); }
+.lire-g > div + div h4 { color: var(--gris); }
 .lire ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14.5px; color: #39414f; }
 .lire.annexe { margin: 34px 0 0; background: #fbfaf7; }
 .lire.annexe summary { font-size: 15.5px; cursor: pointer; }
@@ -263,9 +263,9 @@ footer .dedans a { color: var(--encre); font-weight: 600; }
 .pas { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr) 4.5em; gap: 10px; align-items: center; font-size: 14px; }
 .pas span { color: var(--gris); text-align: right; }
 .pas i { display: block; height: 18px; background: var(--piste); border-radius: 5px; overflow: hidden; }
-.pas em { display: block; height: 100%; background: var(--bleu); border-radius: 5px; }
+.pas em { display: block; height: 100%; background: #9aa3b0; border-radius: 5px; }
 .pas:first-child em { background: var(--encre); }
-.pas:last-child:not(:first-child) em { background: var(--orange); }
+.pas:last-child:not(:first-child) em { background: var(--vert); }
 .pas b { text-align: right; font-variant-numeric: tabular-nums; }
 .fig.petite { min-height: 150px; }
 details.sql summary { margin-top: 0; font-size: 15px; }
@@ -389,7 +389,7 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--ligne); }
 .famille-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .famille-tete .puce { font-size: 14px; }
 .famille-tete .petit { white-space: nowrap; }
-.question-r { border-left: 4px solid var(--rose); background: color-mix(in srgb, var(--rose) 10%, white); border-radius: 10px; padding: 10px 14px; font-size: 15px; margin-bottom: 4px; }
+.question-r { border-left: 4px solid var(--vert); background: color-mix(in srgb, var(--vert) 8%, white); border-radius: 10px; padding: 10px 14px; font-size: 15px; margin-bottom: 4px; }
 .familles button.puce .n { margin-left: 6px; opacity: .75; font-variant-numeric: tabular-nums; }
 #definitions-alertes { margin: 12px 0 16px; max-width: 1100px; }
 .encadre { display: grid; gap: 4px; background: #fff; border-left: 4px solid var(--vert); border-radius: 10px; padding: 12px 16px; box-shadow: var(--ombre); font-size: 14.5px; }
@@ -405,7 +405,7 @@ body.projection .usage, body.projection .fait, body.projection .famille, body.pr
 .ve-duck { position: relative; display: grid; gap: 12px; border: 2px dashed var(--encre); border-radius: 18px; padding: 26px 12px 12px; background: rgba(15, 29, 58, .03); }
 .ve-duck-g { display: grid; grid-template-columns: minmax(0, 1fr) 140px minmax(0, 1fr); align-items: stretch; }
 .ve-etl { gap: 4px; }
-.ve-etl .ve-pseudo { display: grid; justify-items: center; gap: 3px; margin-top: 6px; font-size: 11.5px; line-height: 1.3; color: var(--prune); font-weight: 600; background: color-mix(in srgb, var(--prune) 9%, white); border-radius: 8px; padding: 6px 7px; }
+.ve-etl .ve-pseudo { display: grid; justify-items: center; gap: 3px; margin-top: 6px; font-size: 11.5px; line-height: 1.3; color: var(--encre); font-weight: 600; background: color-mix(in srgb, var(--encre) 7%, white); border-radius: 8px; padding: 6px 7px; }
 .ve-pseudo svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .ve-moteur { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; background: #fff; border-radius: 12px; padding: 9px 12px; box-shadow: var(--ombre); }
 .ve-moteur i { font-style: normal; color: var(--gris); font-size: 13px; }
@@ -424,11 +424,11 @@ body.projection .usage, body.projection .fait, body.projection .famille, body.pr
 .src-n { font-size: 12.5px; color: var(--gris); font-variant-numeric: tabular-nums; }
 .src-mini { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; font-size: 12.5px; color: var(--gris); margin-top: 2px; }
 .src-mini i { display: block; height: 7px; background: var(--piste); border-radius: 4px; overflow: hidden; }
-.src-mini em { display: block; height: 100%; background: var(--bleu); }
+.src-mini em { display: block; height: 100%; background: var(--vert); }
 .src-codes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .src-total { margin-top: 14px; font-size: 14px; color: var(--gris); }
 .src-total b { color: var(--encre); }
-.bandeau-info { display: grid; gap: 4px; font-size: 14.5px; border-left: 4px solid var(--ciel); }
+.bandeau-info { display: grid; gap: 4px; font-size: 14.5px; border-left: 4px solid var(--clair); }
 
 .voies-g { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr) 48px minmax(0, 1fr); align-items: stretch; }
 .voie2 { display: grid; gap: 6px; align-content: start; background: #fff; border-radius: var(--rayon); padding: 14px 16px; box-shadow: var(--ombre); border-top: 5px solid var(--c); }
@@ -550,3 +550,31 @@ body.projection .jg-piste { background: #dfe3ec; }
 .barres.empile .barre-h i { height: 14px; }
 .barres.empile > p.petit { margin-top: 10px; }
 .barres.empile > p.petit:has(+ .barre-h) { font-weight: 600; color: var(--encre); }
+/* Entrepôt : couleurs neutres (les quatre couleurs vives sont réservées aux onglets d'indicateurs) */
+.ve-moteur { display: none; }
+.ve-etiquette { max-width: calc(100% - 32px); }
+.schema .lien.on { stroke: var(--vert); }
+.couche h3 { margin-bottom: 4px; }
+.couche-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px; margin-top: 12px; }
+.couche-t { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; background: var(--fond); border-left: 4px solid var(--vert); border-radius: 8px; padding: 8px 10px; }
+.couche-t b { font-size: 14px; } .couche-t span { grid-column: 1; font-size: 12.5px; color: var(--gris); line-height: 1.3; }
+.couche-t em { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--encre); }
+.termes-dom { display: grid; gap: 10px; }
+.td-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+.td-tete span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--gris); }
+.td-tete i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-left: 8px; }
+.td-tete i.ok { background: var(--vert); } .td-tete i.loc { background: var(--clair); } .td-tete i.non { background: #c9ced6; }
+.termes-dom .puce b { margin-left: 4px; }
+.termes-dom button.puce { background: #fff; border: 1px solid var(--ligne); cursor: pointer; }
+.termes-dom button.puce:hover { border-color: var(--encre); }
+.q-ligne { grid-template-columns: 18px minmax(0, 1fr) auto 3.6em; padding: 5px 2px; font-size: 13px; }
+.q-ligne small { grid-column: 4; }
+.q-ok { background: var(--vert) !important; } .q-alerte { background: #b42318 !important; }
+.q-ligne.alerte { background: #fdecea; }
+/* Audit et dossier : les couleurs des quatre onglets d'indicateurs */
+.puce.f-hypo { background: #fde9dc; color: #a2470a; } .puce.f-hyper { background: #fff1d6; color: #8a5a00; }
+.puce.f-depistage { background: #f3e8f1; color: #6e2f63; } .puce.f-diabete { background: #e1eef8; color: #00578a; }
+.famille.f-hypo { --c: var(--orange); } .famille.f-hyper { --c: var(--ambre); } .famille.f-depistage { --c: var(--prune); } .famille.f-diabete { --c: var(--bleu); }
+.familles-g { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+@media (max-width: 1100px) { .familles-g { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+.req-change { border-left-color: var(--clair) !important; }
