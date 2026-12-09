@@ -25,7 +25,7 @@ c(categorie, controle, valeur, attendu, minimum, maximum) AS (VALUES
     ('Complétude', '% visites (hospitalisations et urgences) avec au moins une glycémie', 100 * (SELECT count(DISTINCT visit_occurrence_id) FROM glycemie) / (SELECT count(*) FROM omop.visit_occurrence), 'information', NULL, NULL),
     ('Plausibilité', 'Glycémies hors de 10 à 1 500 mg/dL', (SELECT count(*) FROM glycemie WHERE value_as_number NOT BETWEEN 10 AND 1500), '= 0', 0, 0),
     ('Plausibilité', 'HbA1c hors de 3 à 20 %', (SELECT count(*) FROM omop.measurement WHERE measurement_source_value = '50852' AND value_as_number NOT BETWEEN 3 AND 20), '= 0', 0, 0),
-    ('Plausibilité', 'IMC hors de 10 à 100 kg/m²', (SELECT count(*) FROM omop.measurement WHERE measurement_source_value = 'BMI (kg/m2)' AND value_as_number NOT BETWEEN 10 AND 100), '= 0', 0, 0),
+    ('Plausibilité', 'IMC hors de 10 à 100 kg/m² (écartés au chargement)', (SELECT count(*) FROM omop.measurement WHERE measurement_source_value = 'BMI (kg/m2)' AND value_as_number NOT BETWEEN 10 AND 100), '= 0', 0, 0),
     ('Plausibilité', 'Séjours dont la sortie précède l''entrée', (SELECT count(*) FROM omop.visit_occurrence WHERE visit_end_datetime < visit_start_datetime), '= 0', 0, 0),
     ('Plausibilité', 'Années de naissance après 2025 (dates décalées par MIMIC)', (SELECT count(*) FROM omop.person WHERE year_of_birth > 2025), 'alerte attendue', NULL, NULL),
     ('Alignements', 'Termes alignés', (SELECT count(*) FROM alim.etl.alignement_resolu WHERE concept_id_cible <> 0), 'information', NULL, NULL),

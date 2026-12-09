@@ -28,6 +28,7 @@ SELECT 'omr', o.subject_id || '-' || o.chartdate || '-' || o.seq_num || '-' || o
        NULL, NULL, 32817
 FROM alim.brut.omr o
 WHERE o.result_name IN ('BMI (kg/m2)', 'Weight (Lbs)', 'Height (Inches)')
+  AND NOT (o.result_name = 'BMI (kg/m2)' AND try_cast(o.result_value AS DOUBLE) NOT BETWEEN 10 AND 100)
 UNION ALL
 SELECT 'omr', o.subject_id || '-' || o.chartdate || '-' || o.seq_num || '-' || k.cote, o.subject_id, NULL,
        o.chartdate::TIMESTAMP, 'Blood Pressure (' || k.cote || ')',
