@@ -27,7 +27,7 @@ const POSOLOGIE = { PRN: "si besoin", "Q15MIN:PRN": "toutes les 15 min si besoin
 const ORIGINES = { veineuse: C.encre, capillaire: "#8a93a1", "gaz du sang": "#c2c8d2" };
 const DONNES = { "insuline rapide": "#f2c45c", "insuline basale": C.ambre, "insuline IV continue": "#8a5a00", "insuline pour hyperkaliémie": "#c2c8d2",
   resucrage: C.orange, "antidiabétique oral": C.bleu };
-const LIGNES_FRISE = ["Insuline prescrite", "Protocole hypo", "Insuline donnée", "Resucrage donné", "Antidiabétique oral", "Nutrition"];
+const LIGNES_FRISE = ["Insuline prescrite", "Protocole hypo", "Insuline donnée", "Resucrage donné", "Antidiabétique oral", "Nutrition", "Poids"];
 
 function legende(el, items) {
   el.innerHTML = items.map(([lib, coul, forme = ""]) => `<span><i class="${forme}" style="background:${coul}"></i>${lib}</span>`).join("");
@@ -40,8 +40,8 @@ function kpi(classe, val, lib, det, ratio) {
 
 function barres(el, lignes, note = !el.closest("#indicateurs")) {
   const cache = lignes.some(l => l[0] !== null && petit(l[1]));
-  el.innerHTML = lignes.filter(l => l[0] === null || l[2] !== 0).map(([titre, a, b, foc]) => titre === null ? `<p class="petit" style="margin-top:6px">${a}</p>` :
-    `<div class="barre-h ${foc ? "foc" : ""} ${petit(a) ? "masque" : ""}"><span>${titre}</span><i><em style="width:${petit(a) || !b ? 0 : Math.round(100 * a / b)}%"></em></i><b>${part(a, b)}</b></div>`).join("")
+  el.innerHTML = lignes.filter(l => l[0] === null || l[2] !== 0).map(([titre, a, b, foc, q]) => titre === null ? `<p class="petit" style="margin-top:6px">${a}</p>` :
+    `<${q ? `button type="button" data-q="${q}" title="Voir ces patients"` : "div"} class="barre-h ${foc ? "foc" : ""} ${petit(a) ? "masque" : ""}${q ? " clic" : ""}"><span>${titre}${q ? ' <small class="voir-p">voir les patients</small>' : ""}</span><i><em style="width:${petit(a) || !b ? 0 : Math.round(100 * a / b)}%"></em></i><b>${part(a, b)}</b></${q ? "button" : "div"}>`).join("")
     + (cache && note ? `<p class="petit">« &lt; ${SEUIL} » : effectif de ${MASQUE}, masqué.</p>` : "");
 }
 
@@ -60,7 +60,7 @@ const maillon = (m, k) => {
   ${m.ratio == null ? "" : `<span class="jauge"><i style="width:${Math.round(100 * m.ratio)}%"></i></span>`}${m.qui ? `<span class="m-voir">${ouvert ? "Masquer les patients ↑" : "Voir les patients ↓"}</span>` : ""}</${tag}>`;
 };
 function ouvrirQui(k) {
-  quiMaillon = quiMaillon === k ? null : k; quiFiltre = "a-traiter"; quiGarde.clear(); rendreVolet();
+  quiMaillon = quiMaillon === k ? null : k; quiFiltre = QUI[k]?.info ? "tous" : "a-traiter"; quiGarde.clear(); rendreVolet();
   if (quiMaillon != null) $("#qui").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function phares(maillons, chaine = true) {
@@ -71,8 +71,8 @@ function phares(maillons, chaine = true) {
 function rendreVolet() { QUI = {}; VOLETS[volet][3](); liste(QUI[quiMaillon]); }
 
 const ADO = { metformine: "Metformine", sulfamide: "Sulfamide", idpp4: "iDPP-4", isglt2: "iSGLT2", aglp1: "aGLP-1", glitazone: "Glitazone" };
-const oui = (v, o = "oui", n = "non") => v ? `<span class="v-ok">✓ ${o}</span>` : `<span class="v-ko">✗ ${n}</span>`;
-const partiel = (k, n, o, non) => k >= n ? `<span class="v-ok">✓ ${o}</span>` : k ? `<span class="v-ko">${k} sur ${n}</span>` : `<span class="v-ko">✗ ${non}</span>`;
+const oui = (v, o = "oui", n = "non") => v ? `<span class="v-ok">✓ ${o}</span>` : `<span class="v-ko"><i class="pt"></i>${n}</span>`;
+const partiel = (k, n, o, non) => k >= n ? `<span class="v-ok">✓ ${o}</span>` : k ? `<span class="v-ko">${k} sur ${n}</span>` : `<span class="v-ko"><i class="pt"></i>${non}</span>`;
 const traitement = s => {
   const l = [s.insuline && "insuline", ...(s.classes || []).filter(k => ADO[k]).map(k => ADO[k].toLowerCase())].filter(Boolean);
   if (s.ado && l.length === (s.insuline ? 1 : 0)) l.push("antidiabétique oral");
@@ -99,7 +99,7 @@ const SUIVI_CLE = "ilot-suivi";
 let SUIVI = {};
 try { SUIVI = JSON.parse(localStorage.getItem(SUIVI_CLE) || "{}") || {}; } catch (e) { SUIVI = {}; }
 const sauverSuivi = () => { try { localStorage.setItem(SUIVI_CLE, JSON.stringify(SUIVI)); } catch (e) { } };
-const cleSuivi = s => `${volet}:${s.id}`;
+const cleSuivi = s => `sejour:${s.id}`;
 const horodate = t => { const d = new Date(t); return `le ${d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ")}`; };
 let minuteurToast;
 function toast(m) { const t = $("#toast"); t.innerHTML = m; t.hidden = false; clearTimeout(minuteurToast); minuteurToast = setTimeout(() => t.hidden = true, 5000); }
@@ -124,7 +124,7 @@ function liste(M) {
       || `<tr><td class="vide" colspan="${cols.length + 2}">${quiFiltre === "a-traiter" ? "Plus rien à traiter&nbsp;: toutes les alertes de cette liste ont été traitées." : "Aucune alerte traitée pour l'instant."}</td></tr>`}</tbody></table></div>
     <div class="qui-pied"><p class="petit legende-ko"><i></i>critère non rempli, à voir avec le service. Les contacts et les alertes traitées restent enregistrés dans ce navigateur.</p><button type="button" class="lien-btn" data-raz>Remettre le suivi à zéro</button></div>`;
   el.querySelectorAll(".seg button").forEach(b => b.onclick = () => { quiFiltre = b.dataset.f; quiGarde.clear(); liste(M); });
-  el.querySelector("[data-raz]").onclick = () => { Object.keys(SUIVI).filter(c => c.startsWith(`${volet}:`)).forEach(c => delete SUIVI[c]); sauverSuivi(); quiGarde.clear(); liste(M); };
+  el.querySelector("[data-raz]").onclick = () => { M.lignes.forEach(x => delete SUIVI[cleSuivi(x)]); sauverSuivi(); quiGarde.clear(); liste(M); };
   el.querySelectorAll("tbody tr[data-id]").forEach(tr => {
     const s = S.find(x => x.id === +tr.dataset.id);
     tr.onclick = e => { if (!e.target.closest("td.act")) ouvrirPatient(s.patient, s.rang); };
@@ -133,22 +133,36 @@ function liste(M) {
       const k = SUIVI[cleSuivi(s)] ??= {};
       if (b.dataset.act === "etat") {
         k.traitee = k.traitee ? null : Date.now(); sauverSuivi(); quiGarde.add(s.id); liste(M);
-        toast(k.traitee ? `${nomPatient(s)}&nbsp;: alerte marquée comme traitée.` : `${nomPatient(s)}&nbsp;: alerte remise à traiter.`);
+        toast(k.traitee ? `${nomPatient(s)}, séjour ${s.rang}&nbsp;: marqué comme traité, pour tous les indicateurs.` : `${nomPatient(s)}, séjour ${s.rang}&nbsp;: remis à traiter.`);
       } else if (b.dataset.act === "appel") { k.contact = { type: "appel", t: Date.now() }; sauverSuivi(); setTimeout(() => liste(M), 400); }
       else ouvrirContact(s, M);
     });
   });
 }
 
-const FICHES = { hypoglycemie: "Hypoglycémie : conduite à tenir", hyperglycemie: "Hyperglycémie : conduite à tenir", depistage: "Dépistage d'un diabète méconnu", "suivi-diabete": "Suivi du patient diabétique" };
+const FICHES = { hypoglycemie: "Hypoglycémie : conduite à tenir", hyperglycemie: "Hyperglycémie : conduite à tenir", depistage: "Dépistage d'un diabète méconnu", "suivi-diabete": "Suivi du patient diabétique", algorithme: "Prise en charge du diabète de type 2" };
 const FICHE_VOLET = { hypo: "hypoglycemie", hyper: "hyperglycemie", depistage: "depistage", diabete: "suivi-diabete" };
+const POINTS = [[s => s.insuline && !s.protocole, () => msgProtocole, "hypoglycemie"],
+  [s => s.severes > s.severes_resucrees || s.severes > s.severes_controlees, () => msgHypo, "hypoglycemie"],
+  [s => s.sup250 && !s.insuline_6h, () => msgHyper, "hyperglycemie"],
+  [s => critereDepistage(s) && !s.insuline && !s.ado, () => msgDepistage, "depistage"],
+  [s => estDiabetique(s) && !s.hba1c, () => msgA1c, "suivi-diabete"],
+  [s => estDiabetique(s) && s.a1c != null && s.a1c > cibleA1c(s), () => msgCible, "suivi-diabete"],
+  [s => estDiabetique(s) && ldlHaut(s) && !aClasse(s, "statine"), () => msgStatine, "suivi-diabete"]];
+const pointsDe = s => POINTS.filter(([ok]) => ok(s)).map(([, m, f]) => ({ m: m(), f }));
+const corps = (s, m) => m(s).slice(entete(s).length).replace(SIGNATURE, "").replace(joint, "").trim();
+const messageSejour = (s, M) => {
+  const P = pointsDe(s);
+  if (P.length < 2) return M.message(s);
+  return `${entete(s).replace(/, $/, "")}, plusieurs points à revoir :\n\n${P.map((p, i) => `${i + 1}. ${corps(s, p.m).replace(/^./, x => x.toUpperCase())}`).join("\n\n")}\n\nLes fiches pratiques correspondantes sont jointes.${SIGNATURE}`;
+};
 function ouvrirContact(s, M) {
-  const ct = contact(s), dlg = $("#contact"), defaut = M.fiche ?? FICHE_VOLET[volet];
+  const ct = contact(s), dlg = $("#contact"), P = pointsDe(s), defauts = new Set([M.fiche ?? FICHE_VOLET[volet], ...(P.length > 1 ? P.map(p => p.f) : [])]);
   dlg.innerHTML = `<form method="dialog" class="dlg">
     <div class="dlg-tete"><div><span class="surtitre">Contacter le service</span><h3>${ct.nom}</h3><span class="petit">${nomPatient(s)} · séjour ${s.rang} · ${sexeAge(s)}</span></div><button value="fermer" class="dlg-x" aria-label="Fermer">×</button></div>
     <div class="dlg-coord"><a href="${tel(ct.inf)}"><b>☎ ${ct.inf}</b><span>Poste de soins · infirmier ou infirmière</span></a><a href="${tel(ct.med)}"><b>☎ ${ct.med}</b><span>Médecin du service</span></a><span><b>✉ ${ct.mail}</b><span>Secrétariat médical</span></span></div>
-    <label class="dlg-champ"><span>Votre message</span><textarea rows="11">${echapper(M.message(s))}</textarea></label>
-    <fieldset class="dlg-fiches"><legend>Joindre une fiche pratique</legend>${Object.entries(FICHES).map(([k, t]) => `<label><input type="checkbox" value="${k}"${k === defaut ? " checked" : ""}><span>${t}</span><a href="fiches/${k}.pdf" target="_blank" rel="noopener">voir ↗</a></label>`).join("")}</fieldset>
+    <label class="dlg-champ"><span>Votre message${P.length > 1 ? ` <em class="dlg-cumul">${P.length} points regroupés, tous indicateurs confondus</em>` : ""}</span><textarea rows="${P.length > 1 ? 16 : 11}">${echapper(messageSejour(s, M))}</textarea></label>
+    <fieldset class="dlg-fiches"><legend>Joindre une fiche pratique</legend>${Object.entries(FICHES).map(([k, t]) => `<label><input type="checkbox" value="${k}"${defauts.has(k) ? " checked" : ""}><span>${t}</span><a href="fiches/${k}.pdf" target="_blank" rel="noopener">voir ↗</a></label>`).join("")}</fieldset>
     <p class="petit dlg-note">Démonstration&nbsp;: coordonnées fictives, aucun message n'est réellement envoyé. À l'hôpital, l'envoi passerait par une messagerie sécurisée de santé (MSSanté).</p>
     <div class="dlg-pied"><button value="annuler" class="btn-sec">Annuler</button><button value="envoyer" class="btn-plein">Envoyer le message</button></div></form>`;
   dlg.onclose = () => {
@@ -192,10 +206,10 @@ const C_HYPO = [["Hypoglycémie sévère", s => s.severes ? `<b>${gl(s.gmin)}&nb
   ["Recontrôlée dans l'heure", s => s.severes ? partiel(s.severes_controlees, s.severes, "oui", "non") : "—", s => s.severes > s.severes_controlees]];
 const koSulfa = s => sulfa70(s) && "sulfamide après 70 ans";
 const C_HYPER = [["Glycémie la plus haute", s => `<b>${gl(s.gmax)}&nbsp;g/L</b>${s.sup250 ? '<br><span class="petit">hyperglycémie majeure</span>' : ""}`],
-  ["Traité pendant le séjour", s => s.insuline || s.ado ? `<span class="v-ok">✓ ${traitement(s)}</span>` : '<span class="v-ko">✗ aucun traitement</span>', s => !s.insuline && !s.ado],
+  ["Traité pendant le séjour", s => s.insuline || s.ado ? `<span class="v-ok">✓ ${traitement(s)}</span>` : '<span class="v-ko"><i class="pt"></i>aucun traitement</span>', s => !s.insuline && !s.ado],
   ["Insuline dans les 6 h", s => s.sup250 ? oui(s.insuline_6h) : '<span class="petit">non concerné</span>', s => s.sup250 && !s.insuline_6h]];
 const C_DEP = [["Glycémie ou HbA1c", s => [s.matin126 && `glycémie du matin ≥ 1,26&nbsp;g/L${s.matin126 > 1 ? `<br><span class="petit">${s.matin126} jours</span>` : ""}`, s.hba1c65 && "HbA1c ≥ 6,5&nbsp;%"].filter(Boolean).join("<br>")],
-  ["Traitement antidiabétique", s => s.insuline || s.ado ? `<span class="v-ok">✓ ${traitement(s)}</span>` : '<span class="v-ko">✗ aucun</span>', s => !s.insuline && !s.ado],
+  ["Traitement antidiabétique", s => s.insuline || s.ado ? `<span class="v-ok">✓ ${traitement(s)}</span>` : '<span class="v-ko"><i class="pt"></i>aucun</span>', s => !s.insuline && !s.ado],
   ["HbA1c dosée", s => oui(s.hba1c), s => !s.hba1c && !s.insuline && !s.ado]];
 
 function vHypo() {
@@ -214,14 +228,12 @@ function vHypo() {
 }
 
 function vHyper() {
-  const avec = S.filter(s => s.glycemies), s200 = avec.filter(s => s.sup200), s250 = avec.filter(s => s.sup250), ins = s250.filter(s => s.insuline_6h), parGmax = (a, b) => b.gmax - a.gmax;
+  const avec = S.filter(s => s.glycemies), s250 = avec.filter(s => s.sup250), ins = s250.filter(s => s.insuline_6h), parGmax = (a, b) => b.gmax - a.gmax;
   const base = { cols: C_HYPER, fiche: "hyperglycemie", message: msgHyper, tri: parGmax };
   phares([
-    { rang: 1, titre: "Glycémie ≥ 2 g/L", val: eff(s200.length), sur: `sur ${fr.format(avec.length)}`, det: `séjours avec au moins une glycémie (${pct(s200.length, avec.length)})&nbsp;; chez ${eff(patientsDe(s200))} patients sur ${patientsDe(avec)}`, ratio: rat(s200.length, avec.length),
-      qui: { ...base, titre: "Glycémie ≥ 2&nbsp;g/L&nbsp;: le patient a-t-il été traité&nbsp;?", note: `${s200.length} séjours, de la glycémie la plus haute à la moins haute`, lignes: s200, revoir: s => (!s.insuline && !s.ado) || (s.sup250 && !s.insuline_6h) } },
-    { rang: 2, titre: "Hyperglycémie majeure ≥ 2,5 g/L", val: eff(s250.length), sur: `sur ${s200.length}`, det: `séjours avec une glycémie ≥ 2&nbsp;g/L&nbsp;; chez ${eff(patientsDe(s250))} patients`, ratio: rat(s250.length, s200.length),
+    { rang: 1, titre: "Hyperglycémie majeure ≥ 2,5 g/L", val: eff(s250.length), sur: `sur ${fr.format(avec.length)}`, det: `séjours avec au moins une glycémie (${pct(s250.length, avec.length)})&nbsp;; chez ${eff(patientsDe(s250))} patients sur ${patientsDe(avec)}`, ratio: rat(s250.length, avec.length),
       qui: { ...base, titre: "Qui fait une hyperglycémie majeure, et a-t-il reçu de l'insuline&nbsp;?", note: `${s250.length} séjours à ≥ 2,5&nbsp;g/L`, lignes: s250, revoir: s => !s.insuline_6h } },
-    { rang: 3, titre: "Insuline dans les 6 heures", val: eff(ins.length), sur: `sur ${s250.length}`, det: `${pct(ins.length, s250.length)} des séjours à ≥ 2,5&nbsp;g/L&nbsp;; ${eff(patientsDe(ins))} patients sur ${patientsDe(s250)}`, ratio: rat(ins.length, s250.length),
+    { rang: 2, titre: "Insuline dans les 6 heures", val: eff(ins.length), sur: `sur ${s250.length}`, det: `${pct(ins.length, s250.length)} des séjours à ≥ 2,5&nbsp;g/L&nbsp;; ${eff(patientsDe(ins))} patients sur ${patientsDe(s250)}`, ratio: rat(ins.length, s250.length),
       qui: { ...base, titre: "Une insuline dans les 6 heures après une glycémie ≥ 2,5&nbsp;g/L&nbsp;?", note: `${s250.length} séjours à ≥ 2,5&nbsp;g/L`, lignes: s250, revoir: s => !s.insuline_6h } }]);
 }
 
@@ -241,70 +253,197 @@ function vDepistage() {
 
 const INDIC_SEJOUR = [["hypo", "protocole hypo", s => s.insuline, s => s.protocole], ["hypo", "resucrage dans l'heure", s => s.severes > 0, s => s.severes_resucrees >= s.severes],
   ["hypo", "contrôle dans l'heure", s => s.severes > 0, s => s.severes_controlees >= s.severes], ["hypo", "sulfamide après 70 ans", s => sulfa70(s), () => false],
-  ["hyper", "traité (≥ 2 g/L)", s => s.sup200, s => s.insuline || s.ado], ["hyper", "insuline 6 h (≥ 2,5 g/L)", s => s.sup250, s => s.insuline_6h],
+  ["hyper", "insuline 6 h (≥ 2,5 g/L)", s => s.sup250, s => s.insuline_6h],
   ["depistage", "traité (critère de diabète)", critereDepistage, s => s.insuline || s.ado], ["depistage", "HbA1c de dépistage", s => critereDepistage(s) && !estDiabetique(s), s => s.hba1c],
   ["diabete", "HbA1c dans les 3 mois", s => estDiabetique(s), s => s.hba1c], ["diabete", "HbA1c dans la cible", s => estDiabetique(s) && s.a1c != null, s => s.a1c <= cibleA1c(s)],
-  ["diabete", "bilan rénal de l'année", s => estDiabetique(s), s => s.dfg_min != null && s.rac != null], ["diabete", "statine", s => estDiabetique(s) && s.age >= 40, s => aClasse(s, "statine")]];
+  ["diabete", "statine (LDL ≥ 0,70 g/L)", s => estDiabetique(s) && ldlHaut(s), s => aClasse(s, "statine")]];
 const indicateursSejour = s => INDIC_SEJOUR.filter(x => x[2](s)).map(([v, lib, , ok]) => [v, lib, !!ok(s)]);
 const nbKo = s => indicateursSejour(s).filter(x => !x[2]).length;
 const pilules = s => { const l = indicateursSejour(s).sort((a, b) => a[2] - b[2]);
-  return l.length ? `<div class="inds">${l.map(([v, lib, ok]) => `<span class="ind ${ok ? "ok" : "ko"}"><i class="f-${v}"></i>${ok ? "✓" : "✗"} ${lib}</span>`).join("")}</div>` : '<span class="petit">aucun indicateur concerné</span>'; };
+  return l.length ? `<div class="inds">${l.map(([v, lib, ok]) => `<span class="ind ${ok ? "ok" : "ko"}"><i class="f-${v}"></i>${ok ? "✓ " : ""}${lib}</span>`).join("")}</div>` : '<span class="petit">aucun indicateur concerné</span>'; };
+
+let dossier = null;
+const CHAPITRES = { endo: ["Diabète, nutrition, métabolisme", C.orange], coeur: ["Cœur et vaisseaux", "#b8423a"], rein: ["Rein et voies urinaires", C.bleu],
+  resp: ["Poumons et respiration", C.ciel], dig: ["Digestif et foie", C.ocre], inf: ["Infections", C.vert], neuro: ["Système nerveux", C.prune],
+  psy: ["Santé mentale et addictions", C.rose], sang: ["Sang et immunité", "#a8264f"], tum: ["Tumeurs", "#5b4a9e"], os: ["Os, articulations, muscles", "#7a6a55"],
+  peau: ["Peau", "#b07a5a"], sens: ["Œil et oreille", "#3a7d7c"], symp: ["Symptômes et anomalies", C.clair], trauma: ["Traumatismes et complications des soins", "#8c3b34"],
+  atcd: ["Antécédents et facteurs de santé", C.gris], autre: ["Autres", C.clair] };
+const chapitre = (c, cim9) => {
+  const l = c[0], n = +c.slice(cim9 ? 0 : 1, 3);
+  if (/^(Z68|Z794|V85|V5867)/.test(c)) return "endo";
+  if (cim9) return l === "V" ? "atcd" : l === "E" ? "trauma" : n < 140 ? "inf" : n < 240 ? "tum" : n < 280 ? "endo" : n < 290 ? "sang" : n < 320 ? "psy" : n < 360 ? "neuro"
+    : n < 390 ? "sens" : n < 460 ? "coeur" : n < 520 ? "resp" : n < 580 ? "dig" : n < 630 ? "rein" : n < 680 ? "autre" : n < 710 ? "peau" : n < 740 ? "os" : n < 780 ? "autre" : n < 800 ? "symp" : "trauma";
+  return { A: "inf", B: "inf", C: "tum", D: n < 50 ? "tum" : "sang", E: "endo", F: "psy", G: "neuro", H: "sens", I: "coeur", J: "resp", K: "dig", L: "peau", M: "os", N: "rein",
+    R: "symp", S: "trauma", T: "trauma", V: "trauma", W: "trauma", X: "trauma", Y: "trauma", Z: "atcd" }[l] ?? "autre";
+};
+const codeCim = (c, cim9) => c.length <= 3 || (cim9 && c[0] === "E" && c.length <= 4) ? c : `${c.slice(0, cim9 && c[0] === "E" ? 4 : 3)}.${c.slice(cim9 && c[0] === "E" ? 4 : 3)}`;
+const libDiag = (nom, c) => nom ?? (/^(19[6-8]|C7[7-9])/.test(c) ? "Tumeur maligne secondaire (métastase)" : /^Y92/.test(c) ? "Lieu de survenue d'un accident" : `Code CIM ${c}`);
+const dans = j => j < 1 ? "le même jour" : j < 61 ? `${Math.round(j)} jours` : j < 730 ? `${Math.round(j / 30.44)} mois` : `${fr.format(Math.round(j / 36.525) / 10)} ans`;
+const kg = v => `${fr.format(Math.round(v))}&nbsp;kg`;
+const mesuresDe = num => (D.frise.m[num] || []).map(([j, type, v, rea]) => ({ j, type, v, rea }));
+const derniereA1c = s => { const h = D.frise.h[s.id] || []; return h.length ? h[h.length - 1] : null; };
+const poidsAu = (s, P) => {
+  const f = s.j0 + Math.max(s.duree, 0.5), pds = P.filter(x => x.type === "poids"), dedans = pds.filter(x => x.j >= s.j0 - 0.6 && x.j <= f + 0.6);
+  if (dedans.length) return { v: dedans[0].v, txt: dedans[0].rea ? "pesée en réanimation" : "mesure de consultation du séjour" };
+  const avant = pds.filter(x => x.j < s.j0 && s.j0 - x.j <= 365).pop();
+  return avant ? { v: avant.v, txt: `consultation, ${dans(s.j0 - avant.j)} avant` } : null;
+};
+const ttDe = x => [x.insuline && "insuline", ...(x.classes || []).map(k => ADO[k]?.toLowerCase() ?? AUTRES_TT[k])].filter(Boolean);
+function changements(s, a, P) {
+  const l = [], hors = (x, y) => x.filter(k => !y.includes(k)), ps = poidsAu(s, P), pa = poidsAu(a, P), hs = derniereA1c(s), ha = derniereA1c(a);
+  if (s.terrain !== a.terrain || s.type !== a.type) l.push(["neutre", libTerrain(s)]);
+  hors(comorbidites(s), comorbidites(a)).forEach(k => l.push(["plus", k]));
+  hors(ttDe(s), ttDe(a)).forEach(k => l.push(["plus", k]));
+  hors(ttDe(a), ttDe(s)).forEach(k => l.push(["moins", k]));
+  if (ps && pa && Math.abs(ps.v - pa.v) >= 1) l.push(["neutre", `poids ${kg(pa.v)} → ${kg(ps.v)}`]);
+  if (hs && ha && hs[1] !== ha[1]) l.push(["neutre", `HbA1c ${fr.format(ha[1])} → ${fr.format(hs[1])}&nbsp;%`]);
+  return l;
+}
 
 function ouvrirPatient(p, rang) {
-  const sej = S.filter(s => s.patient === p);
+  const sej = S.filter(s => s.patient === p).sort((a, b) => a.rang - b.rang);
   if (!sej.length) return;
   const s = sej.find(x => x.rang === +rang) || [...sej].sort((a, b) => nbKo(b) - nbKo(a))[0];
   $("#tiroir").hidden = false;
   document.body.classList.add("tiroir-ouvert");
-  ficheSejour(s, sej);
+  dossierPatient(sej, sej.indexOf(s));
 }
 function fermerPatient() {
   if ($("#tiroir").hidden) return;
   $("#tiroir").hidden = true;
   document.body.classList.remove("tiroir-ouvert");
+  dossier = null;
 }
 
-function ficheSejour(s, sej) {
-  const F = D.frise, id = s.id, hba = F.h[id] || [], imc = s.imc && s.imc < 100 ? s.imc : null, diags = F.d[id] || [], co = comorbidites(s);
+function dossierPatient(sej, i) {
+  const d = sej[sej.length - 1], P = mesuresDe(d.num), pds = P.filter(x => x.type === "poids"), hb = P.filter(x => x.type === "hba1c");
+  const imc = sej.map(x => x.imc).find(v => v && v < 100), span = d.j0 + d.duree, deces = sej.find(x => x.deces), ko = sej.reduce((n, x) => n + nbKo(x), 0);
+  const co = [...new Set(sej.flatMap(comorbidites))].filter(k => k !== "situation d'obésité");
+  const evol = (l, f) => l.length > 1 ? `${f(l[0].v)} → ${f(l[l.length - 1].v)} <span class="petit">en ${dans(l[l.length - 1].j - l[0].j)}</span>` : l.length ? f(l[0].v) : '<span class="petit">aucune mesure</span>';
+  dossier = { sej, i: -1, P };
+  $("#fiche").innerHTML = `<header class="dos-tete">
+      <div class="dos-avatar" aria-hidden="true">${d.sexe === "F" ? "F" : "H"}<small>${d.num}</small></div>
+      <div class="dos-id"><span class="dos-sur">Dossier patient · pseudonymisé</span>
+        <h2>${nomPatient(d)} <span class="pseudo" title="Pseudonyme dans l'entrepôt">${d.patient}</span></h2>
+        <p>${sej[0].sexe === "F" ? "Femme" : "Homme"}, ${sej[0].age}&nbsp;ans au premier séjour · ${sej.length} séjour${sej.length > 1 ? "s" : ""}${sej.length > 1 ? ` en ${dans(span)}` : ""}</p>
+        <div class="dos-puces"><span>${libTerrain(d)}</span>${imc ? `<span class="${imc >= 30 ? "fort" : ""}">IMC ${fr.format(imc)}${imc >= 30 ? " · situation d'obésité" : ""}</span>` : ""}${co.map(k => `<span>${k}</span>`).join("")}${deces ? `<span class="deces">décès à l'hôpital, séjour ${deces.rang}</span>` : ""}</div></div>
+      <dl class="dos-chiffres"><div><dt>Poids</dt><dd>${evol(pds, kg)}</dd></div><div><dt>HbA1c</dt><dd>${evol(hb, v => `${fr.format(v)}&nbsp;%`)}</dd></div>
+        <div><dt>Indicateurs à revoir</dt><dd>${ko ? `${ko} sur ${sej.length} séjour${sej.length > 1 ? "s" : ""}` : "aucun"}</dd></div></dl></header>
+    <section class="carte dos-histoire"><div class="dh-tete"><h3>Histoire du patient</h3>
+        <p class="note">Chaque bloc est un séjour&nbsp;: cliquez dessus, ou passez de l'un à l'autre avec les flèches, le clavier (← →) ou en balayant.</p></div>
+      <div class="dh-graphe"><button type="button" class="dh-fl" data-pas="-1" aria-label="Séjour précédent">‹</button><div class="fig" id="fig-parcours"></div><button type="button" class="dh-fl" data-pas="1" aria-label="Séjour suivant">›</button></div>
+      <div class="legende" id="legende-parcours"></div></section>
+    <nav class="sej-nav" id="sej-nav" aria-label="Séjours du patient"></nav>
+    <div id="sej-corps"></div>`;
+  $("#fiche").querySelectorAll(".dh-fl").forEach(b => b.onclick = () => allerSejour(dossier.i + +b.dataset.pas));
+  $("#tiroir .tiroir-panneau").scrollTop = 0;
+  parcours(sej, P, i);
+  allerSejour(i);
+}
+
+function parcours(sej, P, i) {
+  const pds = P.filter(x => x.type === "poids"), hb = P.filter(x => x.type === "hba1c"), fin = Math.max(...sej.map(s => s.j0 + s.duree));
+  const j1 = Math.min(0, ...P.map(x => x.j)), j2 = Math.max(fin, ...P.map(x => x.j)), an = j2 - j1 > 540, mois = !an && j2 - j1 > 60, u = an ? 365.25 : mois ? 30.44 : 1;
+  const X = j => Math.round(1000 * j / u) / 1000, pad = Math.max((j2 - j1) / u * 0.03, an ? 0.05 : 0.4), dom = [X(j1) - pad, X(j2) + pad], minW = (dom[1] - dom[0]) * 0.012;
+  const bandes = sej.map(s => ({ rang: s.rang, x0: X(s.j0), x1: Math.max(X(s.j0 + s.duree), X(s.j0) + minW), lib: `${s.rang}`, quand: s.rang === 1 ? "premier séjour" : `${dans(s.j0)} après le premier`,
+    service: `${nomService(s)}${s.rea ? ", réanimation" : ""}`, duree: `${fr.format(s.duree)} j`, alerte: nbKo(s) ? `${nbKo(s)} indicateur${nbKo(s) > 1 ? "s" : ""} à revoir` : "rien à revoir" }));
+  let der = -1e9;
+  bandes.forEach(b => { const px = (b.x0 - dom[0]) / (dom[1] - dom[0]) * largeur("#fig-parcours", 110); b.vis = px - der >= 18; if (b.vis) der = px; });
+  const mes = l => l.map(x => ({ ...x, x: X(x.j), quand: x.j < 0 ? `${dans(-x.j)} avant le premier séjour` : x.j < 1 ? "au premier séjour" : `${dans(x.j)} après le premier séjour`, ou: x.rea ? "réanimation" : "consultation" }));
+  const xe = { field: "x", type: "quantitative", scale: { domain: dom, nice: false } }, W = largeur("#fig-parcours", 110);
+  const fond = h => ({ data: { values: bandes }, mark: { type: "rect", cursor: "pointer" }, encoding: { x: { field: "x0", type: "quantitative", scale: { domain: dom, nice: false }, axis: null, title: null }, x2: { field: "x1" },
+    y: { datum: 0, type: "quantitative", scale: { domain: [0, 1] }, axis: null }, y2: { datum: h }, color: { condition: { test: "datum.rang === courant", value: "#fde5d4" }, value: "#eef0f4" } } });
+  const pan = [{ width: W, height: 44, layer: [
+      { data: { values: bandes }, mark: { type: "rect", cornerRadius: 5, cursor: "pointer" }, encoding: { x: { field: "x0", type: "quantitative", scale: { domain: dom, nice: false }, axis: null, title: null }, x2: { field: "x1" },
+        y: { datum: 0.15, type: "quantitative", scale: { domain: [0, 1] }, axis: null }, y2: { datum: 0.62 },
+        color: { condition: { test: "datum.rang === courant", value: C.orange }, value: C.encre }, opacity: { condition: { test: "datum.rang === courant", value: 1 }, value: 0.35 },
+        tooltip: [{ field: "lib", title: "Séjour" }, { field: "quand", title: "Quand" }, { field: "service", title: "Service" }, { field: "duree", title: "Durée" }, { field: "alerte", title: "Indicateurs" }] } },
+      { data: { values: bandes }, mark: { type: "text", dy: -2, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }, encoding: { x: { field: "x0", type: "quantitative", scale: { domain: dom, nice: false } },
+        y: { datum: 0.95, type: "quantitative", scale: { domain: [0, 1] } }, text: { condition: { test: "datum.rang === courant || datum.vis", field: "lib" }, value: "" }, color: { condition: { test: "datum.rang === courant", value: C.orange }, value: C.gris } } }] }];
+  if (pds.length) pan.push({ width: W, height: 120, layer: [fond(1),
+    { data: { values: mes(pds) }, layer: [{ mark: { type: "line", color: "#9aa3b2", strokeWidth: 1.6, interpolate: "monotone" } },
+      { mark: { type: "point", filled: true, size: 46, stroke: "#fff", strokeWidth: 1 }, encoding: { color: { field: "ou", type: "nominal", scale: { domain: ["consultation", "réanimation"], range: [C.encre, C.orange] }, legend: null },
+        tooltip: [{ field: "v", title: "Poids (kg)" }, { field: "ou", title: "Mesure" }, { field: "quand", title: "Quand" }] } }],
+      encoding: { x: { ...xe, axis: null, title: null }, y: { field: "v", type: "quantitative", scale: { zero: false, nice: true }, title: "Poids (kg)", axis: { tickCount: 4 } } } }], resolve: { scale: { y: "independent", color: "independent" } } });
+  if (hb.length) pan.push({ width: W, height: 86, layer: [fond(1),
+    { data: { values: mes(hb) }, layer: [{ mark: { type: "rule", strokeDash: [4, 4], color: C.vert }, encoding: { y: { datum: 7, type: "quantitative" }, x: null } },
+      { mark: { type: "line", color: "#d7a64a", strokeWidth: 1.4 } },
+      { mark: { type: "point", filled: true, size: 52, color: C.ambre, stroke: "#fff", strokeWidth: 1 }, encoding: { tooltip: [{ field: "v", title: "HbA1c (%)" }, { field: "quand", title: "Quand" }] } }],
+      encoding: { x: { ...xe, axis: null, title: null }, y: { field: "v", type: "quantitative", scale: { zero: false, domain: [Math.min(5, ...hb.map(x => x.v)), Math.max(9, ...hb.map(x => x.v))] }, title: "HbA1c (%)", axis: { tickCount: 3 } } } }], resolve: { scale: { y: "independent", color: "independent" } } });
+  const bas = pan[pan.length - 1], tx = `${an ? "Années" : mois ? "Mois" : "Jours"} depuis le premier séjour`;
+  bas.layer.forEach(l => { if (l.encoding?.x) Object.assign(l.encoding.x, { title: tx, axis: { title: tx, format: an ? ",.1~f" : ",.0f", tickCount: 6, tickMinStep: an ? 0.5 : 1, grid: false } }); });
+  legende($("#legende-parcours"), [["Séjour affiché", C.orange], ["Autres séjours", "#a7adbb"], ...(pds.length ? [["Poids en consultation", C.encre, "rond"], ["Poids en réanimation", C.orange, "rond"]] : []),
+    ...(hb.length ? [["HbA1c (pointillés : 7 %)", C.ambre, "rond"]] : [])]);
+  if (!pds.length && !hb.length) $("#legende-parcours").insertAdjacentHTML("beforeend", '<span class="petit">Aucun poids ni HbA1c enregistré pour ce patient.</span>');
+  dossier.vue = dessiner("#fig-parcours", { params: [{ name: "courant", value: sej[i].rang }], vconcat: pan, spacing: 4, padding: { left: 8, right: 8, top: 6, bottom: 4 } }).then(r => {
+    r.view.addEventListener("click", (e, item) => { const k = item?.datum?.rang; if (k && dossier) allerSejour(dossier.sej.findIndex(x => x.rang === k)); });
+    return r.view; });
+}
+
+function allerSejour(k) {
+  if (!dossier) return;
+  const { sej, P } = dossier, n = sej.length;
+  if (k < 0 || k >= n || k === dossier.i) return;
+  const sens = dossier.i < 0 ? 0 : Math.sign(k - dossier.i), s = sej[k], prev = sej[k - 1];
+  dossier.i = k;
+  dossier.vue?.then(v => v.signal("courant", s.rang).runAsync());
+  $("#fiche").querySelectorAll(".dh-fl").forEach(b => b.disabled = k + +b.dataset.pas < 0 || k + +b.dataset.pas >= n);
+  $("#sej-nav").innerHTML = `<button type="button" class="sn-fl" data-k="${k - 1}" ${k ? "" : "disabled"} aria-label="Séjour précédent">‹${k ? `<span> Séjour ${k}</span>` : ""}</button>
+    <div class="sn-titre"><b>Séjour ${s.rang} <span>sur ${n}</span></b><small>${k ? `${dans(s.j0)} après le premier` : "premier séjour"} · ${nomService(s)}${s.rea ? ", puis réanimation" : ""} · ${fr.format(s.duree)}&nbsp;j</small>
+      ${n > 1 ? `<span class="sn-points">${sej.map((x, j) => `<button type="button" data-k="${j}" aria-label="Séjour ${x.rang}" ${j === k ? 'aria-current="true"' : ""} class="${nbKo(x) ? "ko" : ""}"></button>`).join("")}</span>` : ""}</div>
+    <button type="button" class="sn-fl" data-k="${k + 1}" ${k < n - 1 ? "" : "disabled"} aria-label="Séjour suivant">${k < n - 1 ? `<span>Séjour ${k + 2} </span>` : ""}›</button>`;
+  $("#sej-nav").querySelectorAll("[data-k]").forEach(b => b.onclick = () => allerSejour(+b.dataset.k));
+  ficheSejour(s, prev, P, sens);
+}
+
+function ficheSejour(s, prev, P, sens) {
+  const F = D.frise, id = s.id, hba = F.h[id] || [], diags = F.d[id] || [], co = comorbidites(s), pd = poidsAu(s, P), ch = prev ? changements(s, prev, P) : [];
   const p = (F.p[id] || []).map(([j0, j1, type, lib, sig]) => ({ j0: j0 / 24, j1: Math.max(j1, j0 + 2) / 24, type, lib, sig }));
-  $("#fiche").innerHTML = `<div class="t-tete"><span class="surtitre">Détail du patient</span>
-      <h2>${nomPatient(s)} <span class="pseudo" title="Pseudonyme dans l'entrepôt">${s.patient}</span></h2>
-      <div class="puces"><span class="puce neutre">${sexeAge(s)}</span><span class="puce neutre">${libTerrain(s)}</span><span class="puce neutre">${nomService(s)}${s.rea ? ", puis réanimation" : ""}</span>${imc ? `<span class="puce ${imc >= 30 ? "info" : "neutre"}">IMC ${fr.format(imc)} kg/m²${imc >= 30 ? " · situation d'obésité" : ""}</span>` : ""}</div></div>
-    <div class="onglets t-sejours">${sej.map(x => `<button type="button" data-r="${x.rang}" ${x === s ? "aria-current=true" : ""}>Séjour ${x.rang} · ${fr.format(x.duree)} j${x.rea ? " · réa" : ""}${nbKo(x) ? ` · <b title="indicateurs non remplis">${nbKo(x)} ✗</b>` : ""}</button>`).join("")}</div>
-    <div class="carte"><div class="faits"><div><b>${fr.format(s.duree)} j</b><span>durée${s.urgences ? ", arrivée aux urgences" : ""}</span></div>
+  const vus = new Set(), L = diags.map(([nom, code, pr, cim9]) => ({ lib: libDiag(nom, code), code: codeCim(code, cim9), pr, ch: chapitre(code, cim9) })).filter(x => !vus.has(x.lib) && vus.add(x.lib));
+  const princ = L.find(x => x.pr), groupes = Object.keys(CHAPITRES).map(k => [k, L.filter(x => x.ch === k && x !== princ)]).filter(g => g[1].length);
+  const corps = $("#sej-corps");
+  corps.className = sens ? (sens > 0 ? "glisse-d" : "glisse-g") : "";
+  void corps.offsetWidth;
+  corps.innerHTML = `<div class="carte"><div class="faits"><div><b>${fr.format(s.duree)} j</b><span>durée${s.urgences ? ", arrivée aux urgences" : ""}</span></div>
       <div><b>${s.glycemies}</b><span>glycémies</span></div><div><b>${gl(s.gmin)} – ${gl(s.gmax)}</b><span>glycémie min – max (g/L)</span></div>
       <div><b>${hba.length ? `${fr.format(hba[hba.length - 1][1])} %` : "—"}</b><span>HbA1c ${hba.length ? `(J${hba[hba.length - 1][0]})` : "dans l'année&nbsp;: aucune"}</span></div>
       <div><b>${s.deces ? "Décès" : "Vivant"}</b><span>à la sortie</span></div></div>
       <p class="t-resume">${resumeClinique(s, hba)}</p>
-      <h4 class="t-h4">Indicateurs de suivi du séjour</h4>${pilules(s)}</div>
-    <div class="carte"><h3>Caractéristiques du patient</h3><dl class="t-car">
-      <div><dt>Âge, sexe</dt><dd>${sexeAge(s)}${imc ? `&nbsp;; IMC ${fr.format(imc)} kg/m²` : ""}</dd></div>
-      <div><dt>Comorbidités</dt><dd>${libTerrain(s)}${co.length ? `&nbsp;; ${co.join(", ")}` : ""}.</dd></div>
-      <div><dt>Traitement</dt><dd>${traitementTout(s)}${s.protocole ? "&nbsp;; protocole hypoglycémie prescrit" : ""}.</dd></div>
-      <div><dt>Diagnostics du séjour</dt><dd>${diags.length ? `${diags.map(([nom, , pr]) => `${echapper(nom)}${pr ? " (principal)" : ""}`).join(", ")}.` : "aucun diagnostic codé."} <span class="petit">Libellés SNOMED de l'entrepôt, codés en fin de séjour.</span></dd></div></dl></div>
-    <div class="carte"><h3>Le séjour sur une frise</h3><p class="note">Jours depuis l'arrivée&nbsp;; faites glisser ou zoomez avec la molette sur les glycémies.</p>
+      ${ch.length ? `<div class="sej-change"><span class="petit">Depuis le séjour ${prev.rang}&nbsp;:</span>${ch.map(([t, x]) => `<span class="chg ${t}">${t === "plus" ? "+ " : t === "moins" ? "− " : ""}${x}</span>`).join("")}</div>` : ""}</div>
+    <div class="sej-2">
+      <div class="carte"><h3>Au moment du séjour</h3><dl class="t-car">
+        <div><dt>Âge</dt><dd>${s.age}&nbsp;ans</dd></div>
+        <div><dt>Poids</dt><dd>${pd ? `${kg(pd.v)} <span class="petit">${pd.txt}</span>` : '<span class="petit">aucune pesée dans l\'année</span>'}</dd></div>
+        <div><dt>Diabète</dt><dd>${libTerrain(s)}${s.z794 ? " · insuline au long cours" : ""}</dd></div>
+        <div><dt>Comorbidités</dt><dd>${co.length ? co.join(", ") : "aucune codée"}</dd></div>
+        <div><dt>Rein</dt><dd>${s.dfg_min != null ? `DFG le plus bas ${fr.format(s.dfg_min)}&nbsp;mL/min/1,73&nbsp;m²` : '<span class="petit">pas de créatinine</span>'}</dd></div>
+        <div><dt>Traitement</dt><dd>${traitementTout(s)}${s.protocole ? " · protocole hypoglycémie prescrit" : ""}</dd></div></dl></div>
+      <div class="carte"><h3>Indicateurs de suivi</h3>${pilules(s)}</div></div>
+    <div class="carte"><h3>Diagnostics du séjour <span class="petit">· ${L.length} code${L.length > 1 ? "s" : ""} CIM, traduits et classés</span></h3>
+      ${princ ? `<p class="diag-p"><span>Diagnostic principal</span><b>${echapper(princ.lib)}</b><code>${princ.code}</code></p>` : ""}
+      ${groupes.length ? `<div class="diag-g">${groupes.map(([k, l]) => `<section style="--c:${CHAPITRES[k][1]}"><h4>${CHAPITRES[k][0]} <span>${l.length}</span></h4><ul>${l.map(x => `<li>${echapper(x.lib)} <code>${x.code}</code></li>`).join("")}</ul></section>`).join("")}</div>` : L.length ? "" : '<p class="petit">Aucun diagnostic codé.</p>'}
+      <p class="petit">Codes CIM saisis en fin de séjour pour la facturation, alignés sur SNOMED puis traduits en français.</p></div>
+    <div class="carte"><h3>Le séjour sur une frise</h3><p class="note">Jours depuis l'arrivée&nbsp;; faites glisser les glycémies pour vous déplacer, Maj + molette pour zoomer.</p>
       <div class="legende" id="legende-frise"></div><div class="fig haute" id="fig-frise"></div>
-      <p class="petit">Les dates sont décalées pour la désidentification&nbsp;: J0 est l'entrée, les heures à l'intérieur du séjour sont justes. Pointillés&nbsp;: 0,54, 2 et 2,5&nbsp;g/L.</p></div>`;
-  $("#fiche").querySelectorAll(".t-sejours button").forEach(b => b.onclick = () => ficheSejour(sej.find(x => x.rang === +b.dataset.r), sej));
-  $("#tiroir .tiroir-panneau").scrollTop = 0;
-  frise(s, p);
+      <p class="petit">Les dates sont décalées pour la désidentification&nbsp;: J0 est l'entrée, les heures à l'intérieur du séjour sont justes. Pointillés&nbsp;: 0,54 et 2,5&nbsp;g/L.</p></div>`;
+  frise(s, p, P);
 }
 
 function resumeClinique(s, hba) {
   const phrases = [];
   if (s.sup250) phrases.push(`Hyperglycémie majeure, jusqu'à ${gl(s.gmax)} g/L, ${s.insuline_6h ? "traitée par insuline dans les 6 h" : "<b>sans insuline dans les 6 h</b>"}`);
-  else if (s.sup200) phrases.push(`Au moins une glycémie ≥ 2 g/L (maximum ${gl(s.gmax)} g/L)`);
   else if (s.glycemies) phrases.push(`Glycémies entre ${gl(s.gmin)} et ${gl(s.gmax)} g/L`);
   else phrases.push("Aucune glycémie pendant le séjour");
   const pl = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
   if (s.severes) phrases.push(`<b>${pl(s.severes, "hypoglycémie")} sévère${s.severes > 1 ? "s" : ""} < 0,54 g/L</b>, ${s.severes_resucrees ? `${pl(s.severes_resucrees, "resucrée")} dans l'heure` : "<b>non resucrée dans l'heure</b>"}`);
   if (s.insuline) phrases.push(s.protocole ? "protocole hypoglycémie prescrit" : "<b>pas de protocole hypoglycémie prescrit</b>");
-  if (s.sup200 || s.terrain !== "pas de diabète connu") phrases.push(hba.length ? `HbA1c ${fr.format(hba[hba.length - 1][1])} % (J${hba[hba.length - 1][0]})` : "<b>pas d'HbA1c dans l'année</b>");
+  if (s.sup250 || critereDepistage(s) || s.terrain !== "pas de diabète connu") phrases.push(hba.length ? `HbA1c ${fr.format(hba[hba.length - 1][1])} % (J${hba[hba.length - 1][0]})` : "<b>pas d'HbA1c dans l'année</b>");
   return phrases.join(" ; ") + ".";
 }
 
-function frise(s, presc) {
+function frise(s, presc, P = []) {
   const F = D.frise, id = s.id, fin = Math.max(s.duree, 0.5);
+  const pds = P.filter(x => x.type === "poids" && x.j >= s.j0 - 0.6 && x.j <= s.j0 + fin + 0.6).map(x => ({ j: Math.max(0, x.j - s.j0), t: `${fr.format(Math.round(x.v))} kg`, ou: x.rea ? "pesée en réanimation" : "mesure de consultation", ligne: "Poids" }));
   const g = (F.g[id] || []).map(([h, v, o]) => ({ j: h / 24, v, o, quand: jour(h / 24) }));
   const a = (F.a[id] || []).filter(x => x[1] !== "insuline pour hyperkaliémie").map(([h, type, lib, dose, u]) => ({ j: h / 24, type, lib, dose: dose == null ? "" : `${fr.format(dose)} ${u === "units" ? "UI" : u ?? ""}`, quand: jour(h / 24),
     ligne: type.startsWith("insuline") ? "Insuline donnée" : type === "resucrage" ? "Resucrage donné" : "Antidiabétique oral" }));
@@ -321,10 +460,10 @@ function frise(s, presc) {
   dessiner("#fig-frise", { vconcat: [
     { width: W, height: 250, layer: [
       { data: { values: rea }, mark: { type: "rect", color: C.rea }, encoding: { x: { field: "j0", type: "quantitative", ...xs, title: null }, x2: { field: "j1" }, y: { datum: 0, type: "quantitative" }, y2: { datum: ymax } } },
-      { data: { values: [{ y: 0.54, t: "0,54" }, { y: 2, t: "2" }, { y: 2.5, t: "2,5" }] }, layer: [
-        { mark: { type: "rule", strokeDash: [5, 4] }, encoding: { y: { field: "y", type: "quantitative" }, color: { field: "t", scale: { domain: ["0,54", "2", "2,5"], range: [C.orange, C.ambre, "#8a5a00"] } } } }] },
+      { data: { values: [{ y: 0.54, t: "0,54" }, { y: 2.5, t: "2,5" }] }, layer: [
+        { mark: { type: "rule", strokeDash: [5, 4] }, encoding: { y: { field: "y", type: "quantitative" }, color: { field: "t", scale: { domain: ["0,54", "2,5"], range: [C.orange, "#8a5a00"] } } } }] },
       { data: { values: g }, mark: { type: "line", color: "#c9ccd3", strokeWidth: 1.2 }, encoding: { x: x(null), y: { field: "v", type: "quantitative", scale: { domain: [0, ymax], nice: false }, title: "Glycémie (g/L)", axis: { format: ",.1f" } } } },
-      { data: { values: g }, params: [{ name: "zoom", select: { type: "interval", encodings: ["x"] }, bind: "scales" }],
+      { data: { values: g }, params: [{ name: "zoom", select: { type: "interval", encodings: ["x"], zoom: "wheel![event.shiftKey]" }, bind: "scales" }],
         mark: { type: "point", filled: true, size: 52, stroke: "#fff", strokeWidth: 1, opacity: 1 }, encoding: { x: x(null), y: { field: "v", type: "quantitative" },
           color: { field: "o", type: "nominal", scale: { domain: Object.keys(ORIGINES), range: Object.values(ORIGINES) } },
           tooltip: [{ field: "quand", title: "Moment" }, { field: "v", title: "Glycémie (g/L)", format: ",.2f" }, { field: "o", title: "Origine" }] } }],
@@ -338,7 +477,10 @@ function frise(s, presc) {
           tooltip: [{ field: "lib", title: "Prescription" }, { field: "poso", title: "Posologie" }] } },
       { data: { values: a }, mark: { type: "tick", thickness: 2.5, bandSize: 18 }, encoding: { x: { field: "j", type: "quantitative", ...xs }, y: { field: "ligne", type: "nominal", sort: LIGNES_FRISE },
           color: { field: "type", type: "nominal", scale: { domain: Object.keys(DONNES), range: Object.values(DONNES) } },
-          tooltip: [{ field: "quand", title: "Moment" }, { field: "lib", title: "Donné" }, { field: "dose", title: "Dose" }, { field: "type", title: "Classe" }] } }],
+          tooltip: [{ field: "quand", title: "Moment" }, { field: "lib", title: "Donné" }, { field: "dose", title: "Dose" }, { field: "type", title: "Classe" }] } },
+      { data: { values: pds.length ? pds : [{ j: xs.scale.domain[0], t: "pas de pesée pendant le séjour", ligne: "Poids" }] }, mark: { type: "text", align: pds.length ? "center" : "left", fontSize: 12, fontWeight: pds.length ? 700 : 400 },
+        encoding: { x: { field: "j", type: "quantitative", ...xs }, y: { field: "ligne", type: "nominal", sort: LIGNES_FRISE }, text: { field: "t" }, color: { value: pds.length ? C.encre : C.clair },
+          ...(pds.length ? { tooltip: [{ field: "t", title: "Poids" }, { field: "ou", title: "Mesure" }] } : {}) } }],
       resolve: { scale: { color: "independent" } } }],
     resolve: { scale: { x: "shared", color: "independent" } }, spacing: 6, padding: { left: 12, right: 8, top: 4, bottom: 4 } });
 }
@@ -392,70 +534,75 @@ const CLASSES = { insuline: "Insuline (administrée)", metformine: "Metformine",
 const aClasse = (s, k) => k === "insuline" ? s.insuline : (s.classes || []).includes(k);
 
 const cibleA1c = s => s.age >= 75 ? 8 : 7;
-const LIB_COMPL = { rein: "rein", oeil: "œil", neuro: "nerfs", vasculaire: "vaisseaux", aigue: "décompensation aiguë", autre: "pied et autres" };
+const microDe = (s, k) => [k.has("oeil") && "rétinopathie", (k.has("rein") || s.mrc) && "néphropathie ou maladie rénale chronique", k.has("neuro") && "neuropathie", k.has("autre") && "pied et autres"].filter(Boolean);
+const macroDe = (s, k) => [(s.cv || k.has("vasculaire")) && "maladie coronaire, AVC ou artériopathie", s.ic && "insuffisance cardiaque"].filter(Boolean);
+const ldlHaut = s => s.ldl != null && s.ldl >= 70, paHaute = s => s.pas != null && (s.pas >= 130 || s.pad >= 80);
+const metfoOk = s => s.type === "type 2" && !s.rea && s.dfg_min != null && s.dfg_min > 30;
 const msgA1c = s => `${entete(s)}un diabète sans HbA1c dans les 3 derniers mois.\n\nPourriez-vous la doser pendant le séjour ? Elle guide le traitement de sortie et le suivi.${joint}${SIGNATURE}`;
 const msgCible = s => `${entete(s)}une HbA1c à ${fr.format(s.a1c)} % (cible ≤ ${cibleA1c(s)} %).\n\nPourriez-vous réévaluer le traitement du diabète avant la sortie, ou demander un avis diabétologique ?${joint}${SIGNATURE}`;
 const manqueRenal = s => [s.dfg_min == null && "créatinine avec DFG", s.rac == null && "rapport albuminurie/créatininurie sur un échantillon d'urine"].filter(Boolean);
 const msgRenal = s => { const m = manqueRenal(s);
   return `${entete(s)}un diabète ${m.length ? `avec un bilan rénal de l'année incomplet (à doser : ${m.join(" et ")})` : "avec un bilan rénal de l'année complet"}.\n\n${m.length ? "Ce dépistage annuel est recommandé chez tout patient diabétique. Pourriez-vous le réaliser pendant le séjour, ou le signaler au médecin traitant dans le courrier de sortie ?" : "Pourriez-vous vérifier que les complications connues sont reprises dans le courrier de sortie ?"}${joint}${SIGNATURE}`; };
-const msgStatine = s => `${entete(s)}un diabète, à ${s.age} ans, sans statine${s.ldl != null ? ` (LDL-cholestérol à ${gl(s.ldl / 100)} g/L)` : ""}.\n\nPourriez-vous discuter une statine en prévention cardiovasculaire, en l'absence de contre-indication ?${joint}${SIGNATURE}`;
-const manqueBilan = s => [s.a1c == null && "HbA1c", s.dfg_min == null && "créatinine avec DFG", s.rac == null && "albuminurie", s.ldl == null && "LDL-cholestérol", s.pas == null && "pression artérielle"].filter(Boolean);
+const msgStatine = s => `${entete(s)}un diabète avec un LDL-cholestérol à ${gl(s.ldl / 100)} g/L (cible < 0,70 g/L), sans statine.\n\nPourriez-vous discuter une statine en prévention cardiovasculaire, en l'absence de contre-indication ?${joint}${SIGNATURE}`;
+const msgPA = s => `${entete(s)}un diabète avec une pression artérielle à ${s.pas}/${s.pad} mmHg (cible < 130/80 mmHg).\n\nPourriez-vous la recontrôler au calme et, si elle reste élevée, adapter le traitement (un IEC ou un ARA2 en première intention en cas d'albuminurie), ou le signaler au médecin traitant dans le courrier de sortie ?${joint}${SIGNATURE}`;
+const manqueBilan = s => [s.dfg_min == null && "créatinine avec DFG", s.rac == null && "albuminurie", s.ldl == null && "LDL-cholestérol", s.pas == null && "pression artérielle"].filter(Boolean);
 const msgBilan = s => { const m = manqueBilan(s), hors = [s.ldl >= 70 && `un LDL-cholestérol à ${gl(s.ldl / 100)} g/L`, (s.pas >= 130 || s.pad >= 80) && `une pression artérielle à ${s.pas}/${s.pad} mmHg`].filter(Boolean);
   return `${entete(s)}un bilan de suivi du diabète ${m.length ? `incomplet sur l'année (manque : ${m.join(", ")})` : "complet sur l'année"}${hors.length ? `, avec ${hors.join(" et ")}` : ""}.\n\nPourriez-vous compléter ce bilan pendant le séjour, ou le signaler au médecin traitant dans le courrier de sortie ?${joint}${SIGNATURE}`; };
-const msgTraitements = s => { const tt = traitement(s), pb = [s.age >= 40 && !aClasse(s, "statine") && "pas de statine après 40 ans", s.mrc && !aClasse(s, "iec_ara2") && "ni IEC ni ARA2 malgré une maladie rénale chronique"].filter(Boolean);
+const msgTraitements = s => { const tt = traitement(s), pb = [ldlHaut(s) && !aClasse(s, "statine") && `pas de statine malgré un LDL-cholestérol à ${gl(s.ldl / 100)} g/L`, s.mrc && !aClasse(s, "iec_ara2") && "ni IEC ni ARA2 malgré une maladie rénale chronique"].filter(Boolean);
   return `${entete(s)}${tt === "aucun antidiabétique" ? "un diabète sans antidiabétique pendant le séjour" : `un diabète traité par ${tt}`}${pb.length ? `, avec ${pb.join(" et ")}` : ""}.\n\nPourriez-vous réévaluer ces traitements de protection, en l'absence de contre-indication ?${joint}${SIGNATURE}`; };
 
 function vDiabete() {
   const P = dernierSejour().filter(estDiabetique), dia = S.filter(estDiabetique), recente = dia.filter(s => s.hba1c);
   const codes = S.reduce((a, s) => { if (estDiabetique(s)) (s.complications || []).forEach(k => (a[s.patient] ??= new Set()).add(k)); return a; }, {});
-  const conn = P.filter(s => s.a1c != null), hors = conn.filter(s => s.a1c > cibleA1c(s)), comp = P.filter(s => codes[s.patient]?.size || s.cv || s.ic || s.mrc);
-  const p40 = P.filter(s => s.age >= 40), sta = p40.filter(s => aClasse(s, "statine"));
-  const compl = s => [...(codes[s.patient] ?? [])].map(k => LIB_COMPL[k]).concat(s.cv ? ["cardiovasculaire"] : [], s.ic ? ["insuffisance cardiaque"] : [], s.mrc && !codes[s.patient]?.has("rein") ? ["maladie rénale"] : []).join(", ") || '<span class="petit">aucune codée</span>';
-  const renalOk = s => s.dfg_min != null && s.rac != null, manque = '<span class="v-ko">✗ non dosé</span>';
-  const C = { recente: ["HbA1c dans les 3 mois", s => s.hba1c ? `<span class="v-ok">✓ oui</span>${s.a1c != null ? `<br><span class="petit">dernière&nbsp;: ${fr.format(s.a1c)}&nbsp;%</span>` : ""}` : '<span class="v-ko">✗ non</span>', s => !s.hba1c],
+  const kc = s => codes[s.patient] ?? new Set(), micro = s => microDe(s, kc(s)), macro = s => macroDe(s, kc(s));
+  const conn = P.filter(s => s.a1c != null), hors = conn.filter(s => s.a1c > cibleA1c(s)), comp = P.filter(s => micro(s).length || macro(s).length);
+  const lh = P.filter(ldlHaut), nsta = lh.filter(s => !aClasse(s, "statine")), pah = P.filter(paHaute), rein = P.filter(s => s.mrc || kc(s).has("rein")), mt = P.filter(metfoOk);
+  const liste_ = l => l.length ? l.join(", ") : '<span class="petit">aucune codée</span>';
+  const C = { recente: ["HbA1c dans les 3 mois", s => s.hba1c ? `<span class="v-ok">✓ oui</span>${s.a1c != null ? `<br><span class="petit">dernière&nbsp;: ${fr.format(s.a1c)}&nbsp;%</span>` : ""}` : '<span class="v-ko"><i class="pt"></i>non</span>', s => !s.hba1c],
     cible: ["Dernière HbA1c", s => `<b>${fr.format(s.a1c)}&nbsp;%</b><br><span class="petit">cible ≤ ${cibleA1c(s)}&nbsp;%</span>`, s => s.a1c > cibleA1c(s)],
-    compl: ["Complications connues", compl],
-    renal: ["Bilan rénal de l'année", s => renalOk(s) ? `<span class="v-ok">✓ DFG ${s.dfg_min} et albuminurie</span>` : `<span class="v-ko">✗ ${manqueRenal(s).map(x => x.split(" ")[0] === "créatinine" ? "DFG" : "albuminurie").join(" et ")} manquant${manqueRenal(s).length > 1 ? "s" : ""}</span>`, s => !renalOk(s)],
-    ldl: ["LDL-cholestérol", s => s.ldl == null ? '<span class="petit">non dosé dans l\'année</span>' : `${gl(s.ldl / 100)}&nbsp;g/L`],
-    statine: ["Statine", s => oui(aClasse(s, "statine")), s => !aClasse(s, "statine")] };
-  const B = [["HbA1c de l'année", s => s.a1c == null ? manque : `${fr.format(s.a1c)}&nbsp;%`, s => s.a1c == null], ["DFG", s => s.dfg_min == null ? manque : `${s.dfg_min} mL/min`, s => s.dfg_min == null],
-    ["Albuminurie", s => s.rac == null ? manque : '<span class="v-ok">✓ dosée</span>', s => s.rac == null],
-    ["LDL-cholestérol", s => s.ldl == null ? manque : `${gl(s.ldl / 100)}&nbsp;g/L${s.ldl >= 70 ? '<br><span class="petit">≥ 0,7&nbsp;g/L</span>' : ""}`, s => s.ldl == null || s.ldl >= 70],
-    ["Pression artérielle", s => s.pas == null ? manque : `${s.pas}/${s.pad}&nbsp;mmHg`, s => s.pas == null || s.pas >= 130 || s.pad >= 80]];
-  const T = [["Statine (40 ans et plus)", s => s.age >= 40 ? oui(aClasse(s, "statine")) : '<span class="petit">avant 40 ans</span>', s => s.age >= 40 && !aClasse(s, "statine")],
-    ["IEC ou ARA2 (atteinte rénale)", s => s.mrc ? oui(aClasse(s, "iec_ara2")) : '<span class="petit">pas d\'atteinte rénale</span>', s => s.mrc && !aClasse(s, "iec_ara2")],
-    ["iSGLT2 ou aGLP-1", s => aClasse(s, "isglt2") || aClasse(s, "aglp1") ? '<span class="v-ok">✓ oui</span>' : '<span class="petit">non</span>']];
-  const parA1c = (a, b) => (b.a1c ?? 0) - (a.a1c ?? 0), base = { fiche: "suivi-diabete" };
-  const qComp = { ...base, titre: "Complications connues, et bilan rénal de l'année", note: `${P.length} patients diabétiques, à leur dernier séjour`, lignes: P, cols: [C.compl, C.renal], revoir: s => !renalOk(s), message: msgRenal };
+    micro: ["Microvasculaires", s => liste_(micro(s))], macro: ["Macrovasculaires", s => liste_(macro(s))],
+    ldl: ["LDL-cholestérol", s => s.ldl == null ? '<span class="petit">non dosé dans l\'année</span>' : `<b>${gl(s.ldl / 100)}&nbsp;g/L</b>${ldlHaut(s) ? '<br><span class="petit">cible &lt; 0,70&nbsp;g/L</span>' : ""}`],
+    statine: ["Statine", s => oui(aClasse(s, "statine")), s => !aClasse(s, "statine")],
+    pa: ["Pression artérielle", s => `<b>${s.pas}/${s.pad}&nbsp;mmHg</b><br><span class="petit">cible &lt; 130/80</span>`],
+    iec: ["IEC ou ARA2", s => aClasse(s, "iec_ara2") ? '<span class="v-ok">✓ oui</span>' : '<span class="petit">non</span>'] };
+  const manque = '<span class="v-ko"><i class="pt"></i>non dosé</span>';
+  const B = [["DFG", s => s.dfg_min == null ? manque : `${s.dfg_min} mL/min`, s => s.dfg_min == null],
+    ["Albuminurie (RAC)", s => s.rac == null ? manque : '<span class="v-ok">✓ dosée</span>', s => s.rac == null],
+    ["LDL-cholestérol", s => s.ldl == null ? manque : `${gl(s.ldl / 100)}&nbsp;g/L${ldlHaut(s) ? '<br><span class="petit">≥ 0,70&nbsp;g/L</span>' : ""}`, s => s.ldl == null || ldlHaut(s)],
+    ["Pression artérielle", s => s.pas == null ? manque : `${s.pas}/${s.pad}&nbsp;mmHg`, s => s.pas == null || paHaute(s)]];
+  const T = [["Metformine (type 2, DFG &gt; 30)", s => metfoOk(s) ? oui(aClasse(s, "metformine")) : '<span class="petit">non concerné</span>'],
+    ["Statine (LDL ≥ 0,70 g/L)", s => ldlHaut(s) ? oui(aClasse(s, "statine")) : `<span class="petit">${s.ldl == null ? "LDL non dosé" : "LDL dans la cible"}</span>`, s => ldlHaut(s) && !aClasse(s, "statine")],
+    ["IEC ou ARA2 (atteinte rénale)", s => s.mrc || kc(s).has("rein") ? oui(aClasse(s, "iec_ara2")) : '<span class="petit">pas d\'atteinte rénale</span>', s => (s.mrc || kc(s).has("rein")) && !aClasse(s, "iec_ara2")]];
+  const parA1c = (a, b) => (b.a1c ?? 0) - (a.a1c ?? 0), parLdl = (a, b) => (b.ldl ?? 0) - (a.ldl ?? 0), base = { fiche: "suivi-diabete" };
+  const qComp = { ...base, titre: "Complications connues&nbsp;: microvasculaires et macrovasculaires", note: `${P.length} patients diabétiques, codes de tous leurs séjours`, lignes: P, cols: [C.micro, C.macro], revoir: () => false, info: true, message: msgBilan };
+  const qLdl = { ...base, titre: "LDL-cholestérol ≥ 0,70&nbsp;g/L&nbsp;: une statine&nbsp;?", note: `${lh.length} patients diabétiques, à leur dernier séjour`, lignes: lh, cols: [C.ldl, C.statine], revoir: s => !aClasse(s, "statine"), message: msgStatine, tri: parLdl };
   phares([
     { cat: "Bilan", titre: "HbA1c récente", val: eff(recente.length), sur: `sur ${dia.length}`, det: "séjours de patients diabétiques&nbsp;: HbA1c dans les 3 mois ou pendant le séjour", ratio: rat(recente.length, dia.length),
       qui: { ...base, titre: "Séjours de patients diabétiques&nbsp;: une HbA1c récente&nbsp;?", note: `${dia.length} séjours`, lignes: dia, cols: [C.recente], revoir: s => !s.hba1c, message: msgA1c, tri: parA1c } },
     { cat: "Équilibre", titre: "HbA1c au-dessus de la cible", val: eff(hors.length), sur: `sur ${conn.length}`, det: "patients avec une HbA1c dans l'année&nbsp;; cible ≤ 7&nbsp;%, ≤ 8&nbsp;% après 75 ans", ratio: rat(hors.length, conn.length),
       qui: { ...base, titre: "Patients diabétiques au-dessus de leur cible d'HbA1c", note: `${conn.length} patients avec une HbA1c dans l'année, à leur dernier séjour`, lignes: conn, cols: [C.cible], revoir: s => s.a1c > cibleA1c(s), message: msgCible, tri: parA1c } },
-    { cat: "Complications", titre: "Au moins une complication", val: eff(comp.length), sur: `sur ${P.length}`, det: "patients diabétiques&nbsp;: complication codée, atteinte cardiovasculaire ou rénale", ratio: rat(comp.length, P.length), qui: qComp },
-    { cat: "Traitement", titre: "Statine après 40 ans", val: eff(sta.length), sur: `sur ${p40.length}`, det: "patients diabétiques de 40 ans et plus, au dernier séjour", ratio: rat(sta.length, p40.length),
-      qui: { ...base, titre: "Patients diabétiques de 40 ans et plus&nbsp;: une statine&nbsp;?", note: `${p40.length} patients, à leur dernier séjour`, lignes: p40, cols: [C.ldl, C.statine], revoir: s => !aClasse(s, "statine"), message: msgStatine } }], false);
+    { cat: "Complications", titre: "Au moins une complication", val: eff(comp.length), sur: `sur ${P.length}`, det: "patients diabétiques&nbsp;: complication microvasculaire ou macrovasculaire codée", ratio: rat(comp.length, P.length), qui: qComp },
+    { cat: "Traitement", titre: "LDL ≥ 0,70 g/L sans statine", val: eff(nsta.length), sur: `sur ${lh.length}`, det: "patients diabétiques avec un LDL-cholestérol ≥ 0,70&nbsp;g/L dans l'année, au dernier séjour", ratio: rat(nsta.length, lh.length), qui: qLdl }], false);
   QUI.bilan = { ...base, titre: "Bilan cardiométabolique de l'année, patient par patient", note: `${P.length} patients diabétiques, à leur dernier séjour`, lignes: P, cols: B, message: msgBilan };
+  QUI.ldl = qLdl;
+  QUI.pa = { ...base, titre: "Pression artérielle ≥ 130/80&nbsp;mmHg", note: `${pah.length} patients diabétiques, à leur dernier séjour`, lignes: pah, cols: [C.pa, C.iec], revoir: () => true, message: msgPA };
   QUI.complications = qComp;
-  QUI.traitements = { ...base, titre: "Traitements de protection, patient par patient", note: `${P.length} patients diabétiques, à leur dernier séjour`, lignes: P, cols: T, message: msgTraitements };
+  QUI.traitements = { ...base, titre: "Traitements adaptés, patient par patient", note: `${P.length} patients diabétiques, à leur dernier séjour`, lignes: P, cols: T, message: msgTraitements };
   document.querySelectorAll("#v-diabete .voir-carte").forEach(b => { const o = quiMaillon === b.dataset.q;
     b.textContent = o ? "Masquer les patients ↑" : "Voir les patients ↓"; b.closest(".carte").classList.toggle("carte-ouverte", o); b.onclick = () => ouvrirQui(b.dataset.q); });
-  const ldl = P.filter(s => s.ldl != null), pa = P.filter(s => s.pas != null), n = P.length;
-  barres($("#barres-bilan"), [["HbA1c dans l'année", conn.length, n], ["DFG pendant le séjour", P.filter(s => s.dfg_min != null).length, n],
-    ["Albuminurie (RAC) dans l'année", P.filter(s => s.rac != null).length, n], ["LDL-cholestérol dans l'année", ldl.length, n], ["dont LDL ≥ 0,7 g/L", ldl.filter(s => s.ldl >= 70).length, ldl.length, true],
-    ["Pression artérielle dans l'année", pa.length, n], ["dont ≥ 130/80 mmHg", pa.filter(s => s.pas >= 130 || s.pad >= 80).length, pa.length, true]]);
-  const a = k => P.filter(s => codes[s.patient]?.has(k)).length;
-  barres($("#barres-complications"), [[null, "Codées, tous séjours confondus"], ["Rein (néphropathie, MRC)", P.filter(s => s.mrc || codes[s.patient]?.has("rein")).length, n, true],
-    ["Œil (rétinopathie)", a("oeil"), n], ["Nerfs (neuropathie)", a("neuro"), n], ["Cœur et vaisseaux", P.filter(s => s.cv || codes[s.patient]?.has("vasculaire")).length, n],
-    ["Insuffisance cardiaque", P.filter(s => s.ic).length, n], ["Décompensation aiguë", a("aigue"), n], ["Pied et autres", a("autre"), n],
-    [null, "Dépistage de l'année"], ["Bilan rénal&nbsp;: DFG et albuminurie", P.filter(renalOk).length, n, true],
-    [null, "Fond d'œil, examen des pieds, ECG&nbsp;: absents de MIMIC, qui ne contient pas les consultations."]]);
-  const t2 = P.filter(s => s.type === "type 2" && !s.rea && (s.dfg_min ?? 90) >= 30), rein = P.filter(s => s.mrc), cvr = P.filter(s => s.cv || s.ic || s.mrc);
-  barres($("#barres-traitements"), [[null, "Au dernier séjour"], ...[["insuline", "Insuline"], ["metformine", "Metformine"], ["sulfamide", "Sulfamides"], ["idpp4", "iDPP-4"]].map(([k, lib]) => [lib, P.filter(s => aClasse(s, k)).length, n]),
-    [null, "Adapté au patient&nbsp;?"], ["Statine, 40 ans et plus", sta.length, p40.length, true], ["IEC ou ARA2, si atteinte rénale", rein.filter(s => aClasse(s, "iec_ara2")).length, rein.length, true],
-    ["Metformine, si type 2 (DFG ≥ 30)", t2.filter(s => aClasse(s, "metformine")).length, t2.length, true],
-    ["iSGLT2 ou aGLP-1, si atteinte cardiovasculaire ou rénale", cvr.filter(s => aClasse(s, "isglt2") || aClasse(s, "aglp1")).length, cvr.length, true],
-    [null, "iSGLT2 et aGLP-1, recommandés depuis, étaient encore rares dans MIMIC (2008-2019)."]]);
+  const ldl = P.filter(s => s.ldl != null), pa = P.filter(s => s.pas != null), n = P.length, nb = f => P.filter(f).length;
+  barres($("#barres-bilan"), [["DFG pendant le séjour", nb(s => s.dfg_min != null), n], ["Albuminurie (RAC) dans l'année", nb(s => s.rac != null), n],
+    ["LDL-cholestérol dans l'année", ldl.length, n], ["dont LDL ≥ 0,70 g/L", lh.length, ldl.length, true, "ldl"],
+    ["Pression artérielle dans l'année", pa.length, n], ["dont ≥ 130/80 mmHg", pah.length, pa.length, true, "pa"]]);
+  barres($("#barres-complications"), [[null, "Microvasculaires"], ["Rétinopathie", nb(s => kc(s).has("oeil")), n], ["Néphropathie ou maladie rénale chronique", rein.length, n],
+    ["Neuropathie", nb(s => kc(s).has("neuro")), n], ["Pied et autres", nb(s => kc(s).has("autre")), n],
+    [null, "Macrovasculaires"], ["Maladie coronaire, AVC ou artériopathie", nb(s => s.cv || kc(s).has("vasculaire")), n], ["Insuffisance cardiaque", nb(s => s.ic), n],
+    [null, "Codes CIM de tous les séjours. Fond d'œil, examen des pieds, ECG&nbsp;: absents de MIMIC, qui ne contient pas les consultations."]]);
+  barres($("#barres-traitements"), [[null, "Au dernier séjour"], ...[["insuline", "Insuline"], ["metformine", "Metformine"], ["sulfamide", "Sulfamides"], ["idpp4", "iDPP-4"]].map(([k, lib]) => [lib, nb(s => aClasse(s, k)), n]),
+    [null, "Adapté au patient&nbsp;?"], ["Metformine, si type 2 et DFG &gt; 30", mt.filter(s => aClasse(s, "metformine")).length, mt.length, true],
+    ["Statine, si LDL ≥ 0,70 g/L", lh.length - nsta.length, lh.length, true, "ldl"], ["IEC ou ARA2, si atteinte rénale", rein.filter(s => aClasse(s, "iec_ara2")).length, rein.length, true],
+    [null, "iSGLT2 et aGLP-1 ne sont pas suivis&nbsp;: encore rares à l'époque des séjours (2011 à 2019 environ, surtout 2012-2016), aucun n'est prescrit dans la base."]]);
+  document.querySelectorAll("#v-diabete .barre-h[data-q]").forEach(b => b.onclick = () => ouvrirQui(b.dataset.q));
 }
 
 const VOLETS = {
@@ -481,8 +628,7 @@ const INDICATEURS = {
     { lib: "Resucrées dans l'heure", sur: "hypoglycémies sévères", num: g => somme(g, s => s.severes_resucrees), den: g => somme(g, s => s.severes), sens: -1, alerte: "moins souvent resucrées" },
     { lib: "Recontrôlées dans l'heure", sur: "hypoglycémies sévères", num: g => somme(g, s => s.severes_controlees), den: g => somme(g, s => s.severes), sens: -1, alerte: "moins souvent recontrôlées" }],
   hyper: [
-    { lib: "Glycémie ≥ 2 g/L", sur: "séjours avec glycémie", num: g => g.filter(s => s.sup200).length, den: avecG, sens: 1, cle: true, alerte: "glycémies ≥ 2 g/L plus fréquentes" },
-    { lib: "Glycémie ≥ 2,5 g/L", sur: "séjours avec glycémie", num: g => g.filter(s => s.sup250).length, den: avecG, sens: 1, alerte: "hyperglycémies majeures plus fréquentes" },
+    { lib: "Glycémie ≥ 2,5 g/L", sur: "séjours avec glycémie", num: g => g.filter(s => s.sup250).length, den: avecG, sens: 1, cle: true, alerte: "hyperglycémies majeures plus fréquentes" },
     { lib: "Insuline dans les 6 h", sur: "séjours à ≥ 2,5 g/L", num: g => g.filter(s => s.sup250 && s.insuline_6h).length, den: g => g.filter(s => s.sup250).length, sens: -1, alerte: "insuline moins souvent donnée dans les 6 h" }],
   depistage: [
     { lib: "Glycémie du matin ≥ 1,26 g/L ou HbA1c ≥ 6,5 %", sur: "séjours avec glycémie", num: g => g.filter(s => s.glycemies && critereDepistage(s)).length, den: avecG, sens: 0 },
@@ -492,7 +638,7 @@ const INDICATEURS = {
     { lib: "HbA1c récente", sur: "séjours de diabétiques", num: g => g.filter(s => estDiabetique(s) && s.hba1c).length, den: dg, sens: -1, cle: true, alerte: "HbA1c moins souvent récente" },
     { lib: "Au-dessus de la cible", sur: "séjours avec une HbA1c dans l'année", num: g => g.filter(s => estDiabetique(s) && s.a1c > cibleA1c(s)).length, den: g => g.filter(s => estDiabetique(s) && s.a1c != null).length, sens: 1, alerte: "plus souvent au-dessus de la cible" },
     { lib: "Complication codée", sur: "séjours de diabétiques", num: g => g.filter(s => estDiabetique(s) && (s.complications || []).length).length, den: dg, sens: 0 },
-    { lib: "Statine", sur: "séjours de diabétiques de 40 ans et plus", num: g => g.filter(s => estDiabetique(s) && s.age >= 40 && aClasse(s, "statine")).length, den: g => g.filter(s => estDiabetique(s) && s.age >= 40).length, sens: -1, alerte: "statine moins souvent prescrite" }] };
+    { lib: "Statine si LDL ≥ 0,70 g/L", sur: "séjours de diabétiques avec un LDL ≥ 0,70 g/L", num: g => g.filter(s => estDiabetique(s) && ldlHaut(s) && aClasse(s, "statine")).length, den: g => g.filter(s => estDiabetique(s) && ldlHaut(s)).length, sens: -1, alerte: "statine moins souvent prescrite" }] };
 
 const mesure = (a, b) => !b ? {} : petit(b) ? { peu: true, b } : petit(a) ? { a, b, lo: 1 / b, hi: (SEUIL - 1) / b, masque: true } : { a, b, lo: a / b, hi: a / b };
 function statut(v, r, sens) {
@@ -568,6 +714,7 @@ function indicateurs(v, st, p, r) {
   $("#ind-chapeau").innerHTML = strate === "hopital" ? chapeau : CHAPEAU_STRATE[strate];
   $("#ind-fiche").href = `fiches/${FICHE_VOLET[volet]}.pdf`;
   $("#ind-fiche").innerHTML = `Fiche pratique · ${FICHES[FICHE_VOLET[volet]]} ↗`;
+  $("#ind-fiche2").hidden = !["diabete", "depistage"].includes(volet);
   $("#sous-onglets").innerHTML = Object.entries(VOLETS).map(([k, [nom, u, c]]) => `<a href="#indicateurs/${k}${suite}" style="--c:var(--${c})"${k === volet ? ' aria-current="page"' : ""}><small>${u}</small>${nom}</a>`).join("");
   $("#strates").innerHTML = Object.entries(STRATES).map(([k, b]) => `<a class="puce" href="#indicateurs/${volet}${k === "hopital" ? "" : `/${k}`}"${k === strate ? ' aria-current="true"' : ""}>${b}</a>`).join("");
   $("#vue-hopital").hidden = strate !== "hopital";
@@ -587,14 +734,19 @@ const F_LISTES = [["sexe", "Sexe", [["", "Tous"], ["F", "Femmes"], ["M", "Hommes
 const F_CURSEURS = { gmax: ["Glycémie la plus haute du séjour", 0, 6, 0.1, 0, v => `≥ ${fr.format(v)} g/L`], gmin: ["Glycémie la plus basse du séjour", 0.3, 2, 0.02, 2, v => `≤ ${fr.format(v)} g/L`],
   a1c: ["Dernière HbA1c de l'année", 5, 14, 0.5, 5, v => `≥ ${fr.format(v)} %`] };
 const F_CASES = { ado: ["Antidiabétique oral <small>(au moins un)</small>", { metformine: "Metformine", sulfamide: "Sulfamide", idpp4: "iDPP-4" }],
-  compl: ["Complications du diabète <small>(au moins une)</small>", { rein: "Rein", oeil: "Œil", neuro: "Nerfs", vasculaire: "Cœur et vaisseaux", ic: "Insuffisance cardiaque", aigue: "Décompensation aiguë", autre: "Pied et autres" }],
-  comor: ["Comorbidités <small>(toutes celles cochées)</small>", { imc: "IMC ≥ 30 · situation d'obésité", ldl: "LDL-cholestérol > 0,5 g/L", pa: "Pression artérielle ≥ 130/80 mmHg" }] };
-const COMOR = { imc: s => s.imc >= 30 && s.imc < 100, ldl: s => s.ldl > 50, pa: s => s.pas >= 130 || s.pad >= 80 };
+  compl: ["Complications <small>(au moins une)</small>", { oeil: "Rétinopathie", rein: "Néphropathie", neuro: "Neuropathie", autre: "Pied et autres", vasculaire: "Coronaire, AVC, artériopathie", ic: "Insuffisance cardiaque" }],
+  comor: ["Comorbidités <small>(toutes celles choisies)</small>", { imc: "IMC ≥ 30 · situation d'obésité", ldl: "LDL ≥ 0,70 g/L", pa: "PA ≥ 130/80 mmHg" }] };
+const COMOR = { imc: s => s.imc >= 30 && s.imc < 100, ldl: s => s.ldl >= 70, pa: s => s.pas >= 130 || s.pad >= 80 };
 const aCompl = (s, k) => k === "ic" ? s.ic : (s.complications || []).includes(k) || (k === "rein" && s.mrc) || (k === "vasculaire" && s.cv);
 const PRESETS = { recherche: ["≥ 70 ans, sous sulfamide", { age_min: 70, ado: ["sulfamide"] },
-    "<b>Question de recherche</b>&nbsp;: après 70 ans, des diabétiques reçoivent-ils encore un sulfamide hypoglycémiant&nbsp;? Première étape&nbsp;: compter les patients éligibles."],
-  majeure: ["≥ 2,5 g/L sans insuline", { gmax: 2.5, insuline: "non" }], sansa1c: ["Diabétiques sans HbA1c récente", { terrain: "diabète documenté", hba1c: "non" }] };
+    "<b>Question de recherche</b>&nbsp;: après 70 ans, des diabétiques reçoivent-ils encore un sulfamide hypoglycémiant&nbsp;? Première étape&nbsp;: compter les patients éligibles."] };
 let cohorteTout = false;
+const ICO_F = { patient: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c.8-3.9 3.6-6 7-6s6.2 2.1 7 6"/>',
+  sejour: '<rect x="4.5" y="4" width="15" height="16.5" rx="2"/><path d="M12 7.5v5M9.5 10h5M9.5 20.5V17h5v3.5"/>',
+  glycemie: '<path d="M12 3.5c3.2 4.2 5.8 7.6 5.8 10.6a5.8 5.8 0 0 1-11.6 0c0-3 2.6-6.4 5.8-10.6Z"/><path d="M9.2 14.6a2.9 2.9 0 0 0 2.4 2.6"/>',
+  traitement: '<g transform="rotate(-45 12 12)"><rect x="3.5" y="8.3" width="17" height="7.4" rx="3.7"/><path d="M12 8.3v7.4"/></g>',
+  complications: '<path d="M12 20s-7.5-4.4-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.6 12 20 12 20Z"/><path d="M7.5 12.5h2.6l1.3-2.3 2 4.4 1.3-2.1h1.8"/>' };
+const icoF = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO_F[k]}</svg>`;
 
 function explorer(preset) {
   const t = D.table1, groupes = { 0: "Population", 4: "Séjour", 9: "Terrain", 13: "Glycémie et traitement", 17: "Devenir" };
@@ -602,20 +754,23 @@ function explorer(preset) {
     t.lignes.map(([nom, genre, cel], i) => (groupes[i] ? `<tr class="groupe"><td colspan="${t.colonnes.length + 1}">${groupes[i]}</td></tr>` : "") +
       `<tr><td>${nom}</td>${cel.map(c => `<td class="num">${genre === "n" ? eff(c) : genre === "pct" ? (petit(c[0]) ? `< ${SEUIL}` : `${fr.format(c[0])} (${pct(c[0], c[1])})`) : c ?? "—"}</td>`).join("")}</tr>`).join("") + "</tbody>";
   if (!$("#filtres-cohorte").children.length) {
-    const services = [["", "Tous"], ...Object.entries(D.meta.services).sort((a, b) => a[1][0].localeCompare(b[1][0], "fr")).map(([c, [n]]) => [c, n])];
-    const choixF = id => { const [, lib, o] = F_LISTES.find(x => x[0] === id); return `<label>${lib}<select id="f-${id}">${(o ?? services).map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`; };
-    const curseur = id => { const [lib, min, max, pas, def] = F_CURSEURS[id]; return `<label class="curseur"><span>${lib}<b id="v-${id}">tous</b></span><input type="range" id="f-${id}" min="${min}" max="${max}" step="${pas}" value="${def}"></label>`; };
-    const cases = id => `<fieldset class="cases" id="f-${id}"><legend>${F_CASES[id][0]}</legend>${Object.entries(F_CASES[id][1]).map(([v, t]) => `<label><input type="checkbox" value="${v}"> ${t}</label>`).join("")}</fieldset>`;
-    const groupe = (titre, html) => `<div class="f-groupe"><h4>${titre}</h4>${html}</div>`;
-    $("#filtres-cohorte").innerHTML = groupe("Le patient", `<label>Âge<span class="plage"><input type="number" id="f-age_min" value="0" min="0" max="120"> à <input type="number" id="f-age_max" value="120" min="0" max="120"> ans</span></label>${choixF("sexe")}${choixF("terrain")}${choixF("type")}`)
-      + groupe("Le séjour", choixF("service") + choixF("deces") + choixF("langue"))
-      + groupe("Glycémie et HbA1c", curseur("gmax") + curseur("gmin") + choixF("hba1c") + curseur("a1c"))
-      + groupe("Traitement", choixF("insuline") + cases("ado"))
-      + groupe("Complications et comorbidités", cases("compl") + cases("comor"))
-      + `<button class="puce" id="f-raz">Tout effacer</button>`;
-    $("#presets").innerHTML = `<span class="surtitre">Exemples</span>` + Object.entries(PRESETS).map(([k, [lib]]) => `<button class="puce" data-p="${k}">${lib}</button>`).join("");
+    const services = [["", "Tous les services"], ...Object.entries(D.meta.services).sort((a, b) => a[1][0].localeCompare(b[1][0], "fr")).map(([c, [n]]) => [c, n])];
+    const choixF = id => { const [, lib, o] = F_LISTES.find(x => x[0] === id);
+      return id === "service" ? `<label class="f-champ"><span>${lib}</span><select id="f-${id}">${services.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`
+        : `<div class="f-champ"><span>${lib}</span><input type="hidden" id="f-${id}" value=""><div class="f-seg" data-f="${id}">${o.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join("")}</div></div>`; };
+    const curseur = id => { const [lib, min, max, pas, def] = F_CURSEURS[id]; return `<label class="f-champ curseur"><span>${lib}<b id="v-${id}">tous</b></span><input type="range" id="f-${id}" min="${min}" max="${max}" step="${pas}" value="${def}"></label>`; };
+    const cases = id => `<fieldset class="f-champ f-puces" id="f-${id}"><legend>${F_CASES[id][0]}</legend>${Object.entries(F_CASES[id][1]).map(([v, t]) => `<label><input type="checkbox" value="${v}"><span>${t}</span></label>`).join("")}</fieldset>`;
+    const groupe = (ico, titre, html) => `<section class="f-groupe"><h4><span class="f-ico">${ico}</span>${titre}<em class="f-n" hidden></em></h4>${html}</section>`;
+    $("#filtres-cohorte").innerHTML = groupe(icoF("patient"), "Le patient", `<div class="f-champ"><span>Âge</span><span class="plage"><input type="number" id="f-age_min" value="0" min="0" max="120" aria-label="Âge minimum"><i>à</i><input type="number" id="f-age_max" value="120" min="0" max="120" aria-label="Âge maximum"><i>ans</i></span></div>${choixF("sexe")}${choixF("terrain")}${choixF("type")}`)
+      + groupe(icoF("sejour"), "Le séjour", choixF("service") + choixF("deces") + choixF("langue"))
+      + groupe(icoF("glycemie"), "Glycémie et HbA1c", curseur("gmax") + curseur("gmin") + choixF("hba1c") + curseur("a1c"))
+      + groupe(icoF("traitement"), "Traitement", choixF("insuline") + cases("ado"))
+      + groupe(icoF("complications"), "Complications et comorbidités", cases("compl") + cases("comor"));
+    $("#crit-tete").innerHTML = `<div><b>Critères</b><span id="crit-n">aucun critère</span></div><button type="button" class="lien-btn" id="f-raz">Tout effacer</button>`;
+    $("#presets").innerHTML = Object.entries(PRESETS).map(([k, [lib, , q]]) => `<button type="button" class="preset" data-p="${k}"><span>Exemple de question</span><b>${lib}</b>${q ? `<small>${q.replace(/<[^>]+>/g, "").replace(/^Question de recherche\s*:\s*/, "")}</small>` : ""}</button>`).join("");
     $("#filtres-cohorte").querySelectorAll("select,input").forEach(e => e.oninput = () => { marquer(null); cohorteTout = false; cohorte(); });
-    $("#presets").querySelectorAll("button").forEach(b => b.onclick = () => appliquer(b.dataset.p));
+    $("#filtres-cohorte").querySelectorAll(".f-seg button").forEach(b => b.onclick = () => { const i = $(`#f-${b.parentElement.dataset.f}`); i.value = b.dataset.v; i.oninput(); });
+    $("#presets").querySelectorAll("button[data-p]").forEach(b => b.onclick = () => appliquer(b.dataset.p));
     $("#f-raz").onclick = () => appliquer(null);
   }
   if (preset && PRESETS[preset]) appliquer(preset); else cohorte();
@@ -631,7 +786,7 @@ function appliquer(k) {
 }
 
 function marquer(k) {
-  $("#presets").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === k));
+  $("#presets").querySelectorAll("button[data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === k));
   $("#question-r").hidden = !PRESETS[k]?.[2];
   $("#question-r").innerHTML = PRESETS[k]?.[2] ?? "";
 }
@@ -660,12 +815,19 @@ function criteresActifs() {
 }
 
 function cohorte() {
-  Object.entries(F_CURSEURS).forEach(([id, [, , , , def, f]]) => { const x = +$(`#f-${id}`).value; $(`#v-${id}`).textContent = x === def ? "tous" : f(x); });
+  Object.entries(F_CURSEURS).forEach(([id, [, min, max, , def, f]]) => { const e = $(`#f-${id}`), x = +e.value, p = 100 * (x - min) / (max - min), bas = id === "gmin";
+    $(`#v-${id}`).textContent = x === def ? "tous" : f(x); $(`#v-${id}`).classList.toggle("on", x !== def);
+    e.style.setProperty("--a", `${x === def ? 0 : bas ? 0 : p}%`); e.style.setProperty("--b", `${x === def ? 0 : bas ? p : 100}%`); });
+  document.querySelectorAll("#filtres-cohorte .f-seg").forEach(g => { const v = $(`#f-${g.dataset.f}`).value; g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v)); });
   const r = criteresActifs();
+  $("#crit-n").textContent = r.length ? `${r.length} critère${r.length > 1 ? "s" : ""} actif${r.length > 1 ? "s" : ""}` : "aucun critère, tous les séjours";
+  document.querySelectorAll("#filtres-cohorte .f-groupe").forEach(g => { const n = [...g.querySelectorAll("input[type=hidden], select, input[type=checkbox]:checked, input[type=range], input[type=number]")].filter(e =>
+    e.type === "checkbox" ? true : e.type === "range" ? +e.value !== F_CURSEURS[e.id.slice(2)][4] : e.type === "number" ? (e.id === "f-age_min" ? +e.value > 0 : +e.value < 120 && e.value !== "") : !!e.value).length;
+    const em = g.querySelector(".f-n"); em.hidden = !n; em.textContent = n; g.classList.toggle("actif", !!n); });
   let l = S;
   const etapes = [["Tous les séjours", S.length]];
   r.forEach(([lib, f]) => { l = l.filter(f); etapes.push([lib, l.length]); });
-  $("#resultat-cohorte").innerHTML = `<div><b>${eff(l.length)}</b> séjours</div><div><b>${eff(patientsDe(l))}</b> patients</div><span class="note">sur ${S.length} séjours et ${patientsDe(S)} patients</span>`;
+  $("#resultat-cohorte").innerHTML = `<div class="rc-n"><b>${eff(l.length)}</b><span>séjours</span><small>sur ${S.length}</small></div><div class="rc-n"><b>${eff(patientsDe(l))}</b><span>patients</span><small>sur ${patientsDe(S)}</small></div><p class="rc-aide">${r.length ? "Chaque ligne ci-dessous montre ce que retire un critère&nbsp;; la liste des séjours est plus bas, un clic ouvre le dossier du patient." : "Choisissez des critères à gauche, ou partez de l'exemple de question."}</p>`;
   $("#attrition").innerHTML = etapes.map(([lib, n], i) => `<div class="pas"><span>${i ? "+ " : ""}${lib}</span><i><em style="width:${Math.max(petit(n) ? 0 : 1.5, 100 * n / S.length)}%"></em></i><b>${eff(n)}</b></div>`).join("");
   const tranches = (f, bornes, libs) => libs.map((lib, i) => [lib, l.filter(s => f(s) != null && f(s) >= bornes[i] && f(s) < bornes[i + 1]).length, l.length]);
   const sansG = l.filter(s => !s.glycemies).length;
@@ -678,7 +840,7 @@ function cohorte() {
   const vis = l.slice(0, cohorteTout ? l.length : 40);
   $("#table-cohorte").innerHTML = !l.length ? '<tbody><tr><td class="vide">Aucun séjour ne répond à ces critères.</td></tr></tbody>'
     : petit(l.length) ? `<tbody><tr><td class="vide">Moins de ${SEUIL} séjours&nbsp;: la liste est masquée, comme dans un entrepôt hospitalier.</td></tr></tbody>`
-    : `<thead><tr><th>Patient</th><th>Service</th><th>Caractéristiques du patient</th><th>Indicateurs de suivi <span class="petit">· vert&nbsp;: rempli, rouge&nbsp;: à revoir</span></th></tr></thead><tbody>${vis.map(s =>
+    : `<thead><tr><th>Patient</th><th>Service</th><th>Caractéristiques du patient</th><th>Indicateurs de suivi <span class="petit">· vert&nbsp;: rempli, rose&nbsp;: à revoir</span></th></tr></thead><tbody>${vis.map(s =>
       `<tr data-id="${s.id}"><td>${COL_PATIENT[1](s)}</td><td>${COL_SERVICE[1](s)}</td><td>${caract(s)}</td><td>${pilules(s)}</td></tr>`).join("")}${l.length > vis.length
       ? `<tr><td colspan="4" class="vide"><button type="button" class="lien-btn" id="cohorte-tout">Afficher les ${l.length} séjours</button></td></tr>` : ""}</tbody>`;
   $("#table-cohorte").querySelectorAll("tr[data-id]").forEach(tr => { const s = S.find(x => x.id === +tr.dataset.id); tr.onclick = () => ouvrirPatient(s.patient, s.rang); });
@@ -743,7 +905,7 @@ function conclusion() {
   const taux = (g, f) => { const k = g.filter(f).length; return petit(k) ? `moins de ${SEUIL} séjours sur ${g.length}` : `${pct(k, g.length)} (${k} sur ${g.length})`; };
   const bloc = (sur, titre, coul, items) => `<div class="carte voie" style="--c:${coul}"><span class="surtitre">${sur}</span><h3>${titre}</h3><ul class="liste">${items.map(i => `<li>${i}</li>`).join("")}</ul></div>`;
   const sev = S.filter(s => s.severes), crit = S.filter(s => s.glycemies && critereDepistage(s) && !s.insuline && !s.ado), dia = S.filter(estDiabetique);
-  const P40 = dernierSejour().filter(s => estDiabetique(s) && s.age >= 40);
+  const PL = dernierSejour().filter(s => estDiabetique(s) && ldlHaut(s));
   $("#conclusions").innerHTML = bloc("Méthode", "Ce que la standardisation apporte", C.encre, [
       `Elle réunit CIM-9 et CIM-10&nbsp;: une requête en CIM-10 seule manque ${manque} patients diabétiques sur ${q.q1_diabete[3][1]}.`,
       `Elle applique une fois pour toutes le dédoublonnage&nbsp;: ${fr.format(doublons)} glycémies recopiées du laboratoire écartées.`,
@@ -752,7 +914,7 @@ function conclusion() {
       `Hypoglycémies sévères resucrées dans l'heure&nbsp;: ${eff(somme(S, s => s.severes_resucrees))} sur ${somme(S, s => s.severes)}, alors qu'un protocole était prévu dans ${eff(sev.filter(s => s.protocole).length)} des ${sev.length} séjours.`,
       `Insuline dans les 6 h d'une glycémie ≥ 2,5 g/L&nbsp;: ${taux(s250, s => s.insuline_6h)}.`,
       `${eff(crit.length)} séjours avec une glycémie du matin ≥ 1,26 g/L ou une HbA1c ≥ 6,5 % restent sans traitement, dont ${eff(crit.filter(s => !estDiabetique(s)).length)} sans diabète connu&nbsp;: un diabète méconnu possible, à confirmer par une HbA1c.`,
-      `HbA1c récente dans ${taux(dia, s => s.hba1c)} des séjours de diabétiques&nbsp;; statine chez ${eff(P40.filter(s => aClasse(s, "statine")).length)} des ${P40.length} diabétiques de 40 ans et plus.`])
+      `HbA1c récente dans ${taux(dia, s => s.hba1c)} des séjours de diabétiques&nbsp;; statine chez ${eff(PL.filter(s => aClasse(s, "statine")).length)} des ${PL.length} diabétiques au LDL ≥ 0,70 g/L.`])
     + bloc("Limites et suite", "Ce que les données ne voient pas", C.clair, [
       "Hors réanimation, ni glycémie capillaire ni resucrage oral dans MIMIC&nbsp;: un trou de données, pas un défaut de soin.",
       "Des alignements faits par un seul clinicien, à relire de façon croisée&nbsp;; des données américaines (un entrepôt français partirait du PMSI et des codes CIP et UCD).",
@@ -825,7 +987,7 @@ function scene() {
     ${noeud(1, `<span class="n-sous">MIMIC-IV demo 2.2</span><span class="n-big"><b>${gardees}</b> tables sur ${V.length}</span>${chips(["patients", "admissions", "labevents", "prescriptions", "emar"])}<span class="n-pied">100 patients · 275 hospitalisations</span>`)}
     ${flux("extraction", false, "E", "e-in")}
     <div class="e-moteur">
-      <div class="m-tete">Moteur DuckDB <small><code>construire.R</code> lance 16 fichiers SQL depuis RStudio, en moins d'une minute</small></div>
+      <div class="mo-tete">Moteur DuckDB <small><code>construire.R</code> lance 16 fichiers SQL depuis RStudio, en moins d'une minute</small></div>
       <div class="m-alim"><div class="m-z-tete">${ICONE.cadenas}<b>Zone d'alimentation</b><code>alimentation.duckdb</code><small>identifiante, jamais diffusée</small></div>
         <div class="m-alim-g"><div class="m-b"><code>brut</code><span>13 tables de MIMIC, copiées telles quelles</span></div>
           ${flux("transformation", false, "T")}
@@ -1157,6 +1319,14 @@ function router() {
   });
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("#tiroir").hidden && !$("#contact").open) { e.preventDefault(); e.stopImmediatePropagation(); fermerPatient(); } }, true);
   document.querySelectorAll("#tiroir [data-fermer]").forEach(b => b.onclick = fermerPatient);
+  addEventListener("keydown", e => { if ($("#tiroir").hidden || !dossier || $("#contact").open || e.target.closest("input, select, textarea") || e.altKey || e.ctrlKey || e.metaKey) return;
+    const pas = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (pas) { e.preventDefault(); e.stopImmediatePropagation(); allerSejour(dossier.i + pas); } }, true);
+  let cumul = 0, bloque = 0, x0 = null;
+  $("#fiche").addEventListener("wheel", e => { if (!dossier || e.shiftKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); e.stopPropagation();
+    if (Date.now() < bloque) return; cumul += e.deltaX; if (Math.abs(cumul) > 70) { allerSejour(dossier.i + Math.sign(cumul)); cumul = 0; bloque = Date.now() + 650; } }, { passive: false, capture: true });
+  $("#fiche").addEventListener("pointerdown", e => { x0 = e.pointerType === "mouse" || e.target.closest("#fig-frise") ? null : [e.clientX, e.clientY]; });
+  $("#fiche").addEventListener("pointerup", e => { if (!x0 || !dossier) return; const dx = e.clientX - x0[0], dy = e.clientY - x0[1]; x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) allerSejour(dossier.i - Math.sign(dx)); });
   addEventListener("hashchange", () => { fermerPatient(); router(); });
   let attente;
   addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(() => { rendues.clear(); router(); }, 250); });
