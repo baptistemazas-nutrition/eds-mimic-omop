@@ -17,7 +17,7 @@ Projet de l'UE Entrepôts de données de santé (M2 MODES, Université Paris Cit
 | Organisation | Quels services prioriser pour améliorer la qualité des soins ? Chaque indicateur se lit aussi par service et selon l'âge, le sexe et la langue | Indicateurs de suivi · par service |
 | Recherche | Après 70 ans, des diabétiques reçoivent-ils encore un sulfamide hypoglycémiant ? | Explorer |
 
-Dans les **indicateurs de suivi**, un clic sur un indicateur donne la liste des patients concernés : service, caractéristiques du patient (âge et sexe, comorbidités, traitement), critère non rempli entouré en rouge, service à contacter (coordonnées fictives, message prérempli avec une fiche pratique jointe, sans envoi réel) et suivi de chaque alerte (à traiter, traitée). Un clic sur un patient ouvre le détail de son séjour, avec la frise des glycémies et des traitements. **Explorer** compte les séjours et les patients qui répondent à des critères, puis les liste avec leurs indicateurs de suivi.
+Dans les **indicateurs de suivi**, un clic sur un indicateur donne la liste des patients concernés : service, caractéristiques du patient (âge et sexe, comorbidités, traitement), critère non rempli entouré en rouge, service à contacter (coordonnées fictives, message prérempli avec une fiche pratique jointe, sans envoi réel) et suivi de chaque alerte (à traiter, traitée). Un clic sur un patient ouvre le détail de son séjour, avec la frise des glycémies et des traitements. **Explorer** compte les séjours et les patients qui répondent à des critères, puis les liste avec leurs indicateurs de suivi. L'onglet **Entrepôt** montre sa construction en un schéma : 1 sources, 2 transformation et alignement, 3 couche diabète, 4 qualité, 5 interrogation ; un clic sur chaque partie l'ouvre en détail, jusqu'aux champs de chaque table.
 
 ## Lancer dans RStudio
 
@@ -44,7 +44,7 @@ Les paquets manquants (`duckdb`, `jsonlite`, `ggplot2`, `patchwork`) s'installen
 | `10_personnes.sql` | PERSON : identifiants re-pseudonymisés (SHA-256 salé) ; origine ethnique non chargée (minimisation) |
 | `11_sejours.sql` | VISIT_OCCURRENCE (hospitalisations et urgences sans hospitalisation), VISIT_DETAIL (réanimation, services), DEATH |
 | `20_diagnostics.sql` | CIM-9 et CIM-10 vers SNOMED (« Maps to ») ; le domaine du concept standard choisit la table |
-| `21_mesures.sql` | MEASUREMENT : biologie (LOINC), glycémies de réanimation sans les copies du laboratoire, poids, taille, IMC, pression artérielle |
+| `21_mesures.sql` | MEASUREMENT : biologie (LOINC), glycémies de réanimation sans les copies du laboratoire, poids, taille, IMC (valeurs impossibles, hors de 10 à 100 kg/m², écartées), pression artérielle |
 | `22_medicaments.sql` | DRUG_EXPOSURE : prescriptions (NDC → RxNorm), administrations d'insuline, d'antidiabétiques et de resucrage |
 | `23_nutrition.sql` | PROCEDURE_OCCURRENCE : nutrition entérale et parentérale |
 | `24_diagnostics_autres_domaines.sql` | Diagnostics dont le concept standard est une procédure ou une mesure |
@@ -53,11 +53,11 @@ Les paquets manquants (`duckdb`, `jsonlite`, `ggplot2`, `patchwork`) s'installen
 | `40_vocabulaire.sql` | Sous-ensemble du vocabulaire, SOURCE_TO_CONCEPT_MAP, CDM_SOURCE |
 | `50_theme.sql` | Couche thématique : glycémies, insulines, hyperglycémies, hypoglycémies et resucrage, par séjour |
 | `51_theme_diabete.sql` | Diabète au long cours : type, HbA1c, complications, traitements, DFG (CKD-EPI 2021), RAC, LDL, pression artérielle |
-| `90_qualite.sql` | 25 contrôles de conformité, complétude et plausibilité (cadre de Kahn) |
+| `90_qualite.sql` | 25 contrôles : conformité, complétude, plausibilité (cadre de Kahn) et alignements |
 
 ## Le dépôt
 
-- `requetes/` : les 5 questions, chacune écrite sur les codes sources puis sur les concepts standard.
+- `requetes/` : Q1 à Q3, chacune écrite sur les codes sources puis sur les concepts standard (partie 5 de l'onglet Entrepôt) ; Q4 et Q5, questions cliniques posées à la couche diabète pour le rapport.
 - `alignements/` : nos alignements (une ligne par terme source, avec statut et justification) et ceux de l'ETL OHDSI de MIMIC-IV (`ohdsi/`).
 - `outils/` : le scan WhiteRabbit des 13 tables (`whiterabbit/ScanReport.xlsx`) et la spécification Rabbit-in-a-Hat (`rabbit-in-a-hat/ETL_eds_mimic_omop.pdf` : 21 correspondances de tables, 84 de champs).
 - `docs/` : le site, publié tel quel par GitHub Pages ; il s'ouvre aussi sans connexion, en double-cliquant sur `docs/index.html`. `docs/fiches/` : les quatre fiches pratiques (hypoglycémie, hyperglycémie, dépistage, suivi du diabète), en HTML et en PDF.
