@@ -4,9 +4,9 @@ const fr = new Intl.NumberFormat("fr-FR");
 const $ = s => document.querySelector(s);
 const somme = (l, f) => l.reduce((a, x) => a + f(x), 0);
 const echapper = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let D, S = [], masquer = true, rendues = new Set(), filtreAlerte = null, choix = {};
+let D, S = [], rendues = new Set(), filtreAlerte = null, choix = {}, volet = "hypo", strate = "hopital";
 
-const petit = n => masquer && n > 0 && n < 5;
+const petit = n => n > 0 && n < 5;
 const eff = n => petit(n) ? "< 5" : fr.format(n);
 const pct = (a, b) => b ? `${Math.round(100 * a / b)} %` : "—";
 const part = (a, b) => petit(a) ? "< 5" : `${fr.format(a)} sur ${fr.format(b)} (${pct(a, b)})`;
@@ -21,15 +21,18 @@ const largeur = (sel, marge) => Math.max(240, $(sel).clientWidth - marge);
 const dessiner = (cible, spec) => vegaEmbed(cible, { $schema: "https://vega.github.io/schema/vega-lite/v5.json", config: VC, ...spec },
   { actions: false, renderer: "svg", formatLocale: vegaLocale.number });
 
+const FAMILLES = { hypoglycemie: ["Hypoglycémie", "sécurité", "alerte"], hyperglycemie: ["Hyperglycémie", "qualité", "attention"],
+  standard: ["Standard de prise en charge", "suivi et dépistage", "standard"] };
 const ALERTES = {
-  "non traitée": "Glycémie ≥ 2 g/L ou HbA1c ≥ 6,5 % (séjour ou 3 mois avant), sans insuline administrée ni antidiabétique oral (prescrit ou donné) pendant le séjour ; à lire avec la traçabilité (eMAR).",
-  "≥ 2,5 g/L sans insuline 6 h": "Hyperglycémie majeure (glycémie ≥ 2,5 g/L) sans insuline administrée dans les 6 heures.",
-  "hypo sans resucrage": "Au moins une glycémie < 0,70 g/L sans resucrage tracé dans l'heure (glucose IV quelle que soit sa concentration, G10, G30 ou G50, gel de glucose, glucagon).",
-  "sans protocole hypo": "Insuline administrée sans resucrage prescrit « si besoin » pendant le séjour.",
-  "HbA1c non dosée": "Diabète connu (code CIM, insuline au long cours codée Z79.4, ou HbA1c ≥ 6,5 %) sans HbA1c dans les 3 mois précédant le séjour ni pendant.",
-  "diabète à dépister": "Pas de diabète connu, mais une glycémie ≥ 2 g/L, ou une glycémie du matin ≥ 1,26 g/L deux jours différents hors nutrition, sans HbA1c.",
-  "metformine et DFG < 30": "Metformine pendant un séjour où le DFG descend sous 30 mL/min/1,73 m² (contre-indication)."
-};
+  "hypo sévère sans resucrage": ["hypoglycemie", "hypo", "Au moins une glycémie < 0,54 g/L sans resucrage tracé dans l'heure (glucose IV quelle que soit sa concentration, G10, G30 ou G50, gel de glucose, glucagon)."],
+  "sans protocole hypo": ["hypoglycemie", "protocole", "Insuline administrée sans resucrage prescrit « si besoin » pendant le séjour."],
+  "sulfamide après 70 ans": ["hypoglycemie", "sulfamide", "Sulfamide hypoglycémiant pendant le séjour chez un patient de 70 ans ou plus : risque d'hypoglycémie, traitement à réévaluer."],
+  "≥ 2,5 g/L sans insuline 6 h": ["hyperglycemie", "insuline6h", "Hyperglycémie majeure (glycémie ≥ 2,5 g/L) sans insuline administrée dans les 6 heures."],
+  "non traitée": ["hyperglycemie", "nontraitee", "Glycémie ≥ 2 g/L ou HbA1c ≥ 6,5 % (séjour ou 3 mois avant), sans insuline administrée ni antidiabétique oral (prescrit ou donné) pendant le séjour ; à lire avec la traçabilité (eMAR)."],
+  "HbA1c non dosée": ["standard", "hba1c", "Diabète connu (code CIM, insuline au long cours codée Z79.4, ou HbA1c ≥ 6,5 %) sans HbA1c dans les 3 mois précédant le séjour ni pendant."],
+  "diabète à dépister": ["standard", "depister", "Pas de diabète connu, mais une glycémie ≥ 2 g/L, ou une glycémie du matin ≥ 1,26 g/L deux jours différents hors nutrition, sans HbA1c."],
+  "metformine et DFG < 30": ["standard", "metformine", "Metformine pendant un séjour où le DFG descend sous 30 mL/min/1,73 m² (contre-indication)."] };
+const puceAlerte = a => `<span class="puce ${FAMILLES[ALERTES[a]?.[0]]?.[2] ?? "alerte"}" title="${echapper(ALERTES[a]?.[2] ?? "")}">${a}</span>`;
 const POSOLOGIE = { PRN: "si besoin", "Q15MIN:PRN": "toutes les 15 min si besoin", ASDIR: "selon protocole", BREAKFAST: "au petit-déjeuner", LUNCH: "au déjeuner",
   DINNER: "au dîner", HS: "au coucher", QHS: "au coucher", ONCE: "une fois", INFUSION: "perfusion continue", "TITRATE TO": "à adapter",
   DAILY: "une fois par jour", BID: "deux fois par jour", TID: "trois fois par jour", QID: "quatre fois par jour", Q6H: "toutes les 6 h", Q8H: "toutes les 8 h", Q12H: "toutes les 12 h" };
@@ -48,32 +51,29 @@ function kpi(classe, val, lib, det, ratio) {
 }
 
 function barres(el, lignes) {
-  const cache = masquer && lignes.some(l => l[0] !== null && petit(l[1]));
-  el.innerHTML = (cache ? "" : "") + lignes.map(([titre, a, b, foc]) => titre === null ? `<p class="petit" style="margin-top:6px">${a}</p>` :
+  const cache = lignes.some(l => l[0] !== null && petit(l[1]));
+  el.innerHTML = lignes.filter(l => l[0] === null || l[2] !== 0).map(([titre, a, b, foc]) => titre === null ? `<p class="petit" style="margin-top:6px">${a}</p>` :
     `<div class="barre-h ${foc ? "foc" : ""} ${petit(a) ? "masque" : ""}"><span>${titre}</span><i><em style="width:${petit(a) || !b ? 0 : Math.round(100 * a / b)}%"></em></i><b>${part(a, b)}</b></div>`).join("")
-    + (cache ? `<p class="petit">« &lt; 5 » : petit effectif masqué ; décochez l'interrupteur en haut à droite pour le voir.</p>` : "");
+    + (cache ? `<p class="petit">« &lt; 5 » : effectif de 1 à 4, masqué comme dans un entrepôt hospitalier.</p>` : "");
 }
 
-function glycemie() {
+const rat = (a, b) => petit(a) || !b ? null : a / b;
+
+function vHyper() {
   const avec = S.filter(s => s.glycemies), sup200 = S.filter(s => s.sup200), pers = S.filter(s => s.sup250), ins = pers.filter(s => s.insuline_6h);
-  const cible = S.filter(s => s.sup200 || s.hba1c65), sans = cible.filter(s => !s.insuline && !s.ado);
-  const hba = sup200.filter(s => s.hba1c);
-  $("#kpi").innerHTML = [
-    kpi("info", eff(sup200.length), "séjours avec une glycémie ≥ 2\u00a0g/L", `sur ${fr.format(avec.length)} séjours avec au moins une glycémie`, sup200.length / avec.length),
-    kpi("bon", `${eff(ins.length)} <small>sur ${pers.length}</small>`, "séjours à ≥ 2,5\u00a0g/L avec insuline dans les 6 h", pct(ins.length, pers.length), ins.length / pers.length),
-    kpi("alerte", eff(sans.length), "séjours à ≥ 2\u00a0g/L ou HbA1c ≥ 6,5\u00a0% sans traitement administré", `sur ${cible.length} séjours concernés ; ${eff(sans.filter(s => s.emar && !s.prescrit).length)} tracés par l'eMAR et sans insuline prescrite`, sans.length / cible.length),
-    kpi("alerte", `${eff(hba.length)} <small>sur ${sup200.length}</small>`, "HbA1c disponible après une glycémie ≥ 2\u00a0g/L", `${pct(hba.length, sup200.length)} : elle seule confirme un diabète`, hba.length / sup200.length)
+  const cible = S.filter(s => s.sup200 || s.hba1c65), sans = cible.filter(s => !s.insuline && !s.ado), inc = pers.filter(s => s.terrain === "pas de diabète connu");
+  const inc6 = inc.filter(s => s.insuline_6h).length;
+  $("#kpi-hyper").innerHTML = [
+    kpi("info", eff(sup200.length), "séjours avec une glycémie ≥ 2 g/L", `sur ${fr.format(avec.length)} séjours avec au moins une glycémie`, rat(sup200.length, avec.length)),
+    kpi("bon", `${eff(ins.length)} <small>sur ${pers.length}</small>`, "séjours à ≥ 2,5 g/L avec insuline dans les 6 h", pct(ins.length, pers.length), rat(ins.length, pers.length)),
+    kpi("alerte", `${eff(inc6)} <small>sur ${inc.length}</small>`, "sans diabète connu : insuline dans les 6 h", "après une glycémie ≥ 2,5 g/L, là où elle manque le plus", rat(inc6, inc.length)),
+    kpi("alerte", eff(sans.length), "séjours à ≥ 2 g/L ou HbA1c ≥ 6,5 % sans traitement", `sur ${cible.length} séjours concernés ; ${eff(sans.filter(s => s.emar && !s.prescrit).length)} tracés par l'eMAR et sans insuline prescrite`, rat(sans.length, cible.length))
   ].join("");
   const grp = (f, nom, foc) => { const p = pers.filter(f); return [nom, p.filter(s => s.insuline_6h).length, p.length, foc]; };
   barres($("#barres-insuline"), [[null, "Selon le terrain"],
     grp(s => s.terrain === "diabète documenté", "Diabète documenté"), grp(s => s.terrain.startsWith("HbA1c"), "HbA1c ≥ 6,5 % sans code"),
     grp(s => s.terrain === "pas de diabète connu", "Pas de diabète connu", true), [null, "Selon le lieu"],
     grp(s => s.rea, "Avec réanimation"), grp(s => !s.rea, "Sans réanimation")]);
-  const sousIns = S.filter(s => s.insuline), [rea, hors] = [D.hypo.find(h => h[0]), D.hypo.find(h => !h[0])];
-  barres($("#barres-protocole"), [[null, "Prévu"], ["Protocole prescrit, séjours sous insuline", sousIns.filter(s => s.protocole).length, sousIns.length],
-    [null, "Appliqué : hypoglycémies < 0,70 g/L suivies d'un resucrage tracé dans l'heure"],
-    ["En réanimation", rea[3], rea[1]], ["Hors réanimation", hors[3], hors[1], true],
-    [null, "Hors réanimation, la glycémie veineuse arrive avec le délai du laboratoire et le resucrage oral n'est pas tracé."]]);
   const tot = [somme(D.distribution, d => d[1]), somme(D.distribution, d => d[2])];
   const valeurs = D.distribution.flatMap(([c, r, h]) => [{ c: c / 100, lieu: `En réanimation · ${fr.format(tot[0])} glycémies`, p: r / tot[0] },
                                                          { c: c / 100, lieu: `Hors réanimation · ${fr.format(tot[1])} glycémies`, p: h / tot[1] }]);
@@ -88,24 +88,59 @@ function glycemie() {
   dessiner("#fig-distribution", { vconcat: [...new Set(valeurs.map(v => v.lieu))].map(panneau), spacing: 14 });
 }
 
-function revoir(alerte) {
-  if (alerte) filtreAlerte = ALERTES[alerte] ? alerte : null;
+function vHypo() {
+  const [rea, hors] = [D.hypo.find(h => h[0]), D.hypo.find(h => !h[0])], sev = S.filter(s => s.severes), sousIns = S.filter(s => s.insuline);
+  const n = rea[2] + hors[2], res = rea[5] + hors[5], ctl = rea[6] + hors[6];
+  $("#kpi-hypo").innerHTML = [
+    kpi("alerte", eff(n), "hypoglycémies sévères (< 0,54 g/L)", `dans ${eff(sev.length)} séjours, chez ${eff(new Set(sev.map(s => s.patient)).size)} patients`),
+    kpi("alerte", `${eff(res)} <small>sur ${n}</small>`, "resucrées dans l'heure", `hors réanimation : ${part(hors[5], hors[2])}`, rat(res, n)),
+    kpi("alerte", `${eff(ctl)} <small>sur ${n}</small>`, "recontrôlées dans l'heure", "une nouvelle glycémie dans l'heure qui suit", rat(ctl, n)),
+    kpi("info", eff(rea[1] + hors[1]), "hypoglycémies < 0,70 g/L", `niveau 1, pour mémoire : ${eff(S.filter(s => s.hypos).length)} séjours`)].join("");
+  barres($("#barres-protocole"), [[null, "Prévu"], ["Protocole prescrit, séjours sous insuline", sousIns.filter(s => s.protocole).length, sousIns.length],
+    [null, "Appliqué : hypoglycémies sévères resucrées dans l'heure"], ["En réanimation", rea[5], rea[2]], ["Hors réanimation", hors[5], hors[2], true],
+    [null, "Puis recontrôlées dans l'heure"], ["En réanimation", rea[6], rea[2]], ["Hors réanimation", hors[6], hors[2], true],
+    [null, "Hors réanimation, la glycémie arrive avec le délai du laboratoire et le resucrage oral n'est pas tracé."]]);
+  const g = (f, nom, foc) => [nom, sev.filter(f).length, sev.length, foc];
+  barres($("#barres-hypo-terrain"), [[null, "Traitement pendant le séjour"], g(s => s.insuline, "Sous insuline"), g(s => aClasse(s, "sulfamide"), "Sous sulfamide"),
+    g(s => !s.insuline && !s.ado, "Sans antidiabétique", true), [null, "Terrain"], g(estDiabetique, "Diabète connu ou probable"), g(s => !estDiabetique(s), "Pas de diabète connu"),
+    [null, "Lieu"], g(s => s.rea, "Avec réanimation"), g(s => !s.rea, "Sans réanimation")]);
+}
+
+function vDepistage() {
+  const dep = S.filter(s => s.alertes.includes("diabète à dépister")), s200 = S.filter(s => s.sup200), hba = s200.filter(s => s.hba1c);
+  const sans = S.filter(s => !estDiabetique(s)), sans200 = sans.filter(s => s.sup200).length, prob = dernierSejour().filter(s => s.terrain.startsWith("HbA1c"));
+  $("#kpi-depistage").innerHTML = [
+    kpi("alerte", eff(dep.length), "séjours à dépister", `chez ${eff(new Set(dep.map(s => s.patient)).size)} patients sans diabète connu ni HbA1c`),
+    kpi("alerte", `${eff(hba.length)} <small>sur ${s200.length}</small>`, "HbA1c dosée après une glycémie ≥ 2 g/L", `${pct(hba.length, s200.length)} : elle seule confirme le diabète`, rat(hba.length, s200.length)),
+    kpi("info", `${eff(sans200)} <small>sur ${sans.length}</small>`, "séjours sans diabète connu avec une glycémie ≥ 2 g/L", "une hyperglycémie à explorer", rat(sans200, sans.length)),
+    kpi("info", eff(prob.length), "patients au diabète probable", "HbA1c ≥ 6,5 % sans code de diabète")].join("");
+  const grp = (f, nom, foc) => { const p = s200.filter(f); return [nom, p.filter(s => s.hba1c).length, p.length, foc]; };
+  barres($("#barres-depistage"), [grp(s => s.terrain === "diabète documenté", "Diabète documenté"), grp(s => s.terrain.startsWith("HbA1c"), "HbA1c ≥ 6,5 % sans code"),
+    grp(s => s.terrain === "pas de diabète connu", "Pas de diabète connu", true)]);
+  const LIEUX = { "urgences sans hospitalisation": "Urgences sans hospitalisation", "sans séjour (consultation)": "Consultation" };
+  $("#table-hors-sejour").innerHTML = `<thead><tr><th></th><th class="num">Patients</th><th class="num">≥ 2 g/L</th><th class="num">dont sans diabète</th><th class="num">dont HbA1c</th></tr></thead><tbody>` +
+    D.hors_sejour.map(([lieu, n, p, n2, p2, sans, a1c]) => `<tr><td>${LIEUX[lieu] ?? lieu} <span class="petit">${fr.format(n)} glycémies</span></td><td class="num">${eff(p)}</td><td class="num">${eff(p2)}</td><td class="num">${eff(sans)}</td><td class="num">${eff(a1c)}</td></tr>`).join("") + "</tbody>";
+}
+
+function audit(f) {
+  if (f !== undefined) filtreAlerte = FAMILLES[f] || Object.values(ALERTES).some(x => x[1] === f) ? f : null;
   const nt = S.filter(s => s.alertes.includes("non traitée"));
   $("#lire-non-traitees").innerHTML = `Sur ${eff(nt.length)} séjours «&nbsp;non traités&nbsp;», ${eff(nt.filter(s => !s.emar).length)} n'ont aucune trace eMAR et ${eff(nt.filter(s => s.prescrit).length)} avaient de l'insuline prescrite sans administration tracée&nbsp;: ${eff(nt.filter(s => s.emar && !s.prescrit).length)} seulement sont tracés par l'eMAR et sans prescription.`;
-  const avec = S.filter(s => s.alertes.length);
-  const compte = a => S.filter(s => s.alertes.includes(a)).length;
-  $("#filtres-alertes").innerHTML = [[null, `Toutes (${avec.length})`], ...Object.keys(ALERTES).map(a => [a, `${a[0].toUpperCase()}${a.slice(1)} (${eff(compte(a))})`])]
-    .map(([a, lib]) => `<button class="puce" data-a="${a ?? ""}" aria-pressed="${(a ?? null) === filtreAlerte}">${lib}</button>`).join("");
-  $("#filtres-alertes").querySelectorAll("button").forEach(b => b.onclick = () => { filtreAlerte = b.dataset.a || null; revoir(); });
-  $("#definitions-alertes").innerHTML = filtreAlerte ? `<b>${filtreAlerte[0].toUpperCase()}${filtreAlerte.slice(1)}</b> : ${ALERTES[filtreAlerte]}` :
-    Object.entries(ALERTES).map(([a, t]) => `<b>${a[0].toUpperCase()}${a.slice(1)}</b> : ${t}`).join("<br>");
-  const liste = avec.filter(s => !filtreAlerte || s.alertes.includes(filtreAlerte)).sort((a, b) => b.alertes.length - a.alertes.length || (b.gmax ?? 0) - (a.gmax ?? 0));
-  $("#table-revoir").innerHTML = `<thead><tr><th>Patient · séjour</th><th>Âge, sexe</th><th>Lieu</th><th>Terrain</th><th class="num">Glycémie max</th><th class="num">Hypos</th><th>Traitement</th><th>À revoir</th></tr></thead><tbody>` +
-    liste.map(s => `<tr class="clic" data-p="${s.patient}" data-r="${s.rang}"><td><b>${s.patient}</b><br><span class="petit">séjour ${s.rang}/${s.sejours} · ${fr.format(s.duree)} j</span></td>
-      <td>${s.age} ans, ${s.sexe}</td><td>${s.rea ? "Réanimation" : s.famille ? s.famille[0].toUpperCase() + s.famille.slice(1) : "—"}</td><td>${terrain(s)}</td>
-      <td class="num">${gl(s.gmax)}</td><td class="num">${s.hypos ? `${s.hypos} <span class="petit">(${s.hypos_resucrees} resucrée${s.hypos_resucrees > 1 ? "s" : ""})</span>` : "—"}</td>
-      <td><div class="puces">${traitements(s)}</div></td><td><div class="puces">${s.alertes.map(a => `<span class="puce alerte">${a}</span>`).join("")}</div></td></tr>`).join("") + "</tbody>";
-  $("#table-revoir").querySelectorAll("tr.clic").forEach(tr => tr.onclick = () => location.hash = `#dossier/${tr.dataset.p}/${tr.dataset.r}`);
+  const avec = S.filter(s => s.alertes.length), dans = (s, k) => s.alertes.some(a => ALERTES[a][0] === k || ALERTES[a][1] === k);
+  const bouton = (cle, lib, n) => `<button class="puce" data-f="${cle}" aria-pressed="${cle === (filtreAlerte ?? "")}">${lib}<span class="n">${eff(n)}</span></button>`;
+  $("#filtres-alertes").innerHTML = `<div class="tous">${bouton("", "Tous les séjours signalés", avec.length)}</div><div class="familles-g">` +
+    Object.entries(FAMILLES).map(([k, [nom, usage, cl]]) => `<div class="famille ${cl}"><div class="famille-tete">${bouton(k, nom, avec.filter(s => dans(s, k)).length)}<span class="petit">${usage}</span></div>
+      <div class="puces">${Object.entries(ALERTES).filter(([, x]) => x[0] === k).map(([a, x]) => bouton(x[1], a[0].toUpperCase() + a.slice(1), avec.filter(s => s.alertes.includes(a)).length)).join("")}</div></div>`).join("") + "</div>";
+  $("#filtres-alertes").querySelectorAll("button").forEach(b => b.onclick = () => { filtreAlerte = b.dataset.f || null; audit(); });
+  $("#definitions-alertes").innerHTML = Object.entries(ALERTES).filter(([, x]) => !filtreAlerte || x[0] === filtreAlerte || x[1] === filtreAlerte)
+    .map(([a, x]) => `<b>${a[0].toUpperCase()}${a.slice(1)}</b> : ${x[2]}`).join("<br>");
+  const liste = avec.filter(s => !filtreAlerte || dans(s, filtreAlerte)).sort((a, b) => b.alertes.length - a.alertes.length || (b.gmax ?? 0) - (a.gmax ?? 0));
+  $("#table-audit").innerHTML = `<thead><tr><th>Patient · séjour</th><th>Âge, sexe</th><th>Lieu</th><th>Terrain</th><th class="num">Glycémie max</th><th class="num">Hypos sévères</th><th>Traitement</th><th>Critères non remplis</th></tr></thead><tbody>` +
+    liste.map(s => `<tr class="clic" data-p="${s.patient}" data-r="${s.rang}"><td class="nowrap"><b>${s.patient}</b><br><span class="petit">séjour ${s.rang}/${s.sejours} · ${fr.format(s.duree)} j</span></td>
+      <td class="nowrap">${s.age} ans, ${s.sexe}</td><td>${s.rea ? "Réanimation" : s.famille ? s.famille[0].toUpperCase() + s.famille.slice(1) : "—"}</td><td>${terrain(s)}</td>
+      <td class="num">${gl(s.gmax)}</td><td class="num">${s.severes ? `${s.severes} <span class="petit">(${s.severes_resucrees} resucrée${s.severes_resucrees > 1 ? "s" : ""})</span>` : "—"}</td>
+      <td><div class="puces">${traitements(s)}</div></td><td><div class="puces">${s.alertes.map(puceAlerte).join("")}</div></td></tr>`).join("") + "</tbody>";
+  $("#table-audit").querySelectorAll("tr.clic").forEach(tr => tr.onclick = () => location.hash = `#dossier/${tr.dataset.p}/${tr.dataset.r}`);
 }
 
 const terrain = s => `<span class="puce ${s.terrain === "pas de diabète connu" ? "neutre" : "info"}">${s.terrain}</span>`;
@@ -142,7 +177,7 @@ function dossier(patient, rang) {
       <div><b>${hba.length ? `${fr.format(hba[hba.length - 1][1])} %` : "—"}</b><span>HbA1c ${hba.length ? `(J${hba[hba.length - 1][0]})` : "dans l'année : aucune"}</span></div>
       <div><b>${s.deces ? "Décès" : "Vivant"}</b><span>à la sortie</span></div></div>
     <p style="margin-top:14px;font-size:17px">${resumeClinique(s, hba)}</p>
-    <div class="puces" style="margin-top:10px">${traitements(s)}${s.alertes.map(a => `<span class="puce alerte" title="${echapper(ALERTES[a])}">${a}</span>`).join("")}</div></div>
+    <div class="puces" style="margin-top:10px">${traitements(s)}${s.alertes.map(puceAlerte).join("")}</div></div>
     <div class="carte"><h3>Le séjour sur une frise</h3><p class="note">Jours depuis l'arrivée ; faites glisser ou zoomez avec la molette sur les glycémies.</p>
       <div class="legende" id="legende-frise"></div><div class="fig haute" id="fig-frise"></div></div>
     <div class="grille g2"><div class="carte"><h3>Prescriptions du thème</h3><p class="note">Ce qui a été prescrit ; la frise montre ce qui a été donné</p><div class="tableau"><table>
@@ -159,7 +194,9 @@ function resumeClinique(s, hba) {
   else if (s.sup200) phrases.push(`Au moins une glycémie ≥ 2 g/L (maximum ${gl(s.gmax)} g/L)`);
   else if (s.glycemies) phrases.push(`Glycémies entre ${gl(s.gmin)} et ${gl(s.gmax)} g/L`);
   else phrases.push("Aucune glycémie pendant le séjour");
-  if (s.hypos) phrases.push(`${s.hypos} hypoglycémie${s.hypos > 1 ? "s" : ""} < 0,70 g/L, dont ${s.hypos_resucrees} resucrée${s.hypos_resucrees > 1 ? "s" : ""} dans l'heure`);
+  const pl = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+  if (s.severes) phrases.push(`<b>${pl(s.severes, "hypoglycémie")} sévère${s.severes > 1 ? "s" : ""} < 0,54 g/L</b>, ${pl(s.severes_resucrees, "resucrée")} dans l'heure`);
+  else if (s.hypos) phrases.push(`${pl(s.hypos, "hypoglycémie")} < 0,70 g/L, ${pl(s.hypos_resucrees, "resucrée")} dans l'heure`);
   if (s.insuline) phrases.push(s.protocole ? "protocole hypoglycémie prescrit" : "<b>pas de protocole hypoglycémie prescrit</b>");
   if (s.sup200 || s.terrain !== "pas de diabète connu") phrases.push(hba.length ? `HbA1c ${fr.format(hba[hba.length - 1][1])} % (J${hba[hba.length - 1][0]})` : "<b>pas d'HbA1c dans l'année</b>");
   return phrases.join(" ; ") + ".";
@@ -183,8 +220,8 @@ function frise(s, presc) {
   dessiner("#fig-frise", { vconcat: [
     { width: W, height: 250, layer: [
       { data: { values: rea }, mark: { type: "rect", color: C.rea }, encoding: { x: { field: "j0", type: "quantitative", ...xs, title: null }, x2: { field: "j1" }, y: { datum: 0, type: "quantitative" }, y2: { datum: ymax } } },
-      { data: { values: [{ y: 0.7, t: "0,70" }, { y: 2, t: "2" }, { y: 2.5, t: "2,5" }] }, layer: [
-        { mark: { type: "rule", strokeDash: [5, 4] }, encoding: { y: { field: "y", type: "quantitative" }, color: { field: "t", scale: { domain: ["0,70", "2", "2,5"], range: [C.vert, C.orange, "#b8360f"] } } } }] },
+      { data: { values: [{ y: 0.54, t: "0,54" }, { y: 0.7, t: "0,70" }, { y: 2, t: "2" }, { y: 2.5, t: "2,5" }] }, layer: [
+        { mark: { type: "rule", strokeDash: [5, 4] }, encoding: { y: { field: "y", type: "quantitative" }, color: { field: "t", scale: { domain: ["0,54", "0,70", "2", "2,5"], range: ["#00578a", C.ciel, C.orange, "#b8360f"] } } } }] },
       { data: { values: g }, mark: { type: "line", color: "#c9ccd3", strokeWidth: 1.2 }, encoding: { x: x(null), y: { field: "v", type: "quantitative", scale: { domain: [0, ymax], nice: false }, title: "Glycémie (g/L)", axis: { format: ",.1f" } } } },
       { data: { values: g }, params: [{ name: "zoom", select: { type: "interval", encodings: ["x"] }, bind: "scales" }],
         mark: { type: "point", filled: true, size: 52, stroke: "#fff", strokeWidth: 1, opacity: 1 }, encoding: { x: x(null), y: { field: "v", type: "quantitative" },
@@ -243,47 +280,67 @@ function vueEnsemble(cible) {
   </div>`;
 }
 
+const FAITS = [["1 sur 6", "patients hospitalisés est diabétique", "17,9 % en 2018, audit national anglais NaDIA (Dhatariya, Clinical Medicine 2020)"],
+  ["16 %", "de mortalité hospitalière quand l'hyperglycémie est méconnue", "contre 3 % si le diabète est connu (Umpierrez, J Clin Endocrinol Metab 2002)"],
+  ["+ 2,5 jours", "d'hospitalisation pour chaque jour avec une glycémie ≤ 0,50 g/L", "et un odds ratio de décès de 1,85 (Turchin, Diabetes Care 2009)"],
+  ["31 %", "des patients diabétiques hospitalisés ont une erreur de prescription", "audit national anglais NaDIA 2017"]];
+const ICONES = { bouclier: '<path d="M12 3 19 6v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6Z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+  cible: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  loupe: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="M8 10.5h5M10.5 8v5"/>',
+  courbe: '<path d="M3.5 20h17"/><path d="m5 15.5 4.5-5 3.5 3 6.5-7"/><circle cx="19.5" cy="6.5" r="1.2" fill="currentColor"/>',
+  hopital: '<rect x="4.5" y="4" width="15" height="16.5" rx="2"/><path d="M12 7.5v5M9.5 10h5M9.5 20.5V17h5v3.5"/>',
+  fiole: '<path d="M9.5 3.5h5M10.5 3.5V9l-5.6 9.4A1.6 1.6 0 0 0 6.3 21h11.4a1.6 1.6 0 0 0 1.4-2.6L13.5 9V3.5"/><path d="M7.6 15.5h8.8"/>' };
+
 function accueil() {
-  const th = Object.fromEntries(D.theme);
-  $("#chiffres-heros").innerHTML = [[new Set(S.map(s => s.patient)).size, "patients"], [S.length, "séjours"], [th["glycémies"], "glycémies"]]
+  const th = Object.fromEntries(D.theme), avec = S.filter(s => s.alertes.length);
+  $("#chiffres-heros").innerHTML = [[new Set(S.map(s => s.patient)).size, "patients"], [S.length, "séjours"], [th["glycémies"], "glycémies"], [avec.length, "séjours signalés à l'audit"]]
     .map(([n, l]) => `<div><b>${fr.format(n)}</b><span>${l}</span></div>`).join("");
-  const axe = (lien, coul, num, titre, question, mesures) => `<a class="axe" href="${lien}" style="--c:${coul}"><span class="surtitre">Axe ${num}</span><h2>${titre}</h2><p>${question}</p>
-    <div class="axe-chiffres">${mesures.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("")}</div><span class="aller">Ouvrir l'axe ${num} →</span></a>`;
-  $("#axes").innerHTML = axe("#glycemie", C.orange, 1, "Glycémie à l'hôpital", "Les hyperglycémies sont-elles repérées et traitées, les hypoglycémies resucrées&nbsp;?",
-      [["≥ 2 g/L", "critère diagnostique du diabète"], ["≥ 2,5 g/L", "hyperglycémie majeure&nbsp;: insuline dans les 6 h"], ["< 0,70 g/L", "hypoglycémie&nbsp;: resucrage dans l'heure"]])
-    + axe("#diabete", C.bleu, 2, "Diabète au long cours", "Le diabète est-il repéré, équilibré et traité selon les recommandations de la HAS&nbsp;?",
-      [["Repéré", "codé, ou HbA1c ≥ 6,5&nbsp;%"], ["Équilibré", "HbA1c de l'année, cible individualisée"], ["Suivi", "metformine, rein, LDL, pression artérielle"]]);
-  const q = [["Qualité", "Les glycémies ≥ 2,5 g/L reçoivent-elles de l'insuline dans les 6 h&nbsp;?", "Glycémie", "#glycemie"],
-    ["Sécurité", "Les hypoglycémies sont-elles resucrées dans l'heure&nbsp;?", "Glycémie", "#glycemie"],
-    ["Dépistage", "Quels patients sans diabète connu faut-il explorer&nbsp;?", "À revoir", "#revoir/diabète à dépister"],
-    ["Suivi du diabète", "Les diabétiques ont-ils une HbA1c récente&nbsp;?", "Diabète", "#diabete"],
-    ["Organisation", "Dans quel service agir en priorité&nbsp;?", "Par service", "#services"],
-    ["Recherche", "Combien de patients de 70 ans et plus, diabétiques, sous insuline&nbsp;?", "Explorer", "#explorer/jury"]];
-  $("#questions").innerHTML = q.map(([type, question, ou, lien]) => `<a class="question" href="${lien}"><span class="surtitre">${type}</span><b>${question}</b><span class="reponse">Réponse&nbsp;: ${ou} →</span></a>`).join("");
+  $("#statut-heros").innerHTML = [`<i class="pastille"></i>Entrepôt construit le ${new Date(D.meta.construit).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`,
+    `${D.qualite.length} contrôles de qualité à chaque construction`, "Patients pseudonymisés · effectifs de 1 à 4 masqués"].map(t => `<span>${t}</span>`).join("");
+  $("#pourquoi").innerHTML = FAITS.map(([v, l, src]) => `<div class="fait"><b>${v}</b><span>${l}</span><small>${src}</small></div>`).join("");
+  const [rea, hors] = [D.hypo.find(h => h[0]), D.hypo.find(h => !h[0])], pers = S.filter(s => s.sup250), dia = S.filter(estDiabetique);
+  const top = D.services.filter(([c, n, sg, , n200]) => c && n && !petit(sg) && !petit(n200)).sort((a, b) => b[4] / b[1] - a[4] / a[1])[0];
+  const d70 = S.filter(s => s.age >= 70 && s.terrain === "diabète documenté"), patients = l => new Set(l.map(s => s.patient)).size;
+  const usage = (lien, coul, icone, type, question, val, det, ou) => `<a class="usage" href="${lien}" style="--c:var(--${coul})">
+    <div class="usage-tete"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[icone]}</svg></span><span class="surtitre">${type}</span></div>
+    <b class="usage-q">${question}</b><div class="usage-chiffre"><strong>${val}</strong><span>${det}</span></div><span class="aller">${ou} →</span></a>`;
+  $("#usages").innerHTML = [
+    usage("#indicateurs/hypo", "orange", "bouclier", "Sécurité", "Les hypoglycémies sévères sont-elles resucrées et recontrôlées&nbsp;?", eff(rea[2] + hors[2]),
+      `hypoglycémies sévères (&lt; 0,54&nbsp;g/L), dont ${eff(rea[5] + hors[5])} resucrées dans l'heure`, "Indicateurs · hypoglycémie"),
+    usage("#indicateurs/hyper", "ambre", "cible", "Qualité", "Une glycémie ≥ 2,5&nbsp;g/L est-elle suivie d'insuline dans les 6&nbsp;heures&nbsp;?", pct(pers.filter(s => s.insuline_6h).length, pers.length),
+      `des ${pers.length} séjours concernés`, "Indicateurs · hyperglycémie"),
+    usage("#indicateurs/depistage", "prune", "loupe", "Dépistage", "Quels patients sans diabète connu ont une glycémie pathologique, sans HbA1c&nbsp;?", eff(S.filter(s => s.alertes.includes("diabète à dépister")).length),
+      "séjours à dépister, pour confirmer le diabète et le traiter", "Indicateurs · dépistage"),
+    usage("#indicateurs/diabete", "bleu", "courbe", "Suivi du diabète", "Les diabétiques ont-ils une HbA1c récente et un bilan de leurs complications&nbsp;?", pct(dia.filter(s => s.hba1c).length, dia.length),
+      "des séjours de diabétiques avec une HbA1c récente", "Indicateurs · diabète"),
+    usage("#indicateurs/hyper/service", "vert", "hopital", "Organisation", "Quels services prioriser pour améliorer la qualité des soins&nbsp;?", top ? pct(top[4], top[1]) : "—",
+      top ? `des glycémies ≥ 2&nbsp;g/L en ${(D.meta.services[top[0]]?.[0] ?? top[0]).toLowerCase()}, le taux le plus élevé` : "", "Indicateurs · par service"),
+    usage("#explorer/recherche", "rose", "fiole", "Recherche", "Après 70 ans, des diabétiques reçoivent-ils encore un sulfamide hypoglycémiant plutôt que de l'insuline&nbsp;?",
+      eff(patients(d70.filter(s => aClasse(s, "sulfamide")))), `patients, sur ${patients(d70)} diabétiques de 70 ans et plus&nbsp;: une étude de faisabilité`, "Explorer · la cohorte")].join("");
 }
 
 const COMPLICATIONS = { rein: "Rein (néphropathie)", oeil: "Œil (rétinopathie)", neuro: "Nerfs (neuropathie)", vasculaire: "Vaisseaux (artériopathie)",
   aigue: "Décompensation aiguë", autre: "Pied, hypoglycémie et autres" };
 const CLASSES = { insuline: "Insuline (administrée)", metformine: "Metformine", sulfamide: "Sulfamides", idpp4: "iDPP-4" };
-const LANGUES = { ENGLISH: "Anglais", "?": "Autre ou inconnue" };
 const aClasse = (s, k) => k === "insuline" ? s.insuline : (s.classes || []).includes(k);
 
-function diabete() {
-  const dia = S.filter(estDiabetique), P = dernierSejour().filter(estDiabetique), dep = S.filter(s => s.alertes.includes("diabète à dépister"));
-  const cible = s => s.age >= 75 ? 8 : 7, connues = P.filter(s => s.a1c != null), hors = connues.filter(s => s.a1c > cible(s));
+function vDiabete() {
+  const dia = S.filter(estDiabetique), P = dernierSejour().filter(estDiabetique);
+  const cible = s => s.age >= 75 ? 8 : 7, connues = P.filter(s => s.a1c != null), hors = connues.filter(s => s.a1c > cible(s)), mrc = P.filter(s => s.mrc).length;
   const types = ["type 2", "type 1", "non précisé"].map(k => `${eff(P.filter(s => s.type === k).length)} ${k}`).join(" · ") + ` · ${eff(P.filter(s => !s.type).length)} probable`;
+  const recente = dia.filter(s => s.hba1c).length;
   $("#kpi-diabete").innerHTML = [
     kpi("info", eff(P.length), "patients diabétiques", types),
-    kpi("alerte", `${eff(dia.filter(s => s.hba1c).length)} <small>sur ${dia.length}</small>`, "séjours de diabétiques avec une HbA1c récente", "dans les 3 mois ou pendant le séjour", dia.filter(s => s.hba1c).length / dia.length),
-    kpi("alerte", `${eff(hors.length)} <small>sur ${connues.length}</small>`, "patients au-dessus de leur cible d'HbA1c", "cible ≤ 7 %, ≤ 8 % après 75 ans", hors.length / Math.max(1, connues.length)),
-    kpi("alerte", eff(dep.length), "séjours à dépister", "sans diabète connu, glycémie ≥ 2 g/L ou matin ≥ 1,26 g/L, sans HbA1c")].join("");
+    kpi("alerte", `${eff(recente)} <small>sur ${dia.length}</small>`, "séjours de diabétiques avec une HbA1c récente", "dans les 3 mois ou pendant le séjour", rat(recente, dia.length)),
+    kpi("alerte", `${eff(hors.length)} <small>sur ${connues.length}</small>`, "patients au-dessus de leur cible d'HbA1c", "cible ≤ 7 %, ≤ 8 % après 75 ans", rat(hors.length, connues.length)),
+    kpi("info", `${eff(mrc)} <small>sur ${P.length}</small>`, "patients avec une maladie rénale chronique", "code, albuminurie, ou DFG < 60 persistant (KDIGO)", rat(mrc, P.length))].join("");
   const cat = [["< 7 %", s => s.a1c != null && s.a1c < 7, C.vert], ["7 à 8 %", s => s.a1c >= 7 && s.a1c < 8, C.ambre], ["8 à 9 %", s => s.a1c >= 8 && s.a1c < 9, C.orange],
-    ["≥ 9 %", s => s.a1c >= 9, "#b8360f"], ["pas d'HbA1c dans l'année", s => s.a1c == null, "#9aa1ad"]];
-  const vals = cat.map(([c, f, coul]) => { const n = P.filter(f).length; return { c, n, coul, etiq: petit(n) ? "< 5" : fr.format(n) }; });
-  dessiner("#fig-hba1c", { width: largeur("#fig-hba1c", 220), height: { step: 34 }, data: { values: vals },
+    ["≥ 9 %", s => s.a1c >= 9, "#b8360f"], ["aucune dans l'année", s => s.a1c == null, "#9aa1ad"]];
+  const vals = cat.map(([c, f, coul]) => { const n = P.filter(f).length; return { c, n: petit(n) ? 0 : n, coul, etiq: petit(n) ? "< 5" : fr.format(n) }; });
+  dessiner("#fig-hba1c", { width: largeur("#fig-hba1c", 220), height: { step: 34 }, padding: { left: 16, right: 8, top: 4, bottom: 4 }, data: { values: vals },
     encoding: { y: { field: "c", type: "nominal", sort: null, title: null, axis: { labelFontSize: 13, labelColor: C.encre, domain: false, ticks: false } } },
     layer: [{ mark: { type: "bar", cornerRadiusEnd: 4, height: { band: 0.7 } }, encoding: { x: { field: "n", type: "quantitative", title: "Patients", axis: { tickMinStep: 1 } },
-        color: { field: "coul", type: "nominal", scale: null }, opacity: { condition: { test: "datum.etiq === '< 5'", value: 0.25 }, value: 1 } } },
+        color: { field: "coul", type: "nominal", scale: null } } },
       { mark: { type: "text", align: "left", dx: 6, fontSize: 13, fontWeight: 600, color: C.encre }, encoding: { x: { field: "n", type: "quantitative" }, text: { field: "etiq" } } }] });
   barres($("#barres-complications"), Object.entries(COMPLICATIONS).map(([k, lib]) => [lib, dia.filter(s => (s.complications || []).includes(k)).length, dia.length, k === "rein"]));
   barres($("#barres-traitements"), Object.entries(CLASSES).map(([k, lib]) => [lib, dia.filter(s => aClasse(s, k)).length, dia.length, k === "metformine"]));
@@ -296,31 +353,83 @@ function diabete() {
   $("#table-reco").innerHTML = `<thead><tr><th>Indicateur</th><th>Population</th><th class="num">Patients</th><th class="num">Oui</th></tr></thead><tbody>` +
     recos.map(([lib, pop, g, ok]) => { const n = g.filter(ok).length; return `<tr><td>${lib}</td><td class="petit">${pop}</td><td class="num">${eff(g.length)}</td><td class="num">${petit(n) ? "< 5" : `${n} (${pct(n, g.length)})`}</td></tr>`; }).join("") +
     `<tr><td colspan="4" class="petit">Sécurité&nbsp;: metformine avec un DFG < 30 dans ${eff(S.filter(s => s.alertes.includes("metformine et DFG < 30")).length)} séjour(s)&nbsp;; sulfamide et hypoglycémie dans ${eff(S.filter(s => aClasse(s, "sulfamide") && s.hypos).length)} séjour(s).</td></tr></tbody>`;
-  const parService = Object.entries(dia.reduce((a, s) => { (a[s.service ?? "—"] ??= []).push(s); return a; }, {})).sort((a, b) => b[1].length - a[1].length);
-  $("#table-diabete-services").innerHTML = `<thead><tr><th>Premier service</th><th class="num">Séjours</th><th class="num">Avec complication</th><th class="num">Sans HbA1c récente</th><th class="num">≥ 2,5 g/L sans insuline 6 h</th><th class="num">Hypoglycémie</th></tr></thead><tbody>` +
-    parService.map(([code, g]) => `<tr><td>${D.meta.services[code]?.[0] ?? code} <span class="petit">${code}</span></td><td class="num">${eff(g.length)}</td>${[s => (s.complications || []).length, s => !s.hba1c, s => s.sup250 && !s.insuline_6h, s => s.hypos]
-      .map(f => { const n = g.filter(f).length; return `<td class="num">${petit(n) ? "< 5" : `${n} <span class="petit">(${pct(n, g.length)})</span>`}</td>`; }).join("")}</tr>`).join("") + "</tbody>";
-  const hs = D.hors_sejour;
-  const LIEUX = { "urgences sans hospitalisation": "Urgences sans hospitalisation", "sans séjour (consultation)": "Consultation" };
-  $("#table-hors-sejour").innerHTML = `<thead><tr><th></th><th class="num">Patients</th><th class="num">≥ 2 g/L</th><th class="num">dont sans diabète</th><th class="num">dont HbA1c</th></tr></thead><tbody>` +
-    hs.map(([lieu, n, p, n2, p2, sans, a1c]) => `<tr><td>${LIEUX[lieu] ?? lieu} <span class="petit">${fr.format(n)} glycémies</span></td><td class="num">${eff(p)}</td><td class="num">${eff(p2)}</td><td class="num">${eff(sans)}</td><td class="num">${eff(a1c)}</td></tr>`).join("") + "</tbody>";
-  const indic = [["Séjours", g => g.length, null], ["HbA1c récente si diabète", g => g.filter(s => estDiabetique(s) && s.hba1c).length, g => g.filter(estDiabetique).length],
-    ["≥ 2,5 g/L suivie d'insuline en 6 h", g => g.filter(s => s.sup250 && s.insuline_6h).length, g => g.filter(s => s.sup250).length],
-    ["Hypoglycémies resucrées en 1 h", g => somme(g, s => s.hypos_resucrees), g => somme(g, s => s.hypos)],
-    ["Au moins une alerte", g => g.filter(s => s.alertes.length).length, g => g.length]];
-  const parLangue = Object.entries(LANGUES).map(([k, lib]) => [lib, S.filter(s => (s.langue ?? "?") === k)]);
-  $("#table-langue").innerHTML = `<thead><tr><th>Indicateur</th>${parLangue.map(([lib, g]) => `<th class="num">${lib} <span class="petit">(${eff(new Set(g.map(s => s.patient)).size)} patients)</span></th>`).join("")}</tr></thead><tbody>` +
-    indic.map(([lib, num, den]) => `<tr><td>${lib}</td>${parLangue.map(([, g]) => { const a = num(g), b = den ? den(g) : null; return `<td class="num">${b == null ? eff(a) : petit(a) ? "< 5" : `${a} sur ${b} <span class="petit">(${pct(a, b)})</span>`}</td>`; }).join("")}</tr>`).join("") + "</tbody>";
+}
+
+const VOLETS = {
+  hypo: ["Hypoglycémie", "Sécurité", "orange", vHypo, "Les hypoglycémies sévères sont&#8209;elles prises en charge&nbsp;?",
+    "Hypoglycémie sévère&nbsp;: glycémie &lt; 0,54&nbsp;g/L (3&nbsp;mmol/L), à resucrer puis à recontrôler dans l'heure. Le seuil de 0,70&nbsp;g/L est donné pour mémoire."],
+  hyper: ["Hyperglycémie", "Qualité", "ambre", vHyper, "Les hyperglycémies sont&#8209;elles traitées à temps&nbsp;?",
+    "Deux seuils par séjour&nbsp;: 2&nbsp;g/L, le critère diagnostique du diabète, et 2,5&nbsp;g/L, l'hyperglycémie majeure, à traiter par insuline dans les 6&nbsp;heures."],
+  depistage: ["Dépistage", "Dépistage", "prune", vDepistage, "Quels patients sans diabète connu faut&#8209;il dépister&nbsp;?",
+    "Une glycémie ≥ 2&nbsp;g/L, ou du matin ≥ 1,26&nbsp;g/L deux jours différents, chez un patient sans diabète connu appelle une HbA1c, puis un traitement si le diabète se confirme."],
+  diabete: ["Diabète", "Suivi du diabète", "bleu", vDiabete, "Le diabète est&#8209;il équilibré, et ses complications suivies&nbsp;?",
+    "Équilibre, complications, traitements et bilan cardio-rénal, par patient ou par séjour, au regard des recommandations de la HAS (2024)."] };
+const STRATES = {
+  hopital: { bouton: "Tout l'hôpital" },
+  service: { bouton: "Par service", titre: "par premier service", cle: s => s.service ? D.meta.services[s.service]?.[0] ?? s.service : "Sans service",
+    note: "Premier service du séjour, après les urgences. Où sont prélevées les glycémies&nbsp;: <a href=\"#services\">glycémies par service</a>." },
+  secteur: { bouton: "Médecine ou chirurgie", titre: "par secteur", cle: s => s.famille ? s.famille[0].toUpperCase() + s.famille.slice(1) : "Sans service",
+    note: "Secteur du premier service&nbsp;: les 13 services de MIMIC regroupés en médecine et chirurgie." },
+  rea: { bouton: "Réanimation", titre: "selon le passage en réanimation", cle: s => s.rea ? "Avec réanimation" : "Sans réanimation",
+    note: "En réanimation, glycémies capillaires et pompes à insuline sont tracées&nbsp;; ailleurs, la glycémie vient du laboratoire." },
+  langue: { bouton: "Langue", titre: "selon la langue de l'admission", cle: s => s.langue === "ENGLISH" ? "Anglais" : "Autre ou inconnue",
+    note: "Seul indicateur objectif d'une barrière de langue dans MIMIC&nbsp;; l'origine ethnique n'est pas chargée (minimisation). Petits effectifs&nbsp;: une piste d'audit, pas une preuve." },
+  age: { bouton: "Âge", titre: "par âge", cle: s => s.age < 65 ? "Moins de 65 ans" : s.age < 75 ? "65 à 74 ans" : "75 ans et plus", ordre: ["Moins de 65 ans", "65 à 74 ans", "75 ans et plus"],
+    note: "Âge à l'admission." },
+  sexe: { bouton: "Sexe", titre: "par sexe", cle: s => s.sexe === "F" ? "Femmes" : "Hommes", note: "Sexe administratif." } };
+const avecG = g => g.filter(s => s.glycemies).length, dg = g => g.filter(estDiabetique).length;
+const INDICATEURS = {
+  hypo: [["Hypoglycémies sévères", g => somme(g, s => s.severes)], ["dont resucrées en 1 h", g => somme(g, s => s.severes_resucrees), g => somme(g, s => s.severes)],
+    ["Séjours avec hypoglycémie sévère", g => g.filter(s => s.severes).length, avecG], ["Séjours avec glycémie < 0,70 g/L", g => g.filter(s => s.hypos).length, avecG]],
+  hyper: [["Séjours avec glycémie ≥ 2 g/L", g => g.filter(s => s.sup200).length, avecG],
+    ["≥ 2,5 g/L, insuline en 6 h", g => g.filter(s => s.sup250 && s.insuline_6h).length, g => g.filter(s => s.sup250).length],
+    ["≥ 2 g/L ou HbA1c ≥ 6,5 %, sans traitement", g => g.filter(s => s.alertes.includes("non traitée")).length, g => g.filter(s => s.sup200 || s.hba1c65).length]],
+  depistage: [["Sans diabète connu, glycémie ≥ 2 g/L", g => g.filter(s => !estDiabetique(s) && s.sup200).length, g => g.filter(s => !estDiabetique(s)).length],
+    ["Diabète à dépister", g => g.filter(s => s.alertes.includes("diabète à dépister")).length, g => g.filter(s => !estDiabetique(s)).length],
+    ["HbA1c après une glycémie ≥ 2 g/L", g => g.filter(s => s.sup200 && s.hba1c).length, g => g.filter(s => s.sup200).length]],
+  diabete: [["HbA1c récente", g => g.filter(s => estDiabetique(s) && s.hba1c).length, dg],
+    ["Complication codée", g => g.filter(s => estDiabetique(s) && (s.complications || []).length).length, dg],
+    ["Sous metformine", g => g.filter(s => estDiabetique(s) && aClasse(s, "metformine")).length, dg],
+    ["Sous insuline", g => g.filter(s => estDiabetique(s) && s.insuline).length, dg]] };
+
+function tableStrates() {
+  $("#carte-strates").hidden = strate === "hopital";
+  if (strate === "hopital") return;
+  const x = STRATES[strate], I = INDICATEURS[volet];
+  const groupes = Object.entries(S.reduce((a, s) => { (a[x.cle(s)] ??= []).push(s); return a; }, {}))
+    .sort((a, b) => x.ordre ? x.ordre.indexOf(a[0]) - x.ordre.indexOf(b[0]) : b[1].length - a[1].length);
+  const cel = (a, b) => b == null ? eff(a) : !b ? "—" : petit(b) ? '<span class="petit">moins de 5</span>' : petit(a) ? "< 5" : `${fr.format(a)} <span class="petit">sur ${fr.format(b)} · ${pct(a, b)}</span>`;
+  const ligne = (nom, g, total) => `<tr${total ? ' class="total"' : ""}><td>${nom}</td><td class="num">${eff(g.length)}</td>${I.map(([, f, d]) => `<td class="num">${cel(f(g), d ? d(g) : null)}</td>`).join("")}</tr>`;
+  $("#titre-strates").textContent = `${VOLETS[volet][0]}, ${x.titre}`;
+  $("#note-strates").innerHTML = x.note;
+  $("#table-strates").innerHTML = `<thead><tr><th></th><th class="num">Séjours</th>${I.map(([l]) => `<th class="num">${l}</th>`).join("")}</tr></thead><tbody>` +
+    groupes.map(([k, g]) => ligne(k, g)).join("") + ligne("Tout l'hôpital", S, true) + "</tbody>";
+}
+
+function indicateurs(v, st) {
+  if (VOLETS[v]) volet = v;
+  if (v !== undefined) strate = STRATES[st] ? st : "hopital";
+  const [, usage, , rendre, titre, chapeau] = VOLETS[volet], suite = strate === "hopital" ? "" : `/${strate}`;
+  $("#ind-usage").textContent = `Indicateurs · ${usage}`;
+  $("#ind-titre").innerHTML = titre;
+  $("#ind-chapeau").innerHTML = chapeau;
+  $("#sous-onglets").innerHTML = Object.entries(VOLETS).map(([k, [nom, u, c]]) => `<a href="#indicateurs/${k}${suite}" style="--c:var(--${c})"${k === volet ? ' aria-current="page"' : ""}><small>${u}</small>${nom}</a>`).join("");
+  $("#strates").innerHTML = Object.entries(STRATES).map(([k, x]) => `<a class="puce" href="#indicateurs/${volet}${k === "hopital" ? "" : `/${k}`}"${k === strate ? ' aria-current="true"' : ""}>${x.bouton}</a>`).join("");
+  document.querySelectorAll("#indicateurs .volet").forEach(el => el.hidden = el.id !== `v-${volet}`);
+  tableStrates();
+  rendre();
 }
 
 const OUI_NON = ["Tous", "oui", "non"];
 const CRITERES = [["sexe", "Sexe", ["Tous", "femmes", "hommes"]], ["terrain", "Terrain", ["Tous", "diabète documenté", "HbA1c ≥ 6,5 % sans code", "pas de diabète connu"]],
   ["type", "Type de diabète", ["Tous", "type 2", "type 1", "non précisé"]], ["rea", "Réanimation", ["Tous", "avec", "sans"]], ["secteur", "Premier service", ["Tous", "médecine", "chirurgie"]],
-  ["gmax", "Glycémie maximale", ["Toutes", "≥ 2 g/L", "≥ 2,5 g/L", "≥ 3 g/L", "≥ 4 g/L"]], ["hypo", "Hypoglycémie < 0,70 g/L", OUI_NON], ["insuline", "Insuline administrée", OUI_NON],
-  ["ado", "Antidiabétique non insulinique", OUI_NON], ["hba1c", "HbA1c récente", OUI_NON], ["complication", "Complication du diabète", ["Toutes", "au moins une", ...Object.keys(COMPLICATIONS)]],
+  ["gmax", "Glycémie maximale", ["Toutes", "≥ 2 g/L", "≥ 2,5 g/L", "≥ 3 g/L", "≥ 4 g/L"]], ["hypo", "Hypoglycémie sévère < 0,54 g/L", OUI_NON], ["insuline", "Insuline administrée", OUI_NON],
+  ["ado", "Antidiabétique non insulinique", OUI_NON], ["classe", "Classe d'antidiabétique", ["Toutes", "metformine", "sulfamide", "idpp4"]], ["hba1c", "HbA1c récente", OUI_NON], ["complication", "Complication du diabète", ["Toutes", "au moins une", ...Object.keys(COMPLICATIONS)]],
   ["mrc", "Maladie rénale", OUI_NON], ["obesite", "Situation d'obésité (IMC ≥ 30)", OUI_NON], ["langue", "Langue de l'admission", ["Toutes", "anglais", "autre ou inconnue"]],
   ["deces", "Décès à l'hôpital", OUI_NON]];
-const PRESETS = { jury: ["≥ 70 ans, diabétiques, sous insuline", { age_min: 70, terrain: "diabète documenté", insuline: "oui" }],
+const PRESETS = { recherche: ["≥ 70 ans, diabétiques, sous sulfamide", { age_min: 70, terrain: "diabète documenté", classe: "sulfamide" },
+    "<b>Question de recherche</b>&nbsp;: après 70 ans, un sulfamide hypoglycémiant expose-t-il à plus d'hypoglycémies sévères que l'insuline&nbsp;? Première étape&nbsp;: compter les patients éligibles."],
+  insuline: ["≥ 70 ans, diabétiques, sous insuline", { age_min: 70, terrain: "diabète documenté", insuline: "oui" }],
   majeure: ["≥ 2,5 g/L sans insuline", { gmax: "≥ 2,5 g/L", insuline: "non" }], sansa1c: ["Diabétiques sans HbA1c récente", { terrain: "diabète documenté", hba1c: "non" }],
   rein: ["Diabétiques avec maladie rénale", { terrain: "diabète documenté", mrc: "oui" }] };
 
@@ -331,10 +440,10 @@ function explorer(preset) {
       `<tr><td>${nom}</td>${cel.map(c => `<td class="num">${genre === "n" ? eff(c) : genre === "pct" ? (petit(c[0]) ? "< 5" : `${fr.format(c[0])} (${pct(c[0], c[1])})`) : c ?? "—"}</td>`).join("")}</tr>`).join("") + "</tbody>";
   if (!$("#filtres-cohorte").children.length) {
     $("#filtres-cohorte").innerHTML = `<label>Âge<span class="plage"><input type="number" id="f-age_min" value="0" min="0" max="120"> à <input type="number" id="f-age_max" value="120" min="0" max="120"> ans</span></label>` +
-      CRITERES.map(([id, lib, opts]) => `<label>${lib}<select id="f-${id}">${opts.map(o => `<option value="${o}">${COMPLICATIONS[o] ?? o}</option>`).join("")}</select></label>`).join("") +
+      CRITERES.map(([id, lib, opts]) => `<label>${lib}<select id="f-${id}">${opts.map(o => `<option value="${o}">${COMPLICATIONS[o] ?? CLASSES[o] ?? o}</option>`).join("")}</select></label>`).join("") +
       `<button class="puce" id="f-raz">Tout effacer</button>`;
     $("#presets").innerHTML = `<span class="surtitre">Exemples</span>` + Object.entries(PRESETS).map(([k, [lib]]) => `<button class="puce" data-p="${k}">${lib}</button>`).join("");
-    $("#filtres-cohorte").querySelectorAll("select,input").forEach(e => e.oninput = cohorte);
+    $("#filtres-cohorte").querySelectorAll("select,input").forEach(e => e.oninput = () => { marquer(null); cohorte(); });
     $("#presets").querySelectorAll("button").forEach(b => b.onclick = () => appliquer(b.dataset.p));
     $("#f-raz").onclick = () => appliquer(null);
   }
@@ -345,7 +454,14 @@ function appliquer(k) {
   $("#f-age_min").value = 0; $("#f-age_max").value = 120;
   CRITERES.forEach(([id, , opts]) => $(`#f-${id}`).value = opts[0]);
   Object.entries(k ? PRESETS[k][1] : {}).forEach(([id, v]) => $(`#f-${id}`).value = v);
+  marquer(k);
   cohorte();
+}
+
+function marquer(k) {
+  $("#presets").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === k));
+  $("#question-r").hidden = !PRESETS[k]?.[2];
+  $("#question-r").innerHTML = PRESETS[k]?.[2] ?? "";
 }
 
 function criteresActifs() {
@@ -363,9 +479,11 @@ function criteresActifs() {
     `(SELECT arg_min(x.visit_detail_source_value, x.visit_detail_start_datetime) FROM omop.visit_detail x\n       WHERE x.visit_occurrence_id = v.visit_occurrence_id AND x.visit_detail_concept_id = 9201) IN (${fam(v("secteur"))})`]);
   const seuil = { "≥ 2 g/L": 2, "≥ 2,5 g/L": 2.5, "≥ 3 g/L": 3, "≥ 4 g/L": 4 }[v("gmax")];
   if (seuil) r.push([`glycémie ${v("gmax")}`, s => (s.gmax ?? 0) >= seuil, `s.glycemie_max >= ${seuil * 100}`]);
-  yn("hypo", "Hypoglycémie", s => s.hypos > 0, "s.inf70");
+  yn("hypo", "Hypoglycémie sévère", s => s.severes > 0, "s.inf54");
   yn("insuline", "Insuline", s => s.insuline, "s.insuline_sejour");
   yn("ado", "Antidiabétique non insulinique", s => s.ado, "s.antidiabetique_oral");
+  const k = v("classe");
+  if (k !== "Toutes") r.push([`sous ${{ metformine: "metformine", sulfamide: "sulfamide", idpp4: "iDPP-4" }[k]}`, s => aClasse(s, k), `list_contains(d.classes, '${k}')`]);
   yn("hba1c", "HbA1c récente", s => s.hba1c, "s.hba1c_disponible");
   const c = v("complication");
   if (c === "au moins une") r.push(["au moins une complication", s => (s.complications || []).length > 0, "len(d.complications) > 0"]);
@@ -392,12 +510,12 @@ function cohorte() {
     mark: { type: "bar", color: C.bleu, cornerRadiusTopLeft: 2, cornerRadiusTopRight: 2 },
     encoding: { x: { field: "x0", type: "quantitative", bin: { binned: true, step: pas }, title: titre, axis: { format: fmt } }, x2: { field: "x1" }, y: { field: "n", type: "quantitative", title: null, axis: { tickMinStep: 1 } },
       tooltip: [{ field: "x0", title: "À partir de", format: fmt }, { field: "n", title: "Séjours" }] } });
-  if (petit(l.length) || !l.length) { $("#fig-ages").innerHTML = $("#fig-gmax").innerHTML = '<p class="petit">Effectif trop petit pour un graphique.</p>'; }
-  else { histo("#fig-ages", "age", 10, "Âge (ans)", "d"); histo("#fig-gmax", "gmax", 0.5, "Glycémie maximale (g/L)", ",.1f"); }
+  $("#fig-ages").closest(".grille").hidden = petit(l.length) || !l.length;
+  if (!petit(l.length) && l.length) { histo("#fig-ages", "age", 10, "Âge (ans)", "d"); histo("#fig-gmax", "gmax", 0.5, "Glycémie maximale (g/L)", ",.1f"); }
   $("#table-cohorte").innerHTML = petit(l.length) ? `<tbody><tr><td class="petit">Moins de 5 séjours&nbsp;: la liste est masquée, comme dans un entrepôt hospitalier.</td></tr></tbody>` :
-    `<thead><tr><th>Patient · séjour</th><th>Âge, sexe</th><th>Terrain</th><th class="num">Glycémie max</th><th>Traitement</th><th>À revoir</th></tr></thead><tbody>` +
+    `<thead><tr><th>Patient · séjour</th><th>Âge, sexe</th><th>Terrain</th><th class="num">Glycémie max</th><th>Traitement</th><th>Audit</th></tr></thead><tbody>` +
     l.slice(0, 60).map(s => `<tr class="clic" data-p="${s.patient}" data-r="${s.rang}"><td><b>${s.patient}</b> <span class="petit">séjour ${s.rang}/${s.sejours}</span></td><td>${s.age} ans, ${s.sexe}</td><td>${terrain(s)}</td>
-      <td class="num">${gl(s.gmax)}</td><td><div class="puces">${traitements(s)}</div></td><td><div class="puces">${s.alertes.map(a => `<span class="puce alerte">${a}</span>`).join("")}</div></td></tr>`).join("") +
+      <td class="num">${gl(s.gmax)}</td><td><div class="puces">${traitements(s)}</div></td><td><div class="puces">${s.alertes.map(puceAlerte).join("")}</div></td></tr>`).join("") +
     (l.length > 60 ? `<tr><td colspan="6" class="petit">… et ${l.length - 60} autres séjours</td></tr>` : "") + "</tbody>";
   $("#table-cohorte").querySelectorAll("tr.clic").forEach(tr => tr.onclick = () => location.hash = `#dossier/${tr.dataset.p}/${tr.dataset.r}`);
 }
@@ -494,11 +612,12 @@ function conclusion() {
     + bloc("Clinique", "Ce que l'entrepôt mesure", C.orange, [
       `Insuline dans les 6 h d'une glycémie ≥ 2,5 g/L&nbsp;: ${taux(s250.filter(s => s.terrain === "diabète documenté"), s => s.insuline_6h)} si le diabète est documenté, ${taux(s250.filter(s => s.terrain === "pas de diabète connu"), s => s.insuline_6h)} sans diabète connu.`,
       `HbA1c disponible après une glycémie ≥ 2 g/L&nbsp;: ${taux(s200, s => s.hba1c)}.`,
+      `Hypoglycémies sévères (< 0,54 g/L) resucrées dans l'heure&nbsp;: ${eff(somme(S, s => s.severes_resucrees))} sur ${somme(S, s => s.severes)}, dont ${part(D.hypo.find(h => !h[0])[5], D.hypo.find(h => !h[0])[2])} hors réanimation.`,
       `${eff(dep.length)} séjours de patients sans diabète connu relèvent d'un dépistage.`])
     + bloc("Limites et suite", "Ce que les données ne voient pas", C.prune, [
       "Hors réanimation, ni glycémie capillaire ni resucrage oral dans MIMIC&nbsp;: un trou de données, pas un défaut de soin.",
       "Des alignements faits par un seul clinicien, à relire de façon croisée&nbsp;; des données américaines (un entrepôt français partirait du PMSI et des codes CIP et UCD).",
-      "Suite&nbsp;: les outils d'OHDSI (Achilles, Data Quality Dashboard, ATLAS) et d'autres bases OMOP."]);
+      "Suite&nbsp;: les outils d'OHDSI (Achilles, Data Quality Dashboard, ATLAS), d'autres bases OMOP et, avec les équipes, des alertes en temps réel dans le dossier patient."]);
 }
 
 const TABLES_MIMIC = { patients: "Patients : sexe, âge d'ancrage, date de décès", admissions: "Hospitalisations : entrée, urgences, sortie, décès, langue",
@@ -604,7 +723,7 @@ function services() {
   const L = D.services.map(([code, n, sg, med, n180, n250, n70, nrea, sej]) => ({ code, lib: lib(code), secteur: code ? D.meta.services[code]?.[1] ?? "autre" : "urgences",
     n, sg, med: med == null ? null : med / 100, n180, n250, n70, nrea, sej, p: n ? n180 / n : 0 }));
   legende($("#legende-services"), [["Médecine", SECT["médecine"]], ["Chirurgie", SECT.chirurgie], ["Urgences, avant tout service", SECT.urgences], ["Tous services confondus", C.encre]]);
-  const vis = L.filter(l => l.n && !(masquer && (petit(l.sg) || petit(l.n180)))), caches = L.filter(l => l.n && !vis.includes(l));
+  const vis = L.filter(l => l.n && !(petit(l.sg) || petit(l.n180))), caches = L.filter(l => l.n && !vis.includes(l));
   const Y = { field: "lib", type: "nominal", sort: { field: "p", op: "max", order: "descending" }, title: null, axis: { labelFontSize: 12.5, labelColor: C.encre, domain: false, ticks: false, labelLimit: 240 } };
   dessiner("#fig-services", { width: largeur("#fig-services", 300), height: { step: 26 }, padding: { left: 36, right: 8, top: 4, bottom: 4 }, data: { values: vis.map(l => ({ ...l, etiq: `${Math.round(100 * l.p)} % · ${fr.format(l.n)}` })) },
     layer: [{ data: { values: [{ x: L.reduce((a, l) => a + l.n180, 0) / L.reduce((a, l) => a + l.n, 0) }] }, mark: { type: "rule", strokeDash: [4, 3], color: C.encre }, encoding: { x: { field: "x", type: "quantitative" } } },
@@ -631,24 +750,25 @@ function services() {
 function apropos() {
   $("#meta").innerHTML = `MIMIC-IV Clinical Database Demo 2.2 (PhysioNet, licence ODbL) : 100 patients du Beth Israel Deaconess Medical Center (Boston), désidentifiés, dates décalées.
     Entrepôt OMOP CDM 5.4 construit le ${new Date(D.meta.construit).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}, vocabulaires Athena ${D.meta.vocabulaire}.
-    Les petits effectifs (1 à 4) sont masqués par défaut dans les tableaux agrégés.`;
+    Les petits effectifs (1 à 4) sont masqués dans les tableaux agrégés, comme dans un entrepôt hospitalier.`;
 }
 
-const PAGES = { accueil, glycemie, diabete, revoir, dossier, explorer, services, carte, conclusion, apropos };
-const ALIAS = { demarche: "carte" };
-const ETAPES = [["accueil", null, "Introduction · le problème clinique"], ["accueil", "a-questions", "Introduction · les questions posées"],
+const PAGES = { accueil, indicateurs, audit, dossier, explorer, services, carte, conclusion, apropos };
+const ALIAS = { demarche: "carte", glycemie: "indicateurs", diabete: "indicateurs", revoir: "audit" };
+const ETAPES = [["accueil", null, "Introduction · le diabète à l'hôpital"], ["accueil", "a-usages", "Introduction · à quoi sert l'entrepôt"],
   ["carte", "e-vue", "L'entrepôt · vue d'ensemble"], ["carte", "e-moteur", "L'entrepôt · le moteur et la pseudonymisation"], ["carte", "e-sources", "1 · Les sources"], ["carte", "e-cible", "2 · Le modèle cible"],
   ["carte", "e-regles", "3 · Les règles de transformation"], ["carte", "e-alignements", "4 · L'alignement terminologique"], ["carte", "e-qualite", "5 · La qualité"],
-  ["carte", "e-requetes", "6 · L'interrogation, standardisée ou non"], ["glycemie", null, "Démonstration · la glycémie à l'hôpital"],
-  ["diabete", null, "Démonstration · le diabète au long cours"], ["revoir", null, "Démonstration · les séjours à revoir"],
-  ["dossier/Pc4e92329d9/1", null, "Démonstration · le dossier d'un patient"], ["explorer/jury", null, "Démonstration · interroger sans SQL"], ["conclusion", null, "Conclusion"]];
-let etape = 0, ancreAttente = null, debutPresentation = 0, chrono;
+  ["carte", "e-requetes", "6 · L'interrogation, standardisée ou non"], ["indicateurs/hypo", null, "Sécurité · les hypoglycémies sévères"],
+  ["indicateurs/hyper", null, "Qualité · les hyperglycémies"], ["indicateurs/depistage", null, "Dépistage · le diabète méconnu"],
+  ["indicateurs/diabete", null, "Suivi · le diabète au long cours"], ["audit", null, "Audit rétrospectif"],
+  ["dossier/Pa5e048cc31/2", null, "Le dossier d'un patient"], ["explorer/recherche", null, "Recherche · une cohorte sans SQL"], ["conclusion", null, "Conclusion"]];
+let etape = 0, ancreAttente = null, debutPresentation = 0, chrono, pageAvant = null;
 const presente = () => document.body.classList.contains("projection");
 
 function allerEtape(i) {
   etape = Math.max(0, Math.min(ETAPES.length - 1, i));
   const [h, ancre] = ETAPES[etape];
-  if (decodeURIComponent(location.hash.slice(1)) !== h) { ancreAttente = ancre; location.hash = h; }
+  if (decodeURIComponent(location.hash.slice(1)) !== h) { ancreAttente = ancre; location.hash = h; if (!ancre) scrollTo(0, 0); }
   else if (ancre) defiler(ancre); else scrollTo({ top: 0, behavior: "smooth" });
   barrePresentation();
 }
@@ -673,9 +793,10 @@ function router() {
   const [brut = "accueil", ...args] = location.hash.slice(1).split("/").filter(Boolean), page = ALIAS[brut] ?? brut;
   const nom = PAGES[page] ? page : "accueil";
   document.querySelectorAll("main > section").forEach(s => s.hidden = s.id !== nom);
-  document.querySelectorAll("nav a").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === `#${nom}`));
+  document.querySelectorAll(".barre nav a").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === `#${nom}`));
   if (nom === "dossier" || args.length || !rendues.has(nom)) { PAGES[nom](...args.map(decodeURIComponent)); rendues.add(nom); }
-  if (!args.length) scrollTo(0, 0);
+  if (!args.length || nom !== pageAvant) scrollTo(0, 0);
+  pageAvant = nom;
   if (ancreAttente) { const a = ancreAttente; ancreAttente = null; setTimeout(() => defiler(a, "auto"), 60); setTimeout(() => defiler(a, "auto"), 700); }
   if (presente() && ETAPES[etape][0].split("/")[0] !== nom) { const i = ETAPES.findIndex(x => x[0].split("/")[0] === nom); if (i >= 0) etape = i; }
   barrePresentation();
@@ -685,7 +806,6 @@ function router() {
   D = d;
   S = D.sejours.map(r => Object.fromEntries(D.colonnes.map((c, i) => [c, r[i]])));
   $("#attente").remove();
-  $("#masquer").onchange = e => { masquer = e.target.checked; rendues.clear(); router(); };
   $("#projection").onchange = e => {
     document.body.classList.toggle("projection", e.target.checked); document.querySelectorAll("details.lire").forEach(d => d.open = !e.target.checked);
     clearInterval(chrono);
@@ -695,7 +815,7 @@ function router() {
   $("#s-prec").onclick = () => allerEtape(etape - 1);
   $("#s-suiv").onclick = () => allerEtape(etape + 1);
   addEventListener("keydown", e => {
-    if (!presente() || e.target.closest("input, select, textarea") || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!presente() || e.target.closest("input:not([type=checkbox]), select, textarea") || e.altKey || e.ctrlKey || e.metaKey) return;
     const pas = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
     if (pas) { e.preventDefault(); allerEtape(etape + pas); }
     else if (e.key === "Home") { e.preventDefault(); allerEtape(0); }
