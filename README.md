@@ -19,9 +19,9 @@ Projet de l'UE Entrepôts de données de santé (M2 MODES, Université Paris Cit
 
 | Script | Ce qu'il fait | Ce qu'il produit |
 | --- | --- | --- |
-| `construire.R` | Construit l'entrepôt en exécutant les fichiers de `sql/` (10 secondes) | `sorties/entrepot.duckdb`, fiche d'identité, 25 contrôles qualité |
+| `construire.R` | Construit l'entrepôt en exécutant les fichiers de `sql/` (une demi-minute) | `sorties/entrepot.duckdb`, fiche d'identité, 25 contrôles qualité |
 | `requetes.R` | Exécute les requêtes Q1 à Q5 de `requetes/` | `sorties/resultats_requetes.md` |
-| `exporter.R` | Extrait de l'entrepôt les données du site | `docs/donnees.json` |
+| `exporter.R` | Extrait de l'entrepôt les données du site | `docs/donnees.json` et `docs/donnees.js` (le site, même sans serveur) |
 | `figures.R` | Dessine les figures du rapport (ggplot2) | `sorties/figure_1.png`, `sorties/figure_2_volumetrie.png` |
 
 Les paquets manquants (`duckdb`, `jsonlite`, `ggplot2`, `patchwork`) s'installent au premier lancement. **Toute la logique est en SQL**, exécutée par DuckDB : R ne fait que l'orchestrer.
@@ -52,7 +52,7 @@ Les paquets manquants (`duckdb`, `jsonlite`, `ggplot2`, `patchwork`) s'installen
 - `requetes/` : les 5 questions, chacune écrite sur les codes sources puis sur les concepts standard.
 - `alignements/` : nos alignements (une ligne par terme source, avec statut et justification) et ceux de l'ETL OHDSI de MIMIC-IV (`ohdsi/`).
 - `outils/` : le scan WhiteRabbit des 13 tables (`whiterabbit/ScanReport.xlsx`) et la spécification Rabbit-in-a-Hat (`rabbit-in-a-hat/ETL_eds_mimic_omop.pdf` : 21 correspondances de tables, 84 de champs).
-- `docs/` : le site, publié tel quel par GitHub Pages.
+- `docs/` : le site, publié tel quel par GitHub Pages ; il s'ouvre aussi sans connexion, en double-cliquant sur `docs/index.html`.
 - `sorties/` : créé par les scripts, jamais versionné. `alimentation.duckdb` garde les identifiants MIMIC : **ne pas diffuser**.
 
 ## Licences et références

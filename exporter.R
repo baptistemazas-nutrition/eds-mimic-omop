@@ -210,5 +210,7 @@ donnees <- list(
                                 count(*), count(*) FILTER (WHERE measurement_concept_id <> 0)
                          FROM omop.measurement WHERE measurement_type_concept_id = 32856"), use.names = FALSE)))
 dbDisconnect(con)
-cat(toJSON(donnees, auto_unbox = TRUE, dataframe = "values", na = "null", null = "null", digits = NA), file = "docs/donnees.json")
+json <- toJSON(donnees, auto_unbox = TRUE, dataframe = "values", na = "null", null = "null", digits = NA)
+cat(json, file = "docs/donnees.json")
+cat("window.DONNEES = ", json, ";\n", file = "docs/donnees.js", sep = "")
 cat(sprintf("docs/donnees.json : %.0f ko\n", file.size("docs/donnees.json") / 1e3))
