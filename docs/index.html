@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261209-maj">
+<link rel="stylesheet" href="style.css?v=20261209-dossier">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317305c'/%3E%3Cpath d='M20 8.5 30 14.25V25.75L20 31.5 10 25.75V14.25Z' fill='none' stroke='%238cc8ef' stroke-width='2'/%3E%3Cg fill='%23e3f0fa'%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='30' cy='14.25' r='3'/%3E%3Ccircle cx='30' cy='25.75' r='3'/%3E%3Ccircle cx='20' cy='31.5' r='3'/%3E%3Ccircle cx='10' cy='25.75' r='3'/%3E%3Ccircle cx='10' cy='14.25' r='3'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.5' fill='%23ff7a45'/%3E%3C/svg%3E">
 <script src="lib/vega.min.js"></script>
 <script src="lib/vega-lite.min.js"></script>
@@ -152,7 +152,7 @@
   <details class="carte t1-d"><summary><b>Table 1&nbsp;: qui sont les patients de la base&nbsp;?</b> <span>toute la base, les séjours avec une glycémie, puis ceux avec une glycémie ≥ 2&nbsp;g/L</span></summary>
     <div class="tableau"><table class="t1" id="table1"></table><p class="petit" style="margin-top:10px">n (%) des séjours, ou médiane [Q1&nbsp;; Q3]. L'IMC et la situation d'obésité sont ceux du patient (mesures ambulatoires).</p></div></details>
   <details class="lire annexe"><summary>Annexe · sources, définitions et limites <span>d'où viennent ces critères, et ce qu'ils valent</span></summary>
-    <div class="lire-g trois"><div class="src-d"><h4>D'où viennent les données</h4><ul><li><b>Âge, sexe, décès, langue</b>&nbsp;: la table des patients et celle des hospitalisations (âge à l'admission).</li><li><b>Service</b>&nbsp;: le premier service d'hospitalisation du séjour, dans la table des services.</li><li><b>Glycémies</b>&nbsp;: le laboratoire, et la feuille de surveillance en réanimation&nbsp;; <b>HbA1c</b>&nbsp;: le laboratoire de l'hôpital.</li><li><b>Traitements</b>&nbsp;: les ordonnances de la pharmacie et les administrations (eMAR) du séjour.</li><li><b>Complications</b>&nbsp;: les codes CIM de tous les séjours du patient&nbsp;; <b>IMC, LDL, pression artérielle</b>&nbsp;: les mesures de consultation des 12 derniers mois.</li></ul></div><div class="def-d"><h4>Pour lire les chiffres</h4><ul><li>L'entonnoir montre, dans l'ordre, ce que retire chaque critère.</li><li>Dans un groupe de puces, «&nbsp;au moins un&nbsp;» réunit les choix, «&nbsp;toutes&nbsp;» les cumule.</li><li>Un patient peut avoir plusieurs séjours&nbsp;: il n'est compté qu'une fois parmi les patients.</li><li>Chaque séjour retenu affiche ses indicateurs&nbsp;: en vert, rempli&nbsp;; en rose, à revoir. Un clic ouvre le dossier du patient.</li></ul></div><div class="lim-d"><h4>Limites</h4><ul><li>Moins de 3 séjours&nbsp;: chiffres et liste masqués («&nbsp;&lt;&nbsp;3&nbsp;»), comme dans un entrepôt hospitalier.</li><li>Une complication non codée paraît absente&nbsp;; IMC, LDL et pression artérielle manquent pour beaucoup de patients.</li><li>Le traitement vu est celui de l'hôpital, pas l'ordonnance de ville.</li><li>Les mêmes questions existent en SQL dans le dépôt (dossier <code>requetes/</code>).</li><li><b>100 patients</b> d'un hôpital universitaire de Boston, tous passés au moins une fois par la réanimation&nbsp;: des pistes à confirmer, pas des preuves.</li></ul></div></div></details>
+    <div class="lire-g trois"><div class="src-d"><h4>D'où viennent les données</h4><ul><li><b>Âge, sexe, décès, langue</b>&nbsp;: la table des patients et celle des hospitalisations (âge à l'admission).</li><li><b>Service</b>&nbsp;: le premier service d'hospitalisation du séjour, dans la table des services.</li><li><b>Glycémies</b>&nbsp;: le laboratoire, et la feuille de surveillance en réanimation&nbsp;; <b>HbA1c</b>&nbsp;: le laboratoire de l'hôpital.</li><li><b>Traitements</b>&nbsp;: les ordonnances de la pharmacie et les administrations (eMAR) du séjour.</li><li><b>Complications</b>&nbsp;: les codes CIM de tous les séjours du patient&nbsp;; <b>IMC, LDL, pression artérielle</b>&nbsp;: les mesures de consultation des 12 derniers mois.</li></ul></div><div class="def-d"><h4>Pour lire les chiffres</h4><ul><li>L'entonnoir montre, dans l'ordre, ce que retire chaque critère.</li><li>Dans un groupe de puces, «&nbsp;au moins un&nbsp;» réunit les choix, «&nbsp;toutes&nbsp;» les cumule.</li><li>Un patient peut avoir plusieurs séjours&nbsp;: il n'est compté qu'une fois parmi les patients.</li><li>Chaque séjour retenu affiche ses indicateurs&nbsp;: en vert, rempli&nbsp;; en rose, à revoir. Un clic ouvre le dossier du patient.</li></ul></div><div class="lim-d"><h4>Limites</h4><ul><li>Moins de 3 séjours&nbsp;: chiffres et liste masqués («&nbsp;&lt;&nbsp;3&nbsp;»)&nbsp;; avec de vrais patients, le seuil serait plus haut (de 1 à 10 masqués dans le SNDS).</li><li>Une complication non codée paraît absente&nbsp;; IMC, LDL et pression artérielle manquent pour beaucoup de patients.</li><li>Le traitement vu est celui de l'hôpital, pas l'ordonnance de ville.</li><li>Les mêmes questions existent en SQL dans le dépôt (dossier <code>requetes/</code>).</li><li><b>100 patients</b> d'un hôpital universitaire de Boston, tous passés au moins une fois par la réanimation&nbsp;: des pistes à confirmer, pas des preuves.</li></ul></div></div></details>
 </section>
 
 <section id="services" hidden>
@@ -246,6 +246,11 @@
     <p class="chapeau">Un entrepôt OMOP reproductible, reconstruit en moins d'une minute, qui mesure l'application des recommandations sur le diabète avec des requêtes courtes et transposables.</p>
   </div>
   <div class="grille g3" id="conclusions"></div>
+  <div class="bloc ancre" id="c-cours">
+    <h2>Les cours, appliqués à l'entrepôt</h2>
+    <p class="note">Ce que nous avons repris des cours de l'UE, et le cadre réglementaire dont l'entrepôt s'inspire sans y être soumis.</p>
+    <div class="grille g3" id="cours"></div>
+  </div>
   <p class="avert bloc">Résultats descriptifs&nbsp;: avec 100 patients, des pistes à confirmer, sans conclusion causale.</p>
 </section>
 
@@ -281,7 +286,7 @@
   <button id="s-suiv" aria-label="Étape suivante">→</button>
   <i class="s-prog"><em id="s-prog"></em></i>
 </div>
-<script src="donnees.js?v=20261209-maj"></script>
-<script src="app.js?v=20261209-maj"></script>
+<script src="donnees.js?v=20261209-dossier"></script>
+<script src="app.js?v=20261209-dossier"></script>
 </body>
 </html>

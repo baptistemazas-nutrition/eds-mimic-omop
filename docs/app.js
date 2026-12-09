@@ -24,10 +24,6 @@ const dessiner = (cible, spec) => vegaEmbed(cible, { $schema: "https://vega.gith
 const POSOLOGIE = { PRN: "si besoin", "Q15MIN:PRN": "toutes les 15 min si besoin", ASDIR: "selon protocole", BREAKFAST: "au petit-déjeuner", LUNCH: "au déjeuner",
   DINNER: "au dîner", HS: "au coucher", QHS: "au coucher", ONCE: "une fois", INFUSION: "perfusion continue", "TITRATE TO": "à adapter",
   DAILY: "une fois par jour", BID: "deux fois par jour", TID: "trois fois par jour", QID: "quatre fois par jour", Q6H: "toutes les 6 h", Q8H: "toutes les 8 h", Q12H: "toutes les 12 h" };
-const ORIGINES = { veineuse: C.encre, capillaire: "#8a93a1", "gaz du sang": "#c2c8d2" };
-const DONNES = { "insuline rapide": "#f2c45c", "insuline basale": C.ambre, "insuline IV continue": "#8a5a00", "insuline pour hyperkaliémie": "#c2c8d2",
-  resucrage: C.orange, "antidiabétique oral": C.bleu };
-const LIGNES_FRISE = ["Insuline prescrite", "Protocole hypo", "Insuline donnée", "Resucrage donné", "Antidiabétique oral", "Nutrition", "Poids"];
 
 function legende(el, items) {
   el.innerHTML = items.map(([lib, coul, forme = ""]) => `<span><i class="${forme}" style="background:${coul}"></i>${lib}</span>`).join("");
@@ -279,25 +275,26 @@ const chapitre = (c, cim9) => {
 const codeCim = (c, cim9) => c.length <= 3 || (cim9 && c[0] === "E" && c.length <= 4) ? c : `${c.slice(0, cim9 && c[0] === "E" ? 4 : 3)}.${c.slice(cim9 && c[0] === "E" ? 4 : 3)}`;
 const libDiag = (nom, c) => nom ?? (/^(19[6-8]|C7[7-9])/.test(c) ? "Tumeur maligne secondaire (métastase)" : /^Y92/.test(c) ? "Lieu de survenue d'un accident" : `Code CIM ${c}`);
 const dans = j => j < 1 ? "le même jour" : j < 61 ? `${Math.round(j)} jours` : j < 730 ? `${Math.round(j / 30.44)} mois` : `${fr.format(Math.round(j / 36.525) / 10)} ans`;
-const kg = v => `${fr.format(Math.round(v))}&nbsp;kg`;
 const mesuresDe = num => (D.frise.m[num] || []).map(([j, type, v, rea]) => ({ j, type, v, rea }));
-const derniereA1c = s => { const h = D.frise.h[s.id] || []; return h.length ? h[h.length - 1] : null; };
-const poidsAu = (s, P) => {
-  const f = s.j0 + Math.max(s.duree, 0.5), pds = P.filter(x => x.type === "poids"), dedans = pds.filter(x => x.j >= s.j0 - 0.6 && x.j <= f + 0.6);
-  if (dedans.length) return { v: dedans[0].v, txt: dedans[0].rea ? "pesée en réanimation" : "mesure de consultation du séjour" };
-  const avant = pds.filter(x => x.j < s.j0 && s.j0 - x.j <= 365).pop();
-  return avant ? { v: avant.v, txt: `consultation, ${dans(s.j0 - avant.j)} avant` } : null;
-};
-const ttDe = x => [x.insuline && "insuline", ...(x.classes || []).map(k => ADO[k]?.toLowerCase() ?? AUTRES_TT[k])].filter(Boolean);
-function changements(s, a, P) {
-  const l = [], hors = (x, y) => x.filter(k => !y.includes(k)), ps = poidsAu(s, P), pa = poidsAu(a, P), hs = derniereA1c(s), ha = derniereA1c(a);
-  if (s.terrain !== a.terrain || s.type !== a.type) l.push(["neutre", libTerrain(s)]);
-  hors(comorbidites(s), comorbidites(a)).forEach(k => l.push(["plus", k]));
-  hors(ttDe(s), ttDe(a)).forEach(k => l.push(["plus", k]));
-  hors(ttDe(a), ttDe(s)).forEach(k => l.push(["moins", k]));
-  if (ps && pa && Math.abs(ps.v - pa.v) >= 1) l.push(["neutre", `poids ${kg(pa.v)} → ${kg(ps.v)}`]);
-  if (hs && ha && hs[1] !== ha[1]) l.push(["neutre", `HbA1c ${fr.format(ha[1])} → ${fr.format(hs[1])}&nbsp;%`]);
-  return l;
+const HAUT = "#8a5a00";
+const LIGNES = ["Insuline rapide", "Insuline lente", "Insuline IV continue", "Insuline non typée", "Resucrage", "Antidiabétique oral", "Nutrition", "Poids", "HbA1c"];
+const DONNE = { "insuline rapide": ["Insuline rapide", C.bleu], "insuline basale": ["Insuline lente", "#003f63"], "insuline IV continue": ["Insuline IV continue", "#3a86c8"],
+  "insuline non typée": ["Insuline non typée", "#7d8796"], resucrage: ["Resucrage", C.orange], "antidiabétique oral": ["Antidiabétique oral", C.vert] };
+const CLAIR = { "Insuline rapide": "#d6e6f3", "Insuline lente": "#d6e6f3", "Insuline IV continue": "#d6e6f3", "Insuline non typée": "#d6e6f3", Resucrage: "#fbe0cf",
+  "Antidiabétique oral": "#d6eee5", Nutrition: C.nutri };
+const lignePresc = (type, lib, sig) => type === "protocole hypoglycémie" ? "Resucrage" : type === "antidiabétique oral" ? "Antidiabétique oral" : /hyperkal/i.test(lib) ? null
+  : lib === "Insulin" ? "Insuline non typée" : /glargine|nph|isophane|detemir|degludec/i.test(lib) ? "Insuline lente"
+  : /regular/i.test(lib) && /TITRATE|INFUSION/.test(sig ?? "") ? "Insuline IV continue" : "Insuline rapide";
+
+function reperes(s, P) {
+  const fin = Math.max(s.duree, 0.5), un = (l, ligne, f, ecart, vide) => {
+    const dedans = l.filter(x => x.j >= -0.6 && x.j <= fin + 0.6), av = l.filter(x => x.j < -0.6 && x.j >= -365).pop();
+    const garde = dedans.length > 1 && Math.abs(dedans.at(-1).v - dedans[0].v) >= ecart ? [dedans[0], dedans.at(-1)] : dedans.slice(0, 1);
+    return garde.length ? garde.map(x => ({ ligne, j: Math.max(0, x.j), t: f(x.v), d: x.rea ? "pesée en réanimation" : "pendant le séjour" }))
+      : [{ ligne, avant: true, t: av ? `${f(av.v)} · ${dans(-av.j)} avant` : vide, d: av ? `dernière mesure, ${dans(-av.j)} avant l'entrée` : "" }];
+  };
+  return [...un(P.filter(x => x.type === "poids").map(x => ({ ...x, j: x.j - s.j0 })), "Poids", v => `${fr.format(Math.round(v))} kg`, 1, "aucune pesée dans l'année"),
+    ...un((D.frise.h[s.id] || []).map(([j, v]) => ({ j, v })), "HbA1c", v => `${fr.format(v)} %`, 0.1, "aucune HbA1c dans l'année")];
 }
 
 function ouvrirPatient(p, rang) {
@@ -316,174 +313,90 @@ function fermerPatient() {
 }
 
 function dossierPatient(sej, i) {
-  const d = sej[sej.length - 1], P = mesuresDe(d.num), pds = P.filter(x => x.type === "poids"), hb = P.filter(x => x.type === "hba1c");
-  const imc = sej.map(x => x.imc).find(v => v && v < 100), span = d.j0 + d.duree, deces = sej.find(x => x.deces), ko = sej.filter(nbKo).length;
-  const co = [...new Set(sej.flatMap(comorbidites))].filter(k => k !== "situation d'obésité");
-  const evol = (l, f) => l.length > 1 ? `${f(l[0].v)} → ${f(l[l.length - 1].v)} <span class="petit">en ${dans(l[l.length - 1].j - l[0].j)}</span>` : l.length ? f(l[0].v) : '<span class="petit">aucune mesure</span>';
-  dossier = { sej, i: -1, P };
+  const d = sej[sej.length - 1], n = sej.length, deces = sej.find(x => x.deces);
+  dossier = { sej, i: -1, P: mesuresDe(d.num) };
   $("#fiche").innerHTML = `<header class="dos-tete">
       <div class="dos-avatar" aria-hidden="true">${d.sexe === "F" ? "F" : "H"}<small>${d.num}</small></div>
       <div class="dos-id"><span class="dos-sur">Dossier patient · pseudonymisé</span>
         <h2>${nomPatient(d)} <span class="pseudo" title="Pseudonyme dans l'entrepôt">${d.patient}</span></h2>
-        <p>${sej[0].sexe === "F" ? "Femme" : "Homme"}, ${sej[0].age}&nbsp;ans au premier séjour · ${sej.length} séjour${sej.length > 1 ? "s" : ""}${sej.length > 1 ? ` en ${dans(span)}` : ""}</p>
-        <div class="dos-puces"><span>${libTerrain(d)}</span>${imc ? `<span class="${imc >= 30 ? "fort" : ""}">IMC ${fr.format(imc)}${imc >= 30 ? " · situation d'obésité" : ""}</span>` : ""}${co.map(k => `<span>${k}</span>`).join("")}${deces ? `<span class="deces">décès à l'hôpital, séjour ${deces.rang}</span>` : ""}</div></div>
-      <dl class="dos-chiffres"><div><dt>Poids</dt><dd>${evol(pds, kg)}</dd></div><div><dt>HbA1c</dt><dd>${evol(hb, v => `${fr.format(v)}&nbsp;%`)}</dd></div>
-        <div><dt>Indicateurs à revoir</dt><dd>${ko ? `${ko} séjour${ko > 1 ? "s" : ""} sur ${sej.length}` : "aucun"}</dd></div></dl></header>
-    <section class="carte dos-histoire"><div class="dh-tete"><h3>Histoire du patient</h3>
-        <p class="note">Chaque bloc est un séjour&nbsp;: cliquez dessus, ou passez de l'un à l'autre avec les flèches, le clavier (← →) ou en balayant.</p></div>
-      <div class="dh-graphe"><button type="button" class="dh-fl" data-pas="-1" aria-label="Séjour précédent">‹</button><div class="fig" id="fig-parcours"></div><button type="button" class="dh-fl" data-pas="1" aria-label="Séjour suivant">›</button></div>
-      <div class="legende" id="legende-parcours"></div></section>
+        <p>${d.sexe === "F" ? "Femme" : "Homme"}, ${sej[0].age}&nbsp;ans au premier séjour · ${n} séjour${n > 1 ? `s en ${dans(d.j0 + d.duree)}` : ""}</p>
+        ${deces ? `<div class="dos-puces"><span class="deces">décès à l'hôpital, séjour ${deces.rang}</span></div>` : ""}</div>
+      <div class="dos-car"><p id="dos-quand"></p><dl id="dos-car"></dl></div></header>
     <nav class="sej-nav" id="sej-nav" aria-label="Séjours du patient"></nav>
     <div id="sej-corps"></div>`;
-  $("#fiche").querySelectorAll(".dh-fl").forEach(b => b.onclick = () => allerSejour(dossier.i + +b.dataset.pas));
   $("#tiroir .tiroir-panneau").scrollTop = 0;
-  parcours(sej, P, i);
   allerSejour(i);
-}
-
-function parcours(sej, P, i) {
-  const pds = P.filter(x => x.type === "poids"), hb = P.filter(x => x.type === "hba1c"), fin = Math.max(...sej.map(s => s.j0 + s.duree));
-  const j1 = Math.min(0, ...P.map(x => x.j)), j2 = Math.max(fin, ...P.map(x => x.j)), an = j2 - j1 > 540, mois = !an && j2 - j1 > 60, u = an ? 365.25 : mois ? 30.44 : 1;
-  const X = j => Math.round(1000 * j / u) / 1000, pad = Math.max((j2 - j1) / u * 0.03, an ? 0.05 : 0.4), dom = [X(j1) - pad, X(j2) + pad], minW = (dom[1] - dom[0]) * 0.012;
-  const bandes = sej.map(s => ({ rang: s.rang, x0: X(s.j0), x1: Math.max(X(s.j0 + s.duree), X(s.j0) + minW), lib: `${s.rang}`, quand: s.rang === 1 ? "premier séjour" : `${dans(s.j0)} après le premier`,
-    service: `${nomService(s)}${s.rea ? ", réanimation" : ""}`, duree: `${fr.format(s.duree)} j`, alerte: nbKo(s) ? `${nbKo(s)} indicateur${nbKo(s) > 1 ? "s" : ""} à revoir` : "rien à revoir" }));
-  let der = -1e9;
-  bandes.forEach(b => { const px = (b.x0 - dom[0]) / (dom[1] - dom[0]) * largeur("#fig-parcours", 110); b.vis = px - der >= 18; if (b.vis) der = px; });
-  const mes = l => l.map(x => ({ ...x, x: X(x.j), quand: x.j < 0 ? `${dans(-x.j)} avant le premier séjour` : x.j < 1 ? "au premier séjour" : `${dans(x.j)} après le premier séjour`, ou: x.rea ? "réanimation" : "consultation" }));
-  const xe = { field: "x", type: "quantitative", scale: { domain: dom, nice: false } }, W = largeur("#fig-parcours", 110);
-  const fond = h => ({ data: { values: bandes }, mark: { type: "rect", cursor: "pointer" }, encoding: { x: { field: "x0", type: "quantitative", scale: { domain: dom, nice: false }, axis: null, title: null }, x2: { field: "x1" },
-    y: { datum: 0, type: "quantitative", scale: { domain: [0, 1] }, axis: null }, y2: { datum: h }, color: { condition: { test: "datum.rang === courant", value: "#fde5d4" }, value: "#eef0f4" } } });
-  const pan = [{ width: W, height: 44, layer: [
-      { data: { values: bandes }, mark: { type: "rect", cornerRadius: 5, cursor: "pointer" }, encoding: { x: { field: "x0", type: "quantitative", scale: { domain: dom, nice: false }, axis: null, title: null }, x2: { field: "x1" },
-        y: { datum: 0.15, type: "quantitative", scale: { domain: [0, 1] }, axis: null }, y2: { datum: 0.62 },
-        color: { condition: { test: "datum.rang === courant", value: C.orange }, value: C.encre }, opacity: { condition: { test: "datum.rang === courant", value: 1 }, value: 0.35 },
-        tooltip: [{ field: "lib", title: "Séjour" }, { field: "quand", title: "Quand" }, { field: "service", title: "Service" }, { field: "duree", title: "Durée" }, { field: "alerte", title: "Indicateurs" }] } },
-      { data: { values: bandes }, mark: { type: "text", dy: -2, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }, encoding: { x: { field: "x0", type: "quantitative", scale: { domain: dom, nice: false } },
-        y: { datum: 0.95, type: "quantitative", scale: { domain: [0, 1] } }, text: { condition: { test: "datum.rang === courant || datum.vis", field: "lib" }, value: "" }, color: { condition: { test: "datum.rang === courant", value: C.orange }, value: C.gris } } }] }];
-  if (pds.length) pan.push({ width: W, height: 120, layer: [fond(1),
-    { data: { values: mes(pds) }, layer: [{ mark: { type: "line", color: "#9aa3b2", strokeWidth: 1.6, interpolate: "monotone" } },
-      { mark: { type: "point", filled: true, size: 46, stroke: "#fff", strokeWidth: 1 }, encoding: { color: { field: "ou", type: "nominal", scale: { domain: ["consultation", "réanimation"], range: [C.encre, C.orange] }, legend: null },
-        tooltip: [{ field: "v", title: "Poids (kg)" }, { field: "ou", title: "Mesure" }, { field: "quand", title: "Quand" }] } }],
-      encoding: { x: { ...xe, axis: null, title: null }, y: { field: "v", type: "quantitative", scale: { zero: false, nice: true }, title: "Poids (kg)", axis: { tickCount: 4 } } } }], resolve: { scale: { y: "independent", color: "independent" } } });
-  if (hb.length) pan.push({ width: W, height: 86, layer: [fond(1),
-    { data: { values: mes(hb) }, layer: [{ mark: { type: "rule", strokeDash: [4, 4], color: C.vert }, encoding: { y: { datum: 7, type: "quantitative" }, x: null } },
-      { mark: { type: "line", color: "#d7a64a", strokeWidth: 1.4 } },
-      { mark: { type: "point", filled: true, size: 52, color: C.ambre, stroke: "#fff", strokeWidth: 1 }, encoding: { tooltip: [{ field: "v", title: "HbA1c (%)" }, { field: "quand", title: "Quand" }] } }],
-      encoding: { x: { ...xe, axis: null, title: null }, y: { field: "v", type: "quantitative", scale: { zero: false, domain: [Math.min(5, ...hb.map(x => x.v)), Math.max(9, ...hb.map(x => x.v))] }, title: "HbA1c (%)", axis: { tickCount: 3 } } } }], resolve: { scale: { y: "independent", color: "independent" } } });
-  const bas = pan[pan.length - 1], tx = `${an ? "Années" : mois ? "Mois" : "Jours"} depuis le premier séjour`;
-  bas.layer.forEach(l => { if (l.encoding?.x) Object.assign(l.encoding.x, { title: tx, axis: { title: tx, format: an ? ",.1~f" : ",.0f", tickCount: 6, tickMinStep: an ? 0.5 : 1, grid: false } }); });
-  legende($("#legende-parcours"), [["Séjour affiché", C.orange], ["Autres séjours", "#a7adbb"], ...(pds.length ? [["Poids en consultation", C.encre, "rond"], ["Poids en réanimation", C.orange, "rond"]] : []),
-    ...(hb.length ? [["HbA1c (pointillés : 7 %)", C.ambre, "rond"]] : [])]);
-  if (!pds.length && !hb.length) $("#legende-parcours").insertAdjacentHTML("beforeend", '<span class="petit">Aucun poids ni HbA1c enregistré pour ce patient.</span>');
-  dossier.vue = dessiner("#fig-parcours", { params: [{ name: "courant", value: sej[i].rang }], vconcat: pan, spacing: 4, padding: { left: 8, right: 8, top: 6, bottom: 4 } }).then(r => {
-    r.view.addEventListener("click", (e, item) => { const k = item?.datum?.rang; if (k && dossier) allerSejour(dossier.sej.findIndex(x => x.rang === k)); });
-    return r.view; });
 }
 
 function allerSejour(k) {
   if (!dossier) return;
-  const { sej, P } = dossier, n = sej.length;
+  const { sej } = dossier, n = sej.length;
   if (k < 0 || k >= n || k === dossier.i) return;
-  const sens = dossier.i < 0 ? 0 : Math.sign(k - dossier.i), s = sej[k], prev = sej[k - 1];
+  const sens = dossier.i < 0 ? 0 : Math.sign(k - dossier.i), s = sej[k], co = comorbidites(s).map(c => c === "situation d'obésité" ? `${c} (IMC ${fr.format(s.imc)})` : c);
   dossier.i = k;
-  dossier.vue?.then(v => v.signal("courant", s.rang).runAsync());
-  $("#fiche").querySelectorAll(".dh-fl").forEach(b => b.disabled = k + +b.dataset.pas < 0 || k + +b.dataset.pas >= n);
+  $("#dos-quand").textContent = `Au séjour ${s.rang}`;
+  $("#dos-car").innerHTML = [["Âge", `${s.age}&nbsp;ans`], ["Diabète", `${libTerrain(s)}${s.z794 ? ", insuline au long cours" : ""}`], ["Comorbidités", co.length ? co.join(", ") : "aucune codée"],
+    ["DFG le plus bas", s.dfg_min != null ? `${fr.format(s.dfg_min)}&nbsp;mL/min/<wbr>1,73&nbsp;m²` : "pas de créatinine"],
+    ["Traitements", `${traitementTout(s)}${s.protocole ? " · protocole hypoglycémie" : ""}`]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join("");
   $("#sej-nav").innerHTML = `<button type="button" class="sn-fl" data-k="${k - 1}" ${k ? "" : "disabled"} aria-label="Séjour précédent">‹${k ? `<span> Séjour ${k}</span>` : ""}</button>
-    <div class="sn-titre"><b>Séjour ${s.rang} <span>sur ${n}</span></b><small>${k ? `${dans(s.j0)} après le premier` : "premier séjour"} · ${nomService(s)}${s.rea ? ", puis réanimation" : ""} · ${fr.format(s.duree)}&nbsp;j</small>
-      ${n > 1 ? `<span class="sn-points">${sej.map((x, j) => `<button type="button" data-k="${j}" aria-label="Séjour ${x.rang}" ${j === k ? 'aria-current="true"' : ""} class="${nbKo(x) ? "ko" : ""}"></button>`).join("")}</span>` : ""}</div>
+    <div class="sn-titre"><b>Séjour ${s.rang} <span>sur ${n}</span></b><small>${k ? `${dans(s.j0)} après le premier` : "premier séjour"} · ${s.urgences && s.service ? "arrivée par les urgences, " : ""}${nomService(s)}${s.rea ? ", puis réanimation" : ""} · ${fr.format(s.duree)}&nbsp;j${s.deces ? " · décès" : ""}</small>
+      ${n > 1 ? `<span class="sn-points">${sej.map((x, j) => `<button type="button" data-k="${j}" aria-label="Séjour ${x.rang}"${j === k ? ' aria-current="true"' : ""}></button>`).join("")}</span>` : ""}</div>
     <button type="button" class="sn-fl" data-k="${k + 1}" ${k < n - 1 ? "" : "disabled"} aria-label="Séjour suivant">${k < n - 1 ? `<span>Séjour ${k + 2} </span>` : ""}›</button>`;
   $("#sej-nav").querySelectorAll("[data-k]").forEach(b => b.onclick = () => allerSejour(+b.dataset.k));
-  ficheSejour(s, prev, P, sens);
+  ficheSejour(s, sens);
 }
 
-function ficheSejour(s, prev, P, sens) {
-  const F = D.frise, id = s.id, hba = F.h[id] || [], diags = F.d[id] || [], co = comorbidites(s), pd = poidsAu(s, P), ch = prev ? changements(s, prev, P) : [];
-  const p = (F.p[id] || []).map(([j0, j1, type, lib, sig]) => ({ j0: j0 / 24, j1: Math.max(j1, j0 + 2) / 24, type, lib, sig }));
-  const vus = new Set(), L = diags.map(([nom, code, pr, cim9]) => ({ lib: libDiag(nom, code), code: codeCim(code, cim9), pr, ch: chapitre(code, cim9) })).filter(x => !vus.has(x.lib) && vus.add(x.lib));
-  const princ = L.find(x => x.pr), groupes = Object.keys(CHAPITRES).map(k => [k, L.filter(x => x.ch === k && x !== princ)]).filter(g => g[1].length);
-  const corps = $("#sej-corps");
+function ficheSejour(s, sens) {
+  const vus = new Set(), L = (D.frise.d[s.id] || []).map(([nom, code, pr, cim9]) => ({ lib: libDiag(nom, code), code: codeCim(code, cim9), pr, ch: chapitre(code, cim9) })).filter(x => !vus.has(x.lib) && vus.add(x.lib));
+  const princ = L.find(x => x.pr), groupes = Object.keys(CHAPITRES).map(k => [k, L.filter(x => x.ch === k && x !== princ)]).filter(g => g[1].length), corps = $("#sej-corps");
   corps.className = sens ? (sens > 0 ? "glisse-d" : "glisse-g") : "";
   void corps.offsetWidth;
-  corps.innerHTML = `<div class="carte"><div class="faits"><div><b>${fr.format(s.duree)} j</b><span>durée${s.urgences ? ", arrivée aux urgences" : ""}</span></div>
-      <div><b>${s.glycemies}</b><span>glycémies</span></div><div><b>${gl(s.gmin)} – ${gl(s.gmax)}</b><span>glycémie min – max (g/L)</span></div>
-      <div><b>${hba.length ? `${fr.format(hba[hba.length - 1][1])} %` : "—"}</b><span>HbA1c ${hba.length ? `(J${hba[hba.length - 1][0]})` : "dans l'année&nbsp;: aucune"}</span></div>
-      <div><b>${s.deces ? "Décès" : "Vivant"}</b><span>à la sortie</span></div></div>
-      <p class="t-resume">${resumeClinique(s, hba)}</p>
-      ${ch.length ? `<div class="sej-change"><span class="petit">Depuis le séjour ${prev.rang}&nbsp;:</span>${ch.map(([t, x]) => `<span class="chg ${t}">${t === "plus" ? "+ " : t === "moins" ? "− " : ""}${x}</span>`).join("")}</div>` : ""}</div>
-    <div class="sej-2">
-      <div class="carte"><h3>Au moment du séjour</h3><dl class="t-car">
-        <div><dt>Âge</dt><dd>${s.age}&nbsp;ans</dd></div>
-        <div><dt>Poids</dt><dd>${pd ? `${kg(pd.v)} <span class="petit">${pd.txt}</span>` : '<span class="petit">aucune pesée dans l\'année</span>'}</dd></div>
-        <div><dt>Diabète</dt><dd>${libTerrain(s)}${s.z794 ? " · insuline au long cours" : ""}</dd></div>
-        <div><dt>Comorbidités</dt><dd>${co.length ? co.join(", ") : "aucune codée"}</dd></div>
-        <div><dt>Rein</dt><dd>${s.dfg_min != null ? `DFG le plus bas ${fr.format(s.dfg_min)}&nbsp;mL/min/1,73&nbsp;m²` : '<span class="petit">pas de créatinine</span>'}</dd></div>
-        <div><dt>Traitement</dt><dd>${traitementTout(s)}${s.protocole ? " · protocole hypoglycémie prescrit" : ""}</dd></div></dl></div>
-      <div class="carte"><h3>Indicateurs de suivi</h3>${pilules(s)}</div></div>
-    <div class="carte"><h3>Diagnostics du séjour <span class="petit">· ${L.length} code${L.length > 1 ? "s" : ""} CIM, traduits et classés</span></h3>
+  corps.innerHTML = `<div class="carte"><h3>Diagnostics du séjour <span class="petit">· ${L.length} code${L.length > 1 ? "s" : ""} CIM, traduits et classés</span></h3>
       ${princ ? `<p class="diag-p"><span>Diagnostic principal</span><b>${echapper(princ.lib)}</b><code>${princ.code}</code></p>` : ""}
       ${groupes.length ? `<div class="diag-g">${groupes.map(([k, l]) => `<section style="--c:${CHAPITRES[k][1]}"><h4>${CHAPITRES[k][0]} <span>${l.length}</span></h4><ul>${l.map(x => `<li>${echapper(x.lib)} <code>${x.code}</code></li>`).join("")}</ul></section>`).join("")}</div>` : L.length ? "" : '<p class="petit">Aucun diagnostic codé.</p>'}
       <p class="petit">Codes CIM saisis en fin de séjour pour la facturation, alignés sur SNOMED puis traduits en français.</p></div>
-    <div class="carte"><h3>Le séjour sur une frise</h3><p class="note">Jours depuis l'arrivée&nbsp;; faites glisser les glycémies pour vous déplacer, Maj + molette pour zoomer.</p>
+    <div class="carte"><h3>Le séjour sur une frise</h3><p class="note">Une glycémie par heure&nbsp;: la plus basse si l'une passe sous 0,70&nbsp;g/L, sinon la plus haute. En gris, la réanimation. Faites glisser pour vous déplacer, Maj + molette pour zoomer.</p>
       <div class="legende" id="legende-frise"></div><div class="fig haute" id="fig-frise"></div>
-      <p class="petit">Les dates sont décalées pour la désidentification&nbsp;: J0 est l'entrée, les heures à l'intérieur du séjour sont justes. Pointillés&nbsp;: 0,54 et 2,5&nbsp;g/L.</p></div>`;
-  frise(s, p, P);
+      <p class="petit">Barre claire&nbsp;: prescription ou nutrition&nbsp;; trait&nbsp;: dose donnée. «&nbsp;Insuline non typée&nbsp;»&nbsp;: dans les services, le dossier d'administration (eMAR) écrit «&nbsp;Insulin&nbsp;» sans préciser le produit. Dates décalées pour la désidentification&nbsp;: J0 est l'entrée, les heures à l'intérieur du séjour sont justes.</p></div>`;
+  frise(s);
 }
 
-function resumeClinique(s, hba) {
-  const phrases = [];
-  if (s.sup250) phrases.push(`Hyperglycémie majeure, jusqu'à ${gl(s.gmax)} g/L, ${s.insuline_6h ? "traitée par insuline dans les 6 h" : "<b>sans insuline dans les 6 h</b>"}`);
-  else if (s.glycemies) phrases.push(`Glycémies entre ${gl(s.gmin)} et ${gl(s.gmax)} g/L`);
-  else phrases.push("Aucune glycémie pendant le séjour");
-  const pl = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
-  if (s.severes) phrases.push(`<b>${pl(s.severes, "hypoglycémie")} sévère${s.severes > 1 ? "s" : ""} < 0,54 g/L</b>, ${s.severes_resucrees ? `${pl(s.severes_resucrees, "resucrée")} dans l'heure` : "<b>non resucrée dans l'heure</b>"}`);
-  if (s.insuline) phrases.push(s.protocole ? "protocole hypoglycémie prescrit" : "<b>pas de protocole hypoglycémie prescrit</b>");
-  if (s.sup250 || critereDepistage(s) || s.terrain !== "pas de diabète connu") phrases.push(hba.length ? `HbA1c ${fr.format(hba[hba.length - 1][1])} % (J${hba[hba.length - 1][0]})` : "<b>pas d'HbA1c dans l'année</b>");
-  return phrases.join(" ; ") + ".";
-}
-
-function frise(s, presc, P = []) {
-  const F = D.frise, id = s.id, fin = Math.max(s.duree, 0.5);
-  const pds = P.filter(x => x.type === "poids" && x.j >= s.j0 - 0.6 && x.j <= s.j0 + fin + 0.6).map(x => ({ j: Math.max(0, x.j - s.j0), t: `${fr.format(Math.round(x.v))} kg`, ou: x.rea ? "pesée en réanimation" : "mesure de consultation", ligne: "Poids" }));
-  const g = (F.g[id] || []).map(([h, v, o]) => ({ j: h / 24, v, o, quand: jour(h / 24) }));
-  const a = (F.a[id] || []).filter(x => x[1] !== "insuline pour hyperkaliémie").map(([h, type, lib, dose, u]) => ({ j: h / 24, type, lib, dose: dose == null ? "" : `${fr.format(dose)} ${u === "units" ? "UI" : u ?? ""}`, quand: jour(h / 24),
-    ligne: type.startsWith("insuline") ? "Insuline donnée" : type === "resucrage" ? "Resucrage donné" : "Antidiabétique oral" }));
-  const bandes = presc.map(x => ({ ...x, ligne: x.type === "insuline" ? "Insuline prescrite" : x.type === "antidiabétique oral" ? "Antidiabétique oral" : "Protocole hypo",
-    poso: POSOLOGIE[x.sig] ?? x.sig ?? "" }))
-    .concat((F.n[id] || []).map(([h0, h1, type]) => ({ j0: h0 / 24, j1: h1 / 24, type: `nutrition ${type}`, lib: `Nutrition ${type}`, poso: "", ligne: "Nutrition" })));
-  const rea = (F.l[id] || []).filter(l => l[2] === "réanimation").map(([h0, h1]) => ({ j0: h0 / 24, j1: h1 / 24 }));
-  const ymax = Math.max(4, ...g.map(x => x.v)) * 1.05, xs = { scale: { domain: [Math.min(0, ...g.map(x => x.j)), Math.max(fin, ...g.map(x => x.j), ...a.map(x => x.j))] } };
-  const [d0, d1] = xs.scale.domain, marge = 0.06 * (d1 - d0);
-  legende($("#legende-frise"), [["Glycémie veineuse", C.encre, "rond"], ["Capillaire", "#8a93a1", "rond"], ["Gaz du sang", "#c2c8d2", "rond"], ["Réanimation", C.rea],
-    ["Insuline rapide", "#f2c45c"], ["Basale", C.ambre], ["IV continue", "#8a5a00"], ["Resucrage", C.orange], ["Antidiabétique oral", C.bleu], ["Nutrition", C.nutri]]);
+function frise(s) {
+  const F = D.frise, id = s.id, jo = h => jour(h / 24);
+  const g = (F.g[id] || []).map(([h, v]) => ({ j: h / 24, v, c: v < 0.7 ? "bas" : v >= 2.5 ? "haut" : "mid", quand: jo(h) }));
+  const a = (F.a[id] || []).filter(x => DONNE[x[1]]).map(([h, type, lib, dose, u]) => ({ j: h / 24, ligne: DONNE[type][0], lib, quand: jo(h), dose: dose == null ? "" : `${fr.format(dose)} ${u === "units" ? "UI" : u ?? ""}` }));
+  const b = (F.p[id] || []).map(([h0, h1, type, lib, sig]) => ({ j0: h0 / 24, j1: Math.max(h1, h0 + 2) / 24, ligne: lignePresc(type, lib, sig), lib, poso: POSOLOGIE[sig] ?? sig ?? "" })).filter(x => x.ligne)
+    .concat((F.n[id] || []).map(([h0, h1, type]) => ({ j0: h0 / 24, j1: h1 / 24, ligne: "Nutrition", lib: `Nutrition ${type}`, poso: "" })));
+  const js = [...g, ...a].map(x => x.j), j0 = Math.min(0, ...js), j1 = Math.max(s.duree, 0.5, ...js), dom = [j0 - 0.015 * (j1 - j0), j1 + 0.015 * (j1 - j0)], marge = 0.05 * (dom[1] - dom[0]);
+  const rea = (F.l[id] || []).filter(l => l[2] === "réanimation").map(([h0, h1]) => ({ j0: h0 / 24, j1: h1 / 24, jt: Math.max(h0 / 24, dom[0]) }));
+  const r = reperes(s, dossier.P).map(x => ({ ...x, j: x.avant ? dom[0] : Math.min(Math.max(x.j, dom[0] + marge), dom[1] - marge) }));
+  const ymax = Math.max(3, ...g.map(x => x.v)) * 1.06, W = largeur("#fig-frise", 190), sc = { domain: dom, nice: false };
   const etiquette = "'J' + floor(datum.value) + (datum.value % 1 ? ' ' + round((datum.value % 1) * 24) + ' h' : '')";
-  const x = (titre) => ({ field: "j", type: "quantitative", title: titre, ...xs, axis: { labelExpr: etiquette, labelOverlap: true } });
-  const W = largeur("#fig-frise", 175);
+  const xh = (f = "j") => ({ field: f, type: "quantitative", scale: sc, title: null, axis: { labels: false, ticks: false, domain: false, grid: true, gridColor: "#eef0f3", title: null } });
+  const xb = (f = "j") => ({ field: f, type: "quantitative", scale: sc, title: "Jours depuis l'arrivée", axis: { labelExpr: etiquette, labelOverlap: true, labelSeparation: 10, grid: true, gridColor: "#eef0f3", title: "Jours depuis l'arrivée" } });
+  const fond = x => ({ data: { values: rea }, mark: { type: "rect", color: "#dde1e8", opacity: 0.8, clip: true }, encoding: { x: x("j0"), x2: { field: "j1" } } });
+  const coul = { field: "c", type: "nominal", scale: { domain: ["bas", "mid", "haut"], range: [C.orange, C.encre, HAUT] }, legend: null };
+  const y = { field: "ligne", type: "nominal", scale: { domain: LIGNES }, title: null, axis: { labelFontSize: 12.5, labelColor: C.encre, labelPadding: 8, domain: false, ticks: false, grid: true, tickBand: "extent", gridColor: "#e9ebf0" } };
+  legende($("#legende-frise"), [["Glycémie < 0,70 g/L", C.orange, "rond"], ["0,70 à 2,49", C.encre, "rond"], ["≥ 2,5", HAUT, "rond"], ["Réanimation", "#dde1e8"],
+    ["Prescription", "#d6e6f3"], ["Nutrition", C.nutri], ["Dose donnée", C.bleu, "trait"]]);
   dessiner("#fig-frise", { vconcat: [
-    { width: W, height: 250, layer: [
-      { data: { values: rea }, mark: { type: "rect", color: C.rea }, encoding: { x: { field: "j0", type: "quantitative", ...xs, title: null }, x2: { field: "j1" }, y: { datum: 0, type: "quantitative" }, y2: { datum: ymax } } },
-      { data: { values: [{ y: 0.54, t: "0,54" }, { y: 2.5, t: "2,5" }] }, layer: [
-        { mark: { type: "rule", strokeDash: [5, 4] }, encoding: { y: { field: "y", type: "quantitative" }, color: { field: "t", scale: { domain: ["0,54", "2,5"], range: [C.orange, "#8a5a00"] } } } }] },
-      { data: { values: g }, mark: { type: "line", color: "#c9ccd3", strokeWidth: 1.2 }, encoding: { x: x(null), y: { field: "v", type: "quantitative", scale: { domain: [0, ymax], nice: false }, title: "Glycémie (g/L)", axis: { format: ",.1f" } } } },
+    { width: W, height: 230, layer: [fond(xh),
+      ...(rea.length ? [{ data: { values: rea }, mark: { type: "text", align: "left", baseline: "top", dx: 4, dy: 4, fontSize: 11, color: C.gris, clip: true }, encoding: { x: xh("jt"), y: { datum: ymax, type: "quantitative" }, text: { value: "Réanimation" } } }] : []),
+      { data: { values: [{ v: 0.7, c: "bas" }, { v: 2.5, c: "haut" }] }, mark: { type: "rule", strokeDash: [5, 4], strokeWidth: 1.2 }, encoding: { y: { field: "v", type: "quantitative" }, color: coul } },
+      { data: { values: g }, mark: { type: "line", color: "#c9ccd3", strokeWidth: 1.2, clip: true }, encoding: { x: xh(), y: { field: "v", type: "quantitative", scale: { domain: [0, ymax], nice: false }, title: "Glycémie (g/L)", axis: { format: ",.1f", tickCount: 5, grid: true, gridColor: "#f0f1f4" } } } },
       { data: { values: g }, params: [{ name: "zoom", select: { type: "interval", encodings: ["x"], zoom: "wheel![event.shiftKey]" }, bind: "scales" }],
-        mark: { type: "point", filled: true, size: 52, stroke: "#fff", strokeWidth: 1, opacity: 1 }, encoding: { x: x(null), y: { field: "v", type: "quantitative" },
-          color: { field: "o", type: "nominal", scale: { domain: Object.keys(ORIGINES), range: Object.values(ORIGINES) } },
-          tooltip: [{ field: "quand", title: "Moment" }, { field: "v", title: "Glycémie (g/L)", format: ",.2f" }, { field: "o", title: "Origine" }] } }],
-      resolve: { scale: { color: "independent" } } },
-    { width: W, height: 26 * LIGNES_FRISE.length, layer: [
-      { data: { values: bandes }, mark: { type: "bar", height: { band: 0.55 }, cornerRadius: 3, opacity: 0.85 }, encoding: {
-          x: { field: "j0", type: "quantitative", ...xs, title: "Jours depuis l'arrivée", axis: { labelExpr: etiquette, labelOverlap: true } }, x2: { field: "j1" },
-          y: { field: "ligne", type: "nominal", sort: LIGNES_FRISE, scale: { domain: LIGNES_FRISE }, title: null, axis: { labelFontSize: 12, labelColor: C.encre, domain: false, ticks: false } },
-          color: { field: "type", type: "nominal", scale: { domain: ["insuline", "protocole hypoglycémie", "antidiabétique oral", "nutrition entérale", "nutrition parentérale"],
-                                                                 range: ["#fbe7bd", "#fbd9c2", "#d4e6f4", C.nutri, "#e3d2ad"] } },
-          tooltip: [{ field: "lib", title: "Prescription" }, { field: "poso", title: "Posologie" }] } },
-      { data: { values: a }, mark: { type: "tick", thickness: 2.5, bandSize: 18 }, encoding: { x: { field: "j", type: "quantitative", ...xs }, y: { field: "ligne", type: "nominal", sort: LIGNES_FRISE },
-          color: { field: "type", type: "nominal", scale: { domain: Object.keys(DONNES), range: Object.values(DONNES) } },
-          tooltip: [{ field: "quand", title: "Moment" }, { field: "lib", title: "Donné" }, { field: "dose", title: "Dose" }, { field: "type", title: "Classe" }] } },
-      { data: { values: pds.length ? pds.map(p => ({ ...p, jt: Math.min(Math.max(p.j, d0 + marge), d1 - marge) })) : [{ jt: d0, t: "pas de pesée pendant le séjour", ligne: "Poids" }] }, mark: { type: "text", align: pds.length ? "center" : "left", fontSize: 12, fontWeight: pds.length ? 700 : 400 },
-        encoding: { x: { field: "jt", type: "quantitative", ...xs }, y: { field: "ligne", type: "nominal", sort: LIGNES_FRISE }, text: { field: "t" }, color: { value: pds.length ? C.encre : C.clair },
-          ...(pds.length ? { tooltip: [{ field: "t", title: "Poids" }, { field: "ou", title: "Mesure" }] } : {}) } }],
+        mark: { type: "point", filled: true, size: 52, stroke: "#fff", strokeWidth: 1, opacity: 1, clip: true }, encoding: { x: xh(), y: { field: "v", type: "quantitative" }, color: coul,
+          tooltip: [{ field: "quand", title: "Moment" }, { field: "v", title: "Glycémie (g/L)", format: ",.2f" }] } }] },
+    { width: W, height: 23 * LIGNES.length, layer: [fond(xb),
+      { data: { values: b }, mark: { type: "bar", height: { band: 0.62 }, cornerRadius: 3, clip: true }, encoding: { x: xb("j0"), x2: { field: "j1" }, y,
+          color: { field: "ligne", type: "nominal", scale: { domain: Object.keys(CLAIR), range: Object.values(CLAIR) }, legend: null }, tooltip: [{ field: "lib", title: "Prescription" }, { field: "poso", title: "Posologie" }] } },
+      { data: { values: a }, mark: { type: "tick", thickness: 2.2, bandSize: 15, clip: true }, encoding: { x: xb(), y,
+          color: { field: "ligne", type: "nominal", scale: { domain: Object.values(DONNE).map(x => x[0]), range: Object.values(DONNE).map(x => x[1]) }, legend: null },
+          tooltip: [{ field: "quand", title: "Moment" }, { field: "lib", title: "Donné" }, { field: "dose", title: "Dose" }] } },
+      { data: { values: r.filter(x => !x.avant) }, mark: { type: "text", fontSize: 12, fontWeight: 700, color: C.encre }, encoding: { x: xb(), y, text: { field: "t" }, tooltip: [{ field: "t", title: "Valeur" }, { field: "d", title: "Mesure" }] } },
+      { data: { values: r.filter(x => x.avant) }, mark: { type: "text", align: "left", dx: 4, fontSize: 12, color: C.clair }, encoding: { x: xb(), y, text: { field: "t" }, tooltip: [{ field: "d", title: "Mesure" }] } }],
       resolve: { scale: { color: "independent" } } }],
-    resolve: { scale: { x: "shared", color: "independent" } }, spacing: 6, padding: { left: 12, right: 8, top: 4, bottom: 4 } });
+    resolve: { scale: { x: "shared", color: "independent" } }, spacing: 4, padding: { left: 28, right: 10, top: 4, bottom: 4 } });
 }
 
 const dernierSejour = () => Object.values(S.reduce((a, s) => { if (!a[s.patient] || a[s.patient].rang < s.rang) a[s.patient] = s; return a; }, {}));
@@ -921,6 +834,26 @@ function conclusion() {
       "Des alignements faits par un seul clinicien, à relire de façon croisée&nbsp;; des données américaines (un entrepôt français partirait du PMSI et des codes CIP et UCD).",
       "Critères et seuils fixés par un diabétologue et confrontés aux recommandations (ADA, HAS, KDIGO)&nbsp;; à l'hôpital, ils se définiraient avec les équipes, et chaque séjour signalé serait relu avant tout retour au service.",
       "Suite&nbsp;: les outils d'OHDSI (Achilles, Data Quality Dashboard, ATLAS), d'autres bases OMOP et, avec les équipes, des alertes en temps réel dans le dossier patient."]);
+  const k = Object.fromEntries(D.qualite.map(x => [x[1], x[2]])), pc = v => `${fr.format(v)}&nbsp;%`;
+  $("#cours").innerHTML = bloc("Cours d'A.-S. Jannot · 30 novembre et 2 décembre", "Protéger les patients", C.orange, [
+      "<b>HMAC-SHA256</b>&nbsp;: un pseudonyme de 16 caractères, calculé avec une clé aléatoire de 32 octets gardée hors du code et de GitHub. Jamais de hachage simple, pas de pseudonyme tronqué.",
+      "<b>Zone d'alimentation</b> identifiante, séparée de la zone de recherche&nbsp;: la correspondance entre patient MIMIC et pseudonyme n'en sort pas.",
+      "<b>Minimisation</b>&nbsp;: 13 tables sur 31, et seulement les lignes du thème.",
+      `<b>Petits effectifs masqués</b>&nbsp;: ${MASQUE} ici, faute de patients&nbsp;; de 1 à 10 dans le SNDS, en masquant aussi tout total qui les trahirait.`,
+      "<b>Le code circule, les données restent</b>&nbsp;: le dépôt public reconstruit l'entrepôt sans contenir aucune donnée.",
+      "<b>Un code n'est pas un diagnostic sûr</b>&nbsp;: le terrain diabétique s'appuie aussi sur l'HbA1c, au-delà des seuls codes CIM."])
+    + bloc("TP de B. Rance · i2b2 et OMOP CDM", "Standardiser sans perdre la source", C.bleu, [
+      `<b>Interroger la hiérarchie, pas un code</b>&nbsp;: le concept Diabetes mellitus et ses descendants retrouvent ${q.q1_diabete[3][1]} patients diabétiques, la CIM-10 seule ${q.q1_diabete[1][1]}.`,
+      "<b>«&nbsp;Maps to&nbsp;»</b>&nbsp;: chaque code source non standard (CIM-9, CIM-10, NDC) rejoint son concept standard (SNOMED, RxNorm)&nbsp;; le domaine de ce concept choisit la table.",
+      `<b>La part de concept_id = 0</b>, indicateur clé d'un ETL OMOP, est mesurée à chaque construction&nbsp;: ${pc(k["% diagnostics avec concept standard"])} des diagnostics et ${pc(k["% lignes de biologie avec concept standard"])} de la biologie ont un concept standard.`,
+      "<b>Les codes sources restent</b> dans les colonnes <code>…_source_value</code>&nbsp;: on remonte toujours au code d'origine.",
+      "<b>Les outils d'OHDSI</b>&nbsp;: tables créées par le script officiel, vocabulaires d'Athena&nbsp;; ensuite Achilles, Data Quality Dashboard et ATLAS."])
+    + bloc("Cadre réglementaire", "Ce qui s'applique ici, et où faire attention", C.encre, [
+      "Ni le <b>référentiel «&nbsp;entrepôts&nbsp;» de la CNIL</b> ni l'<b>espace européen des données de santé</b> ne s'appliquent&nbsp;: MIMIC-IV demo est public, désidentifié, sous licence ODbL. L'entrepôt s'inspire de leurs principes, sans prétendre y être conforme.",
+      "<b>Déclarer l'entrepôt ne couvre pas les études</b>&nbsp;: chaque recherche a sa propre formalité (MR-004, ou une autorisation).",
+      "<b>Pseudonymisé ne veut pas dire anonyme</b>&nbsp;: tant qu'on peut isoler un patient, relier deux fichiers ou déduire une information, les données restent personnelles.",
+      "<b>Ce site montre des séjours sous pseudonyme</b>&nbsp;: c'est acceptable parce que MIMIC demo est public&nbsp;; d'un vrai entrepôt, seuls des agrégats sortiraient de l'environnement sécurisé.",
+      "<b>OMOP n'est pas imposé par l'EEDS</b>&nbsp;: c'est un choix de format commun, qui facilite le partage entre bases."]);
 }
 
 const DOM_TABLE = { patients: ["sexe"], admissions: ["race", "ethnie", "langue"], services: ["service"], labevents: ["biologie", "unite"], chartevents: ["reanimation"],
@@ -992,7 +925,7 @@ function scene() {
       <div class="m-alim"><div class="m-z-tete">${ICONE.cadenas}<b>Zone d'alimentation</b><code>alimentation.duckdb</code><small>identifiante, jamais diffusée</small></div>
         <div class="m-alim-g"><div class="m-b"><code>brut</code><span>13 tables de MIMIC, copiées telles quelles</span></div>
           ${flux("transformation", false, "T")}
-          <div class="m-b"><code>etl</code><span>concepts standard, format OMOP, pseudonymes SHA-256 salés</span></div></div></div>
+          <div class="m-b"><code>etl</code><span>concepts standard, format OMOP, pseudonymes HMAC-SHA256 (clé gardée à part)</span></div></div></div>
       ${flux("chargement&nbsp;: seules les données pseudonymisées entrent", true, "L")}
       <div class="m-rech"><div class="m-rech-tete">${ICONE.loupe}<b>Zone de recherche</b><code>entrepot.duckdb</code><small>pseudonymisée, celle qu'on interroge</small></div>
         <div class="m-rech-g">
@@ -1256,7 +1189,7 @@ const ETAPES = [["accueil", null, "Introduction · le diabète à l'hôpital"], 
   ["carte", null, "L'entrepôt · le schéma"], ["carte/1", null, "1 · Les sources"], ["carte/2", null, "2 · Transformation et alignement"],
   ["carte/3", null, "3 · La couche diabète"], ["carte/4", null, "4 · La qualité"], ["carte/5", null, "5 · L'interrogation"],
   ["indicateurs/hypo", null, "Sécurité · les hypoglycémies sévères"], ["indicateurs/hypo/qui", "qui", "Sécurité · qui appeler, et le suivi"],
-  ["indicateurs/hypo/qui/Pa5e048cc31/2", null, "Sécurité · le séjour d'un patient"], ["indicateurs/hyper", null, "Qualité · les hyperglycémies"],
+  ["indicateurs/hypo/qui/Pa37bdc49024d7de0/2", null, "Sécurité · le séjour d'un patient"], ["indicateurs/hyper", null, "Qualité · les hyperglycémies"],
   ["indicateurs/depistage", null, "Dépistage · le diabète méconnu"], ["indicateurs/diabete", null, "Suivi · le diabète au long cours"],
   ["explorer/recherche", null, "Recherche · interroger l'entrepôt"], ["conclusion", null, "Conclusion"]];
 let etape = 0, ancreAttente = null, debutPresentation = 0, chrono, pageAvant = null;
