@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261209-suivi">
+<link rel="stylesheet" href="style.css?v=20261209-entrepot">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317305c'/%3E%3Cpath d='M20 8.5 30 14.25V25.75L20 31.5 10 25.75V14.25Z' fill='none' stroke='%238cc8ef' stroke-width='2'/%3E%3Cg fill='%23e3f0fa'%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='30' cy='14.25' r='3'/%3E%3Ccircle cx='30' cy='25.75' r='3'/%3E%3Ccircle cx='20' cy='31.5' r='3'/%3E%3Ccircle cx='10' cy='25.75' r='3'/%3E%3Ccircle cx='10' cy='14.25' r='3'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.5' fill='%23ff7a45'/%3E%3C/svg%3E">
 <script src="lib/vega.min.js"></script>
 <script src="lib/vega-lite.min.js"></script>
@@ -171,49 +171,41 @@
   <div class="entete">
     <span class="surtitre">L'entrepôt · comment il est construit</span>
     <h1>Des données de soins à un entrepôt interrogeable</h1>
+    <p class="chapeau" id="e-chapeau">Cinq étapes, des tables de MIMIC aux indicateurs de suivi. Cliquez sur une étape pour entrer dans le détail.</p>
   </div>
-  <div class="puces sommaire" id="sommaire"></div>
-  <div class="bloc-b ancre" id="e-vue"><div id="vue-ensemble"></div></div>
-
-  <div class="bloc ancre" id="e-sources">
-    <h2><span class="rang-e">1</span>Sources&nbsp;: 13 tables de MIMIC-IV sur 31</h2>
-    <p class="note">MIMIC-IV demo 2.2&nbsp;: 100 patients désidentifiés d'un hôpital universitaire de Boston, 275 hospitalisations, dates décalées. Une table n'entre que si une question en a besoin&nbsp;: c'est la minimisation.</p>
-    <div class="grille g3" id="sources"></div>
-    <div class="grille g2 bloc-m">
-      <div class="carte bandeau-info"><b>Le dictionnaire</b><span id="dictionnaire"></span></div>
-      <div class="carte bandeau-info"><b>Les vocabulaires standard</b><span id="vocabulaires"></span></div>
+  <div class="e-scene" id="e-scene"></div>
+  <div class="e-detail" id="e-detail" hidden>
+    <nav class="e-fil" id="e-fil" aria-label="Étapes de l'entrepôt"></nav>
+    <div class="e-partie" data-e="1" hidden>
+      <div class="e-tete" style="--c:var(--e1)"><span class="n-num">1</span><div><h2>Sources&nbsp;: 13 tables de MIMIC-IV sur 31</h2><p>100 patients désidentifiés d'un hôpital universitaire de Boston, 275 hospitalisations, dates décalées. Une table n'entre que si une question en a besoin&nbsp;: c'est la minimisation.</p></div></div>
+      <div class="grille g3" id="sources"></div>
+    </div>
+    <div class="e-partie" data-e="2" hidden>
+      <div class="e-tete" style="--c:var(--e2)"><span class="n-num">2</span><div><h2>Transformation et alignement</h2><p>Chaque table de MIMIC alimente une ou plusieurs tables OMOP, et chaque code reçoit un concept standard.</p></div></div>
+      <h3 class="e-h3"><span>a</span>Des tables de MIMIC aux tables d'OMOP</h3>
+      <p class="note e-aide">10 des 39 tables d'OMOP CDM 5.4 sont remplies. Cliquez une table&nbsp;: ses liens s'allument. Cliquez-la une seconde fois pour entrer dans ses champs.</p>
+      <div id="t-schema"><div class="carte schema" id="schema"></div><div class="carte bloc-m de" id="detail-etl"></div></div>
+      <div class="carte t-champs" id="t-champs" hidden></div>
+      <h3 class="e-h3"><span>b</span>Les codes traduits en concepts standard&nbsp;: trois voies, dans l'ordre</h3>
+      <div class="voies3" id="voies"></div>
+      <div class="carte bloc-m voie-detail" id="voie-detail" hidden></div>
+      <div class="carte bloc-m vocab" id="vocabulaires"></div>
+    </div>
+    <div class="e-partie" data-e="3" hidden>
+      <div class="e-tete" style="--c:var(--e3)"><span class="n-num">3</span><div><h2>Couche diabète&nbsp;: 9 tables calculées sur OMOP</h2><p>Écrite en SQL sur les concepts standard&nbsp;: chaque notion du diabète est un ensemble de concepts, avec tous ses descendants. Cliquez une table, une source ou un indicateur.</p></div></div>
+      <div class="carte flux-c" id="flux-couche"></div>
+      <div class="carte bloc-m detail-couche" id="detail-couche"></div>
+    </div>
+    <div class="e-partie" data-e="4" hidden>
+      <div class="e-tete" style="--c:var(--e4)"><span class="n-num">4</span><div><h2>Qualité&nbsp;: <span id="n-controles"></span> contrôles à chaque construction</h2><p>Le cadre de Kahn (eGEMs, 2016), repris par OHDSI&nbsp;: conformité, complétude, plausibilité, plus nos alignements.</p></div></div>
+      <div id="qualite"></div>
+    </div>
+    <div class="e-partie" data-e="5" hidden>
+      <div class="e-tete" style="--c:var(--e5)"><span class="n-num">5</span><div><h2>Interrogation&nbsp;: ce que les concepts standard changent</h2><p>Trois questions de base, posées deux fois&nbsp;: sur les codes de MIMIC, puis sur les concepts standard d'OMOP.</p></div></div>
+      <div class="grille g3" id="requetes"></div>
+      <p class="petit e-masque">Les résultats agrégés diffusés masquent les effectifs de 1 ou 2&nbsp;; les réponses cliniques sont dans les indicateurs de suivi et l'explorateur.</p>
     </div>
   </div>
-
-  <div class="bloc ancre" id="e-regles">
-    <h2><span class="rang-e">2</span>Transformation&nbsp;: chaque donnée trouve sa table OMOP</h2>
-    <p class="note">Modèle cible&nbsp;: OMOP CDM 5.4, le modèle commun de la communauté OHDSI, fait pour les questions de population. Chaque table de MIMIC, à gauche, alimente une ou plusieurs tables OMOP, à droite&nbsp;; c'est le domaine du concept standard qui choisit la table. 10 des 39 tables d'OMOP sont remplies&nbsp;: celles dont nos questions ont besoin. Cliquez une table pour voir ses règles.</p>
-    <div class="carte schema" id="schema"></div>
-    <div class="carte bloc-m" id="detail-etl"></div>
-    <div class="carte bloc-m couche" id="couche"></div>
-  </div>
-
-  <div class="bloc ancre" id="e-alignements">
-    <h2><span class="rang-e">3</span>Alignement terminologique&nbsp;: les codes traduits en concepts standard</h2>
-    <p class="note">Pendant la transformation, chaque code reçoit un concept standard (SNOMED, LOINC, RxNorm, UCUM) par l'une de trois voies, dans cet ordre&nbsp;; sinon, le concept 0, et le code d'origine reste toujours dans la ligne.</p>
-    <div class="voies-g" id="voies"></div>
-    <div class="carte bloc-m termes-dom" id="termes-domaines"></div>
-    <details class="carte bloc-m termes"><summary>Voir les <span id="n-termes"></span> termes, un par un, avec leur justification</summary><div id="alignements"></div></details>
-  </div>
-
-  <div class="bloc ancre" id="e-qualite">
-    <h2><span class="rang-e">4</span>Qualité&nbsp;: <span id="n-controles"></span> contrôles à chaque construction</h2>
-    <p class="note">Le cadre de Kahn et coll. (eGEMs, 2016), la référence reprise par l'outil de qualité d'OHDSI (Data Quality Dashboard)&nbsp;: conformité, complétude, plausibilité&nbsp;; nous y ajoutons nos alignements. Chaque contrôle confronte une valeur à ce qu'on attend.</p>
-    <div class="qualite-g" id="qualite"></div>
-  </div>
-
-  <div class="bloc ancre" id="e-requetes">
-    <h2><span class="rang-e">5</span>Interrogation&nbsp;: codes sources ou concepts standard</h2>
-    <p class="note">Les trois questions de base des indicateurs, écrites deux fois&nbsp;: sur les codes de MIMIC, puis sur les concepts standard d'OMOP.</p>
-    <div class="grille g3" id="requetes"></div>
-    <details class="carte sql bloc-m"><summary>Q4 et Q5&nbsp;: les requêtes des questions cliniques, dont les réponses sont dans l'onglet Indicateurs de suivi</summary><div id="requetes-cliniques"></div></details>
-  </div>
-  <div class="bloc liens"><a class="lien" href="#indicateurs"><b>La démonstration →</b><span>L'entrepôt interrogé par le diabétologue&nbsp;: indicateurs de suivi, détail d'un patient, cohortes.</span></a></div>
 </section>
 
 <section id="conclusion" hidden>
@@ -258,7 +250,7 @@
   <button id="s-suiv" aria-label="Étape suivante">→</button>
   <i class="s-prog"><em id="s-prog"></em></i>
 </div>
-<script src="donnees.js?v=20261209-suivi"></script>
-<script src="app.js?v=20261209-suivi"></script>
+<script src="donnees.js?v=20261209-entrepot"></script>
+<script src="app.js?v=20261209-entrepot"></script>
 </body>
 </html>
