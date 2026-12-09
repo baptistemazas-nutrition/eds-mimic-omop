@@ -76,9 +76,9 @@ alertes <- with(sejours, cbind(
   "sans protocole hypo" = oui(insuline) & !oui(protocole),
   "sulfamide après 70 ans" = age >= 70 & sapply(classes, function(k) "sulfamide" %in% k),
   "≥ 2,5 g/L sans insuline 6 h" = oui(sup250) & !oui(insuline_6h),
-  "non traitée" = oui(sup200 | hba1c65) & !oui(insuline) & !oui(ado),
+  "sans traitement" = oui(matin126 >= 1 | hba1c65) & !oui(insuline) & !oui(ado),
   "HbA1c non dosée" = terrain != "pas de diabète connu" & !oui(hba1c),
-  "diabète à dépister" = terrain == "pas de diabète connu" & oui(sup200 | matin126 >= 2) & !oui(hba1c),
+  "diabète à dépister" = terrain == "pas de diabète connu" & oui(sup200 | matin126 >= 1) & !oui(hba1c),
   "metformine et DFG < 30" = sapply(classes, function(k) "metformine" %in% k) & oui(dfg_min < 30)))
 sejours$alertes <- apply(alertes, 1, function(a) I(colnames(alertes)[a]), simplify = FALSE)
 for (k in c("complications", "classes")) sejours[[k]] <- lapply(sejours[[k]], function(x) if (length(x)) I(x) else x)
@@ -201,6 +201,8 @@ donnees <- list(
                                 AND h.measurement_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble = 'hba1c')
                                 AND h.measurement_datetime BETWEEN g.t - INTERVAL 90 DAY AND g.t + INTERVAL 90 DAY))
                    FROM theme.glycemie_hors_sejour g LEFT JOIN theme.patient t USING (person_id) GROUP BY 1 ORDER BY 2 DESC, 1"),
+  couche = q(paste("SELECT * FROM (", paste(sprintf("SELECT '%1$s' AS t, count(*) AS n FROM theme.%1$s", q("SELECT table_name FROM information_schema.tables WHERE table_schema = 'theme' ORDER BY 1")[[1]]),
+                                            collapse = " UNION ALL "), ") UNION ALL SELECT 'ensembles', count(DISTINCT ensemble) FROM theme.ensemble")),
   depistage_lieux = q("SELECT g.lieu, count(DISTINCT g.person_id), count(DISTINCT g.person_id) FILTER (WHERE g.v >= 126 AND NOT coalesce(t.diabete_code, false)),
                               count(DISTINCT g.person_id) FILTER (WHERE g.v >= 126 AND NOT coalesce(t.diabete_code, false) AND EXISTS (SELECT 1 FROM omop.measurement h
                                 WHERE h.person_id = g.person_id AND h.measurement_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble = 'hba1c')
