@@ -925,7 +925,7 @@ function scene() {
       <div class="m-alim"><div class="m-z-tete">${ICONE.cadenas}<b>Zone d'alimentation</b><code>alimentation.duckdb</code><small>identifiante, jamais diffusée</small></div>
         <div class="m-alim-g"><div class="m-b"><code>brut</code><span>13 tables de MIMIC, copiées telles quelles</span></div>
           ${flux("transformation", false, "T")}
-          <div class="m-b"><code>etl</code><span>concepts standard, format OMOP, pseudonymes HMAC-SHA256 (clé gardée à part)</span></div></div></div>
+          <div class="m-b"><code>etl</code><span>concepts standard, format OMOP, pseudonymes HMAC-SHA256</span></div></div></div>
       ${flux("chargement&nbsp;: seules les données pseudonymisées entrent", true, "L")}
       <div class="m-rech"><div class="m-rech-tete">${ICONE.loupe}<b>Zone de recherche</b><code>entrepot.duckdb</code><small>pseudonymisée, celle qu'on interroge</small></div>
         <div class="m-rech-g">
