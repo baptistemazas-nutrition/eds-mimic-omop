@@ -6,7 +6,8 @@ WITH dx AS (
     LEFT JOIN omop.concept_ancestor a ON a.descendant_concept_id = c.condition_concept_id AND a.ancestor_concept_id IN (201826, 201254)
 ),
 classe(classe, atc) AS (
-    VALUES ('metformine', 'A10BA'), ('sulfamide', 'A10BB'), ('idpp4', 'A10BH'), ('isglt2', 'A10BK'), ('aglp1', 'A10BJ'), ('glitazone', 'A10BG')
+    VALUES ('metformine', 'A10BA'), ('sulfamide', 'A10BB'), ('idpp4', 'A10BH'), ('isglt2', 'A10BK'), ('aglp1', 'A10BJ'), ('glitazone', 'A10BG'),
+           ('statine', 'C10AA'), ('iec_ara2', 'C09A'), ('iec_ara2', 'C09B'), ('iec_ara2', 'C09C'), ('iec_ara2', 'C09D')
 ),
 med AS (
     SELECT DISTINCT d.visit_occurrence_id, k.classe
