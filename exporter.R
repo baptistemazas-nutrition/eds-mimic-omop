@@ -40,7 +40,8 @@ volumetrie <- volumetrie[order(-sapply(volumetrie, `[[`, 3))]
 # Séjours ----
 sejours <- q("
 WITH hypo AS (SELECT visit_occurrence_id, count(*) n, count(*) FILTER (WHERE resucrage_1h) r, count(*) FILTER (WHERE v < 54) s,
-                     count(*) FILTER (WHERE v < 54 AND resucrage_1h) sr FROM theme.hypoglycemie GROUP BY 1)
+                     count(*) FILTER (WHERE v < 54 AND resucrage_1h) sr,
+                     count(*) FILTER (WHERE v < 54 AND controle_1h) sc FROM theme.hypoglycemie GROUP BY 1)
 SELECT s.visit_occurrence_id AS id, p.person_source_value AS patient,
        row_number() OVER (PARTITION BY s.person_id ORDER BY s.debut, s.visit_occurrence_id)::INT AS rang, count(*) OVER (PARTITION BY s.person_id)::INT AS sejours,
        year(s.debut) - p.year_of_birth AS age, CASE p.gender_concept_id WHEN 8532 THEN 'F' ELSE 'M' END AS sexe,
@@ -53,7 +54,7 @@ SELECT s.visit_occurrence_id AS id, p.person_source_value AS patient,
        s.sup200, s.sup250, s.insuline_6h, s.insuline_sejour AS insuline,
        s.antidiabetique_oral AS ado, s.protocole_resucrage AS protocole, s.hba1c_disponible AS hba1c, s.hba1c_sup65_recente AS hba1c65,
        s.nutrition_artificielle AS nutrition, coalesce(h.n, 0)::INT AS hypos, coalesce(h.r, 0)::INT AS hypos_resucrees,
-       coalesce(h.s, 0)::INT AS severes, coalesce(h.sr, 0)::INT AS severes_resucrees,
+       coalesce(h.s, 0)::INT AS severes, coalesce(h.sr, 0)::INT AS severes_resucrees, coalesce(h.sc, 0)::INT AS severes_controlees,
        EXISTS (SELECT 1 FROM omop.death d WHERE d.person_id = s.person_id AND d.death_datetime BETWEEN s.debut AND s.fin + INTERVAL 1 DAY) AS deces,
        (SELECT arg_min(d.visit_detail_source_value, (d.visit_detail_start_datetime, d.visit_detail_id)) FROM omop.visit_detail d
          WHERE d.visit_occurrence_id = s.visit_occurrence_id AND d.visit_detail_concept_id = 9201) AS service,
@@ -189,9 +190,9 @@ donnees <- list(
   services = q("WITH v AS (SELECT visit_detail_source_value AS service, count(DISTINCT visit_occurrence_id) AS sejours FROM omop.visit_detail
                            WHERE visit_detail_concept_id = 9201 GROUP BY 1),
                 g AS (SELECT service, count(*) AS n, count(DISTINCT visit_occurrence_id) AS sg, median(v) AS med, count(*) FILTER (WHERE v >= 200) AS n200,
-                             count(*) FILTER (WHERE v >= 250) AS n250, count(*) FILTER (WHERE v < 70) AS n70, count(*) FILTER (WHERE reanimation) AS nrea
+                             count(*) FILTER (WHERE v >= 250) AS n250, count(*) FILTER (WHERE v < 54) AS n54, count(*) FILTER (WHERE reanimation) AS nrea
                       FROM theme.glycemie GROUP BY 1)
-                SELECT coalesce(v.service, g.service), coalesce(g.n, 0), coalesce(g.sg, 0), g.med, coalesce(g.n200, 0), coalesce(g.n250, 0), coalesce(g.n70, 0),
+                SELECT coalesce(v.service, g.service), coalesce(g.n, 0), coalesce(g.sg, 0), g.med, coalesce(g.n200, 0), coalesce(g.n250, 0), coalesce(g.n54, 0),
                        coalesce(g.nrea, 0), coalesce(v.sejours, 0)
                 FROM v FULL JOIN g ON g.service IS NOT DISTINCT FROM v.service ORDER BY 2 DESC, 1"),
   hors_sejour = q("SELECT g.lieu, count(*), count(DISTINCT g.person_id), count(*) FILTER (WHERE g.v >= 200), count(DISTINCT g.person_id) FILTER (WHERE g.v >= 200),
@@ -200,6 +201,11 @@ donnees <- list(
                                 AND h.measurement_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble = 'hba1c')
                                 AND h.measurement_datetime BETWEEN g.t - INTERVAL 90 DAY AND g.t + INTERVAL 90 DAY))
                    FROM theme.glycemie_hors_sejour g LEFT JOIN theme.patient t USING (person_id) GROUP BY 1 ORDER BY 2 DESC, 1"),
+  depistage_lieux = q("SELECT g.lieu, count(DISTINCT g.person_id), count(DISTINCT g.person_id) FILTER (WHERE g.v >= 126 AND NOT coalesce(t.diabete_code, false)),
+                              count(DISTINCT g.person_id) FILTER (WHERE g.v >= 126 AND NOT coalesce(t.diabete_code, false) AND EXISTS (SELECT 1 FROM omop.measurement h
+                                WHERE h.person_id = g.person_id AND h.measurement_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble = 'hba1c')
+                                AND h.measurement_datetime BETWEEN g.t - INTERVAL 90 DAY AND g.t + INTERVAL 90 DAY))
+                       FROM theme.glycemie_hors_sejour g LEFT JOIN theme.patient t USING (person_id) GROUP BY 1 ORDER BY 2 DESC, 1"),
   riah = lapply(strsplit(paste0(riah[trimws(riah) != ""], "\t."), "\t"), head, -1),
   alignes = q("SELECT domaine, code_source, libelle_source, vocabulaire_cible, code_cible, concept_id_cible, coalesce(nom_athena, libelle_cible),
                       equivalence, statut, justification FROM alim.etl.alignement_resolu ORDER BY domaine, statut, code_source"),
