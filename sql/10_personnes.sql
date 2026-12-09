@@ -1,10 +1,10 @@
 CREATE TABLE alim.etl.personne AS
 SELECT p.subject_id AS src_subject_id,
-       row_number() OVER (ORDER BY sha256('{sel}' || p.subject_id)) AS person_id,
-       'P' || left(sha256('{sel}' || p.subject_id), 10) AS person_source_value,
+       row_number() OVER (ORDER BY s.pseudonyme) AS person_id,
+       s.pseudonyme AS person_source_value,
        p.gender AS gender_source_value,
        p.anchor_year - p.anchor_age AS year_of_birth
-FROM alim.brut.patients p;
+FROM alim.brut.patients p JOIN pseudonymes s ON s.subject_id = p.subject_id;
 
 INSERT INTO omop.person BY NAME
 SELECT e.person_id,
