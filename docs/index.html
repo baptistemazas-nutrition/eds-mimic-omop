@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261209-dossier2">
+<link rel="stylesheet" href="style.css?v=20261209-axes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317305c'/%3E%3Cpath d='M20 8.5 30 14.25V25.75L20 31.5 10 25.75V14.25Z' fill='none' stroke='%238cc8ef' stroke-width='2'/%3E%3Cg fill='%23e3f0fa'%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='30' cy='14.25' r='3'/%3E%3Ccircle cx='30' cy='25.75' r='3'/%3E%3Ccircle cx='20' cy='31.5' r='3'/%3E%3Ccircle cx='10' cy='25.75' r='3'/%3E%3Ccircle cx='10' cy='14.25' r='3'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.5' fill='%23ff7a45'/%3E%3C/svg%3E">
 <script src="lib/vega.min.js"></script>
 <script src="lib/vega-lite.min.js"></script>
@@ -71,16 +71,16 @@
 <section id="indicateurs" hidden>
   <div class="entete">
     <span class="surtitre">Indicateurs de suivi</span>
-    <h1>Le diabète à l'hôpital, en quatre indicateurs</h1>
-    <p class="chapeau">Sécurité, qualité, dépistage, suivi&nbsp;: pour chacun, les chiffres de l'hôpital et le détail par service ou par caractéristique. Un clic sur un indicateur donne les patients concernés, le service à appeler et le suivi de chaque alerte.</p>
+    <h1>Indicateurs de suivi du diabète à l'hôpital</h1>
+    <p class="chapeau">Deux axes&nbsp;: la glycémie pendant le séjour (hypoglycémie, hyperglycémie) et la prise en charge du diabète (dépistage, suivi). Pour chaque onglet&nbsp;: pourquoi le suivre, la fiche pratique, les indicateurs retenus, puis les chiffres de l'hôpital et les patients concernés.</p>
   </div>
   <div class="volets-nav">
-    <nav class="sous-onglets" id="sous-onglets" aria-label="Indicateurs"></nav>
+    <nav class="ind-axes" id="sous-onglets" aria-label="Indicateurs"></nav>
   </div>
-  <div class="volet-tete">
+  <div class="volet-tete" id="ind-tete">
     <span class="surtitre" id="ind-usage"></span>
     <h2 id="ind-titre"></h2>
-    <p class="note" id="ind-chapeau"></p>
+    <p class="note pourquoi" id="ind-chapeau"></p>
     <div class="fiches-liens"><a class="fiche-lien" id="ind-fiche" target="_blank" rel="noopener"></a><a class="fiche-lien" id="ind-fiche2" target="_blank" rel="noopener" href="fiches/algorithme.pdf" hidden>Fiche pratique · Prise en charge du diabète de type 2 ↗</a></div>
     <div class="strates"><span class="petit">Voir&nbsp;:</span><div class="puces" id="strates"></div></div>
   </div>
@@ -96,6 +96,7 @@
     <p class="petit legende-jg"><span><i class="lj pire fort"></i>écart net défavorable&nbsp;: au-delà de la variation attendue pour ce nombre de séjours</span><span><i class="lj pire"></i>tendance défavorable</span><span><i class="lj egal"></i>comme l'hôpital, ou mieux</span><span><i class="lj neutre"></i>descriptif</span><span><i class="lj masque"></i>effectif de 1 ou 2, masqué&nbsp;: la valeur est dans l'intervalle</span><span><i class="lj ref"></i>l'hôpital</span></p>
   </div>
   <div id="vue-hopital">
+  <h3 class="ind-liste" id="ind-liste"></h3>
   <div id="phares"></div>
   <div class="carte qui" id="qui" hidden></div>
 
@@ -174,7 +175,7 @@
   <div class="entete" id="e-entete">
     <span class="surtitre">L'entrepôt · comment il est construit</span>
     <h1>Des données de soins à un entrepôt interrogeable</h1>
-    <p class="chapeau" id="e-chapeau">Cinq étapes, des tables de MIMIC aux indicateurs de suivi. Cliquez sur une étape pour entrer dans le détail.</p>
+    <p class="chapeau" id="e-chapeau">Six étapes, des tables de MIMIC aux indicateurs de suivi, puis au site. Cliquez sur une étape pour entrer dans le détail.</p>
   </div>
   <div class="e-scene" id="e-scene"></div>
   <div class="e-detail" id="e-detail" hidden>
@@ -232,9 +233,16 @@
       <div id="qualite"></div>
     </div>
     <div class="e-partie" data-e="5" hidden>
-      <div class="e-tete" style="--c:var(--e5)"><span class="n-num">5</span><div><h2>Interrogation&nbsp;: ce que les concepts standard changent</h2><p>Trois questions de base, posées deux fois&nbsp;: sur les codes de MIMIC, puis sur les concepts standard d'OMOP.</p></div></div>
+      <div class="e-tete" style="--c:var(--e5)"><span class="n-num">5</span><div><h2>Interrogation&nbsp;: les indicateurs de suivi et l'explorateur</h2><p>Deux façons d'interroger l'entrepôt, toutes deux écrites sur les concepts standard&nbsp;: des indicateurs définis par le diabétologue, et un explorateur pour composer sa propre question. Puis la preuve de ce que la standardisation change.</p></div></div>
+      <h3 class="e-h3"><span>a</span>Les deux portes de l'entrepôt</h3>
+      <div class="grille g2" id="interro"></div>
+      <h3 class="e-h3"><span>b</span>Ce que les concepts standard changent&nbsp;: trois questions, posées deux fois</h3>
       <div class="grille g3" id="requetes"></div>
-      <p class="petit e-masque">Les résultats agrégés diffusés masquent les effectifs de 1 ou 2&nbsp;; les réponses cliniques sont dans les indicateurs de suivi et l'explorateur.</p>
+      <p class="petit e-masque">Chaque question est écrite sur les codes de MIMIC, puis sur les concepts standard d'OMOP. Les résultats agrégés diffusés masquent les effectifs de 1 ou 2.</p>
+    </div>
+    <div class="e-partie" data-e="6" hidden>
+      <div class="e-tete" style="--c:var(--e6)"><span class="n-num">6</span><div><h2>Le site&nbsp;: de l'entrepôt aux soignants</h2><p>Une page web statique&nbsp;: un script R extrait de l'entrepôt les données du site, le navigateur les affiche. Chaque choix, et pourquoi.</p></div></div>
+      <div class="carte bloc-m" id="archi"></div>
     </div>
   </div>
 </section>
@@ -286,7 +294,7 @@
   <button id="s-suiv" aria-label="Étape suivante">→</button>
   <i class="s-prog"><em id="s-prog"></em></i>
 </div>
-<script src="donnees.js?v=20261209-dossier2"></script>
-<script src="app.js?v=20261209-dossier2"></script>
+<script src="donnees.js?v=20261209-axes"></script>
+<script src="app.js?v=20261209-axes"></script>
 </body>
 </html>
