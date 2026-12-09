@@ -22,7 +22,7 @@ c(categorie, controle, valeur, attendu, minimum, maximum) AS (VALUES
     ('Complétude', '% mesures avec unité alignée sur UCUM', 100 * (SELECT avg((unit_concept_id <> 0)::INT) FROM omop.measurement WHERE trim(unit_source_value) NOT IN ('', 'N/A')), '≥ 95 %', 95, NULL),
     ('Complétude', '% prescriptions avec concept standard', 100 * (SELECT avg((drug_concept_id <> 0)::INT) FROM omop.drug_exposure WHERE drug_type_concept_id = 32838), '≥ 80 %', 80, NULL),
     ('Complétude', '% administrations avec concept standard', 100 * (SELECT avg((drug_concept_id <> 0)::INT) FROM omop.drug_exposure WHERE drug_type_concept_id = 32818), '= 100 %', 100, 100),
-    ('Complétude', '% séjours avec au moins une glycémie', 100 * (SELECT count(DISTINCT visit_occurrence_id) FROM glycemie JOIN omop.visit_occurrence USING (visit_occurrence_id) WHERE visit_concept_id IN (9201, 262)) / (SELECT count(*) FROM omop.visit_occurrence WHERE visit_concept_id IN (9201, 262)), 'information', NULL, NULL),
+    ('Complétude', '% visites (hospitalisations et urgences) avec au moins une glycémie', 100 * (SELECT count(DISTINCT visit_occurrence_id) FROM glycemie) / (SELECT count(*) FROM omop.visit_occurrence), 'information', NULL, NULL),
     ('Plausibilité', 'Glycémies hors de 10 à 1 500 mg/dL', (SELECT count(*) FROM glycemie WHERE value_as_number NOT BETWEEN 10 AND 1500), '= 0', 0, 0),
     ('Plausibilité', 'HbA1c hors de 3 à 20 %', (SELECT count(*) FROM omop.measurement WHERE measurement_source_value = '50852' AND value_as_number NOT BETWEEN 3 AND 20), '= 0', 0, 0),
     ('Plausibilité', 'IMC hors de 10 à 100 kg/m²', (SELECT count(*) FROM omop.measurement WHERE measurement_source_value = 'BMI (kg/m2)' AND value_as_number NOT BETWEEN 10 AND 100), '= 0', 0, 0),
