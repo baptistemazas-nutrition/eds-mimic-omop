@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261209-entrepot">
+<link rel="stylesheet" href="style.css?v=20261209-hypo">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317305c'/%3E%3Cpath d='M20 8.5 30 14.25V25.75L20 31.5 10 25.75V14.25Z' fill='none' stroke='%238cc8ef' stroke-width='2'/%3E%3Cg fill='%23e3f0fa'%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='30' cy='14.25' r='3'/%3E%3Ccircle cx='30' cy='25.75' r='3'/%3E%3Ccircle cx='20' cy='31.5' r='3'/%3E%3Ccircle cx='10' cy='25.75' r='3'/%3E%3Ccircle cx='10' cy='14.25' r='3'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.5' fill='%23ff7a45'/%3E%3C/svg%3E">
 <script src="lib/vega.min.js"></script>
 <script src="lib/vega-lite.min.js"></script>
@@ -80,71 +80,49 @@
     <nav class="sous-onglets" id="sous-onglets" aria-label="Indicateurs"></nav>
     <div class="strates"><span class="petit">Voir&nbsp;:</span><div class="puces" id="strates"></div></div>
   </div>
-  <div class="carte tableau bloc-s" id="carte-strates" hidden><h3 id="titre-strates"></h3><p class="note" id="note-strates"></p><table id="table-strates"></table></div>
+  <div class="carte vue-strates" id="vue-strates" hidden>
+    <div class="vs-tete"><h3 id="titre-strates"></h3><p class="note" id="note-strates"></p></div>
+    <div class="verdict" id="verdict-strates"></div>
+    <div class="tableau"><table class="t-strates" id="table-strates"></table></div>
+    <div id="bloc-lieux" hidden>
+      <h4 class="lieux-titre">Hors hospitalisation&nbsp;: urgences et consultations, par patient</h4>
+      <p class="note">Sans prescription connue hors de l'hôpital, le critère devient&nbsp;: une glycémie ≥ 1,26&nbsp;g/L (non forcément à jeun aux urgences) chez un patient sans diabète connu.</p>
+      <div class="tableau"><table class="t-strates" id="table-lieux"></table></div>
+    </div>
+    <p class="petit legende-jg"><span><i class="lj pire fort"></i>écart net défavorable&nbsp;: au-delà de la variation attendue pour ce nombre de séjours</span><span><i class="lj pire"></i>tendance défavorable</span><span><i class="lj egal"></i>comme l'hôpital, ou mieux</span><span><i class="lj neutre"></i>descriptif</span><span><i class="lj masque"></i>effectif de 1 à 4, masqué&nbsp;: la valeur est dans l'intervalle</span><span><i class="lj ref"></i>l'hôpital</span></p>
+  </div>
+  <div id="vue-hopital">
+  <div id="phares"></div>
+  <div class="carte qui" id="qui" hidden></div>
 
   <div class="volet" id="v-hypo" hidden>
-    <details class="lire" open><summary>Lire cette vue <span>clés pour le diabétologue</span></summary>
-      <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>Hypoglycémie sévère&nbsp;: glycémie &lt; 0,54&nbsp;g/L (3&nbsp;mmol/L), le niveau 2 de l'ADA, à resucrer puis à recontrôler sans attendre. Le niveau 3, défini par l'état clinique (besoin d'un tiers), n'est pas dans les données.</li><li>Resucrage tracé dans l'heure&nbsp;: glucose IV quelle que soit sa concentration, G10, G30 ou G50, gel de glucose, glucagon. Contrôle&nbsp;: une nouvelle glycémie dans l'heure.</li><li>Le seuil de 0,70&nbsp;g/L (niveau 1) reste compté, pour mémoire.</li></ul></div><div><h4>Limites</h4><ul><li>Hors réanimation, pas de glycémie capillaire&nbsp;: l'hypoglycémie vient du laboratoire, souvent connue après coup.</li><li>Le resucrage oral (sucre, jus) n'est pas tracé comme un médicament&nbsp;: «&nbsp;sans resucrage&nbsp;» surestime le défaut, surtout hors réanimation.</li></ul></div></div></details>
-    <div class="grille g4" id="kpi-hypo"></div>
-    <div class="grille g2 bloc">
-      <div class="carte"><h3>Protocole hypoglycémie&nbsp;: prévu, puis appliqué</h3><p class="note">Resucrage prescrit «&nbsp;si besoin&nbsp;» chez les patients sous insuline, puis resucrage et contrôle tracés dans l'heure d'une hypoglycémie sévère</p><div class="barres" id="barres-protocole"></div></div>
-      <div class="carte"><h3>Qui fait une hypoglycémie sévère&nbsp;?</h3><p class="note">Séjours avec au moins une glycémie &lt; 0,54&nbsp;g/L, selon le traitement, le terrain et le lieu</p><div class="barres" id="barres-hypo-terrain"></div></div>
-    </div>
-    <div class="grille g2 bloc">
-      <div class="carte"><h3>Ce que les données ne voient pas</h3>
-        <ul class="liste">
-          <li>Hors réanimation, la glycémie veineuse du laboratoire tient lieu de glycémie capillaire&nbsp;: environ une par jour, contre cinq en réanimation.</li>
-          <li>La traçabilité de l'administration (eMAR) manque pour 92 des 152 séjours antérieurs à octobre 2015.</li>
-          <li>Le resucrage oral n'est pas tracé, ni l'état de conscience du patient.</li>
-        </ul></div>
-      <div class="liens liens-col">
-        <a class="lien" href="#audit/hypoglycemie"><b>Audit · hypoglycémie →</b><span>Les séjours avec une hypoglycémie sévère sans resucrage, un traitement par insuline sans protocole, un sulfamide après 70 ans.</span></a>
-        <a class="lien" href="#dossier"><b>Dossier patient →</b><span>Glycémies, insulines et resucrages sur la frise du séjour.</span></a>
-      </div>
-    </div>
+    <details class="lire annexe"><summary>Annexe · définitions et limites <span>pour interpréter ces chiffres</span></summary>
+      <div class="lire-g"><div><h4>Définitions</h4><ul><li><b>Hypoglycémie sévère</b>&nbsp;: glycémie &lt; 0,54&nbsp;g/L (3&nbsp;mmol/L), le niveau 2 de l'ADA, seuil des signes neuroglucopéniques. Le niveau 3, défini par l'état clinique (besoin d'un tiers), n'est pas dans les données.</li><li><b>Protocole prévu</b>&nbsp;: un resucrage prescrit «&nbsp;si besoin&nbsp;» (G50, gel de glucose ou glucagon) pendant un séjour sous insuline.</li><li><b>Resucrée</b>&nbsp;: glucose IV quelle que soit sa concentration, gel de glucose ou glucagon, tracé dans l'heure qui suit (ou le quart d'heure qui précède). <b>Recontrôlée</b>&nbsp;: une nouvelle glycémie dans l'heure.</li></ul></div>
+      <div><h4>Limites</h4><ul><li>Hors réanimation, pas de glycémie capillaire&nbsp;: l'hypoglycémie vient du laboratoire, souvent connue après coup, et le resucrage n'est tracé qu'en réanimation.</li><li>Le resucrage oral (sucre, jus) n'est pas tracé comme un médicament&nbsp;: «&nbsp;non resucrée&nbsp;» surestime le défaut.</li><li>L'administration (eMAR) manque pour 92 des 152 séjours antérieurs à octobre 2015.</li><li>100 patients d'un hôpital américain&nbsp;: des pistes à confirmer, pas des preuves.</li><li>«&nbsp;&lt;&nbsp;5&nbsp;»&nbsp;: effectif de 1 à 4, masqué comme dans un entrepôt hospitalier.</li></ul></div></div></details>
   </div>
 
   <div class="volet" id="v-hyper" hidden>
-    <details class="lire" open><summary>Lire cette vue <span>clés pour le diabétologue</span></summary>
-      <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>Pour chaque séjour&nbsp;: une glycémie ≥ 2&nbsp;g/L (critère diagnostique du diabète), ≥ 2,5&nbsp;g/L (hyperglycémie majeure) et, dans ce cas, l'insuline administrée dans les 6&nbsp;heures.</li><li>Le terrain sépare le diabète documenté (code CIM, ou HbA1c ≥ 6,5&nbsp;% sans code) des patients sans diabète connu&nbsp;: c'est chez eux que l'hyperglycémie est le moins traitée.</li><li>L'histogramme réunit toutes les glycémies&nbsp;: capillaires et veineuses en réanimation, veineuses du laboratoire ailleurs.</li></ul></div><div><h4>Limites</h4><ul><li>Hors réanimation, environ une glycémie par jour&nbsp;: une hyperglycémie peut passer entre deux prélèvements.</li><li>L'insuline n'est vue que si son administration est tracée (eMAR en service, pompes en réanimation).</li><li>100 patients d'un seul hôpital américain&nbsp;: des chiffres descriptifs, sans test statistique.</li></ul></div></div></details>
-    <div class="grille g4" id="kpi-hyper"></div>
-    <div class="grille g2 bloc">
-      <div class="carte"><h3>Insuline dans les 6&nbsp;h d'une glycémie ≥ 2,5&nbsp;g/L</h3><p class="note">Séjours avec une hyperglycémie majeure&nbsp;: insuline administrée dans les 6&nbsp;h qui suivent la première</p><div class="barres" id="barres-insuline"></div></div>
-      <div class="carte"><h3>Toutes les glycémies du séjour</h3><p class="note">Classes de 0,10&nbsp;g/L&nbsp;; en orange sous 0,70 et au-delà de 2&nbsp;g/L, en rouge au-delà de 2,5&nbsp;g/L</p><div class="fig" id="fig-distribution"></div></div>
-    </div>
-    <div class="bloc liens">
-      <a class="lien" href="#audit/hyperglycemie"><b>Audit · hyperglycémie →</b><span>Les séjours à ≥ 2,5&nbsp;g/L sans insuline dans les 6&nbsp;h, et les hyperglycémies sans aucun traitement.</span></a>
-      <a class="lien" href="#services"><b>Glycémies par service →</b><span>Où sont prélevées les glycémies ≥ 2 et ≥ 2,5&nbsp;g/L.</span></a>
-      <a class="lien" href="#dossier"><b>Dossier patient →</b><span>Glycémies, insulines et resucrages sur la frise du séjour.</span></a>
-    </div>
+    <details class="lire annexe"><summary>Annexe · définitions et limites <span>pour interpréter ces chiffres</span></summary>
+      <div class="lire-g"><div><h4>Définitions</h4><ul><li><b>Deux seuils par séjour</b>&nbsp;: une glycémie ≥ 2&nbsp;g/L (critère diagnostique du diabète) et ≥ 2,5&nbsp;g/L (hyperglycémie majeure).</li><li><b>Insuline dans les 6&nbsp;h</b>&nbsp;: une insuline administrée dans les 6 heures qui suivent la première glycémie ≥ 2,5&nbsp;g/L (eMAR en service, pompes en réanimation).</li><li><b>Terrain</b>&nbsp;: diabète documenté (code CIM), HbA1c ≥ 6,5&nbsp;% sans code, ou pas de diabète connu.</li></ul></div>
+      <div><h4>Limites</h4><ul><li>Hors réanimation, environ une glycémie par jour&nbsp;: une hyperglycémie peut passer entre deux prélèvements.</li><li>L'insuline n'est vue que si son administration est tracée.</li><li>100 patients d'un hôpital américain&nbsp;: des pistes à confirmer, pas des preuves.</li><li>«&nbsp;&lt;&nbsp;5&nbsp;»&nbsp;: effectif de 1 à 4, masqué comme dans un entrepôt hospitalier.</li></ul></div></div></details>
   </div>
 
   <div class="volet" id="v-depistage" hidden>
-    <details class="lire" open><summary>Lire cette vue <span>clés pour le diabétologue</span></summary>
-      <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>Diabète à dépister&nbsp;: pas de diabète connu (ni code, ni insuline au long cours, ni HbA1c ≥ 6,5&nbsp;%), mais une glycémie ≥ 2&nbsp;g/L, ou une glycémie du matin ≥ 1,26&nbsp;g/L deux jours différents hors nutrition artificielle, et aucune HbA1c.</li><li>L'HbA1c confirme le diabète (≥ 6,5&nbsp;%)&nbsp;: elle permet de l'annoncer, de le traiter et d'organiser le suivi après la sortie.</li><li>Hors hospitalisation&nbsp;: les glycémies des urgences sans hospitalisation et de la biologie de consultation.</li></ul></div><div><h4>Limites</h4><ul><li>Une hyperglycémie de stress, sous corticoïdes ou sous glucose IV n'est pas un diabète&nbsp;: c'est l'HbA1c qui tranche.</li><li>Une HbA1c faite en ville n'est pas dans les données.</li></ul></div></div></details>
-    <div class="grille g4" id="kpi-depistage"></div>
-    <div class="grille g2 bloc">
-      <div class="carte"><h3>Après une glycémie ≥ 2&nbsp;g/L, une HbA1c&nbsp;?</h3><p class="note">Séjours avec au moins une glycémie ≥ 2&nbsp;g/L, selon le terrain&nbsp;: HbA1c dans les 3 mois précédents ou pendant le séjour</p><div class="barres" id="barres-depistage"></div></div>
-      <div class="carte"><h3>Hors hospitalisation&nbsp;: des glycémies à suivre</h3><p class="note">Urgences sans hospitalisation et biologie de consultation&nbsp;: patients avec une glycémie ≥ 2&nbsp;g/L, et HbA1c dans les 3 mois</p><div class="tableau"><table id="table-hors-sejour"></table></div></div>
-    </div>
-    <div class="bloc liens">
-      <a class="lien" href="#audit/depister"><b>Audit · diabète à dépister →</b><span>La liste des séjours, pour prescrire l'HbA1c et organiser le suivi.</span></a>
-      <a class="lien" href="#explorer"><b>Explorer →</b><span>Construire une cohorte avec d'autres critères.</span></a>
-    </div>
+    <details class="lire annexe"><summary>Annexe · définitions et limites <span>pour interpréter ces chiffres</span></summary>
+      <div class="lire-g"><div><h4>Définitions</h4><ul><li><b>Critère</b>&nbsp;: au moins une glycémie du matin ≥ 1,26&nbsp;g/L (prélevée au laboratoire entre 4 et 9 heures, hors nutrition artificielle&nbsp;: à jeun présumé), ou une HbA1c ≥ 6,5&nbsp;% dans les 3 mois.</li><li><b>Sans traitement</b>&nbsp;: ni insuline administrée, ni antidiabétique oral pendant le séjour.</li><li><b>Sans diabète connu</b>&nbsp;: ni code de diabète, ni insuline au long cours, ni HbA1c ≥ 6,5&nbsp;%&nbsp;; l'HbA1c confirme alors le diabète et permet de le traiter et d'organiser le suivi.</li></ul></div>
+      <div><h4>Limites</h4><ul><li>Une hyperglycémie de stress, sous corticoïdes ou sous glucose IV n'est pas un diabète&nbsp;: c'est l'HbA1c qui tranche.</li><li>Une HbA1c faite en ville et le traitement pris à domicile ne sont pas dans les données.</li><li>100 patients d'un hôpital américain&nbsp;: des pistes à confirmer, pas des preuves.</li><li>«&nbsp;&lt;&nbsp;5&nbsp;»&nbsp;: effectif de 1 à 4, masqué comme dans un entrepôt hospitalier.</li></ul></div></div></details>
   </div>
 
   <div class="volet" id="v-diabete" hidden>
-    <details class="lire" open><summary>Lire cette vue <span>clés pour le diabétologue</span></summary>
-      <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>Le terrain&nbsp;: diabète documenté (code CIM, ou insuline au long cours codée Z79.4) ou probable (HbA1c ≥ 6,5&nbsp;% sans code).</li><li>L'équilibre&nbsp;: dernière HbA1c de l'année, cible ≤ 7&nbsp;%, ≤ 8&nbsp;% après 75 ans (approximation de la cible individualisée).</li><li>Le traitement et le bilan&nbsp;: metformine chez le diabétique de type 2 hors réanimation (DFG ≥ 30)&nbsp;; sulfamides et iDPP-4&nbsp;; DFG, albuminurie (RAC), LDL-cholestérol et pression artérielle de l'année. Maladie rénale chronique&nbsp;: code, albuminurie ≥ 30&nbsp;mg/g, ou DFG &lt; 60 à deux dosages espacés de 3 mois (KDIGO).</li></ul></div><div><h4>Limites</h4><ul><li>Pas d'ordonnance de ville&nbsp;: on ne sait pas ce que le patient prenait chez lui.</li><li>Le DFG est calculé à partir de la créatinine (CKD-EPI 2021)&nbsp;: le DFG MDRD de MIMIC n'a pas de valeur numérique.</li><li>Complications et comorbidités viennent des codes CIM du séjour&nbsp;: un oubli de codage ressemble à une absence.</li></ul></div></div></details>
-    <div class="grille g4" id="kpi-diabete"></div>
-    <div class="grille g2 bloc">
-      <div class="carte"><h3>Équilibre&nbsp;: dernière HbA1c</h3><p class="note">Patients diabétiques, HbA1c de l'année précédant leur dernier séjour</p><div class="fig" id="fig-hba1c"></div></div>
-      <div class="carte"><h3>Complications codées</h3><p class="note">Séjours de patients diabétiques, codes de complication du diabète</p><div class="barres" id="barres-complications"></div></div>
+    <div class="grille g3 bloc-m">
+      <div class="carte"><h3>Bilan cardiométabolique</h3><p class="note">Patients diabétiques, à leur dernier séjour</p><div class="barres empile" id="barres-bilan"></div></div>
+      <div class="carte"><h3>Complications&nbsp;: connues et dépistées&nbsp;?</h3><p class="note">Patients diabétiques, codes de tous leurs séjours</p><div class="barres empile" id="barres-complications"></div></div>
+      <div class="carte"><h3>Traitements&nbsp;: adaptés&nbsp;?</h3><p class="note">Patients diabétiques, prescrits ou administrés au dernier séjour</p><div class="barres empile" id="barres-traitements"></div></div>
     </div>
-    <div class="grille g2 bloc">
-      <div class="carte"><h3>Traitements pendant le séjour</h3><p class="note">Séjours de patients diabétiques, prescrits ou administrés</p><div class="barres" id="barres-traitements"></div></div>
-      <div class="carte"><h3>Metformine et bilan cardio-rénal</h3><p class="note">Patients diabétiques, dernier séjour&nbsp;: traitement attendu, puis examens de l'année (HAS 2024)</p><div class="tableau"><table id="table-reco"></table></div></div>
-    </div>
+    <details class="lire annexe"><summary>Annexe · définitions et limites <span>pour interpréter ces chiffres</span></summary>
+      <div class="lire-g"><div><h4>Définitions</h4><ul><li><b>Terrain</b>&nbsp;: diabète documenté (code CIM, ou insuline au long cours codée Z79.4) ou probable (HbA1c ≥ 6,5&nbsp;% sans code).</li><li><b>Bilan</b>&nbsp;: HbA1c, albuminurie (RAC), LDL-cholestérol et pression artérielle des 12 derniers mois&nbsp;; DFG du séjour (CKD-EPI 2021). Cibles&nbsp;: HbA1c ≤ 7&nbsp;% (≤ 8&nbsp;% après 75 ans), LDL &lt; 0,7&nbsp;g/L, pression &lt; 130/80&nbsp;mmHg.</li><li><b>Complications</b>&nbsp;: codes de complication du diabète, maladie cardiovasculaire, insuffisance cardiaque, maladie rénale chronique (code, albuminurie ≥ 30&nbsp;mg/g ou DFG &lt; 60 à deux dosages espacés de 3 mois, KDIGO).</li><li><b>Traitement adapté</b>&nbsp;: statine après 40 ans&nbsp;; IEC ou ARA2 si atteinte rénale&nbsp;; metformine en première intention dans le type 2 (DFG ≥ 30, hors réanimation)&nbsp;; iSGLT2 ou aGLP-1 si atteinte cardiovasculaire, cardiaque ou rénale (HAS 2024, ADA 2026).</li></ul></div>
+      <div><h4>Limites</h4><ul><li>Pas d'ordonnance de ville&nbsp;: le traitement vu est celui de l'hôpital, qui remplace souvent les comprimés par l'insuline.</li><li>Fond d'œil, examen des pieds, ECG&nbsp;: absents, faute de données de consultation.</li><li>Complications et comorbidités viennent des codes CIM&nbsp;: un oubli de codage ressemble à une absence.</li><li>«&nbsp;&lt;&nbsp;5&nbsp;»&nbsp;: effectif de 1 à 4, masqué comme dans un entrepôt hospitalier.</li></ul></div></div></details>
+  </div>
   </div>
 </section>
 
@@ -154,18 +132,16 @@
     <h1>Quels séjours s'écartent des critères de prise en charge&nbsp;?</h1>
     <p class="chapeau">Huit critères en trois familles&nbsp;: hypoglycémie, hyperglycémie, standard de prise en charge. Chaque ligne est un séjour à auditer&nbsp;; un clic ouvre son dossier.</p>
   </div>
-  <details class="lire" open><summary>Lire cette vue <span>clés pour le diabétologue</span></summary>
-    <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>Un séjour apparaît dès qu'un critère n'est pas rempli&nbsp;; le dossier permet de juger au cas par cas.</li><li>Les pastilles grises disent pourquoi une hyperglycémie «&nbsp;non traitée&nbsp;» peut être une fausse alerte&nbsp;: «&nbsp;pas d'eMAR&nbsp;» (aucune administration tracée pendant ce séjour), «&nbsp;insuline prescrite, non tracée&nbsp;».</li><li><span id="lire-non-traitees"></span></li></ul></div><div><h4>Limites</h4><ul><li>Un écart n'est pas une faute&nbsp;: fin de vie, hyperglycémie isolée, refus, traitement donné hors des données (resucrage oral, stylo personnel).</li><li>Un audit rétrospectif évalue les pratiques&nbsp;; une alerte en temps réel, dans le dossier du patient, serait un usage de soin, avec d'autres outils et un autre cadre.</li></ul></div></div></details>
   <div class="familles" id="filtres-alertes"></div>
   <p class="note" id="definitions-alertes"></p>
   <div class="carte tableau"><table id="table-audit"></table></div>
   <div class="encadre bloc"><b>Expert dans la boucle</b><span>Critères, seuils et délais sont fixés par un diabétologue et confrontés aux recommandations (ADA, HAS, KDIGO). Dans un hôpital, ils se définiraient avec les équipes (diabétologues, infirmiers de pratique avancée, pharmaciens, cellule qualité), et chaque séjour signalé serait relu avant tout retour au service.</span></div>
   <p class="avert bloc">Données de démonstration désidentifiées (MIMIC-IV demo)&nbsp;: les dates sont décalées et l'identifiant affiché est un pseudonyme de l'entrepôt. Aucune de ces lignes ne concerne un patient hospitalisé aujourd'hui.</p>
+  <details class="lire annexe"><summary>Annexe · définitions et limites <span>pour interpréter ces chiffres</span></summary>
+    <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>Un séjour apparaît dès qu'un critère n'est pas rempli&nbsp;; le dossier permet de juger au cas par cas.</li><li>Les pastilles grises disent pourquoi une hyperglycémie «&nbsp;non traitée&nbsp;» peut être une fausse alerte&nbsp;: «&nbsp;pas d'eMAR&nbsp;» (aucune administration tracée pendant ce séjour), «&nbsp;insuline prescrite, non tracée&nbsp;».</li><li><span id="lire-non-traitees"></span></li></ul></div><div><h4>Limites</h4><ul><li>Un écart n'est pas une faute&nbsp;: fin de vie, hyperglycémie isolée, refus, traitement donné hors des données (resucrage oral, stylo personnel).</li><li>Un audit rétrospectif évalue les pratiques&nbsp;; une alerte en temps réel, dans le dossier du patient, serait un usage de soin, avec d'autres outils et un autre cadre.</li></ul></div></div></details>
 </section>
 
 <section id="dossier" hidden>
-  <details class="lire" open><summary>Lire cette vue <span>clés pour le diabétologue</span></summary>
-    <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>La frise du séjour&nbsp;: glycémies (couleur selon l'origine&nbsp;: capillaire, veineuse, gaz du sang), prescriptions, administrations, nutrition, passages en réanimation.</li><li>Les pointillés marquent 0,54 (hypoglycémie sévère), 0,70, 2 et 2,5&nbsp;g/L&nbsp;; l'HbA1c et l'IMC viennent du dossier ambulatoire.</li></ul></div><div><h4>Limites</h4><ul><li>Les dates sont décalées pour la désidentification&nbsp;: J0 est l'entrée, les heures à l'intérieur du séjour sont justes.</li><li>Les diagnostics sont codés en fin de séjour, sans date&nbsp;: ils ne disent pas quand le diabète a été connu.</li></ul></div></div></details>
   <div class="dossier">
     <aside class="liste-patients">
       <input type="search" id="recherche" placeholder="Rechercher un patient (P…)" aria-label="Rechercher un patient">
@@ -174,6 +150,8 @@
     </aside>
     <div class="fiche" id="fiche"></div>
   </div>
+  <details class="lire annexe"><summary>Annexe · définitions et limites <span>pour interpréter ces chiffres</span></summary>
+    <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>La frise du séjour&nbsp;: glycémies (couleur selon l'origine&nbsp;: capillaire, veineuse, gaz du sang), prescriptions, administrations, nutrition, passages en réanimation.</li><li>Les pointillés marquent 0,54 (hypoglycémie sévère), 2 et 2,5&nbsp;g/L&nbsp;; l'HbA1c et l'IMC viennent du dossier ambulatoire.</li></ul></div><div><h4>Limites</h4><ul><li>Les dates sont décalées pour la désidentification&nbsp;: J0 est l'entrée, les heures à l'intérieur du séjour sont justes.</li><li>Les diagnostics sont codés en fin de séjour, sans date&nbsp;: ils ne disent pas quand le diabète a été connu.</li></ul></div></div></details>
 </section>
 
 <section id="explorer" hidden>
@@ -182,8 +160,6 @@
     <h1>Interroger l'entrepôt sans écrire de SQL</h1>
     <p class="chapeau">Chaque critère filtre les 275 séjours&nbsp;; l'entonnoir montre ce que retire chaque critère, et la requête SQL équivalente s'écrit en direct. C'est la première étape d'une recherche sur entrepôt&nbsp;: compter les patients éligibles.</p>
   </div>
-  <details class="lire" open><summary>Lire cette vue <span>clés pour le diabétologue</span></summary>
-    <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>Les critères portent sur le patient (âge, sexe, terrain), le séjour (lieu, service, glycémies, traitements) et le diabète (type, HbA1c, complications, rein).</li><li>La requête affichée tourne telle quelle sur l'entrepôt&nbsp;: tables OMOP (person, visit_occurrence, death) et couche thématique (theme).</li></ul></div><div><h4>Limites</h4><ul><li>Effectifs inférieurs à 5 masqués, comme dans un entrepôt hospitalier.</li><li>Une cohorte de séjours n'est pas une cohorte de patients&nbsp;: un patient peut compter plusieurs fois (le nombre de patients est affiché à part).</li></ul></div></div></details>
   <div class="explorer">
     <aside class="carte criteres"><div class="presets" id="presets"></div><div class="filtres" id="filtres-cohorte"></div></aside>
     <div class="resultats">
@@ -198,21 +174,23 @@
     <p class="note">Toute la base, puis la population d'analyse (au moins une glycémie), puis les séjours avec une glycémie ≥ 2&nbsp;g/L.</p>
     <div class="carte tableau"><table class="t1" id="table1"></table><p class="petit" style="margin-top:10px">n (%) des séjours, ou médiane [Q1&nbsp;; Q3]. L'IMC et la situation d'obésité sont ceux du patient (mesures ambulatoires).</p></div>
   </div>
+  <details class="lire annexe"><summary>Annexe · définitions et limites <span>pour interpréter ces chiffres</span></summary>
+    <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>Les critères portent sur le patient (âge, sexe, terrain), le séjour (lieu, service, glycémies, traitements) et le diabète (type, HbA1c, complications, rein).</li><li>La requête affichée tourne telle quelle sur l'entrepôt&nbsp;: tables OMOP (person, visit_occurrence, death) et couche thématique (theme).</li></ul></div><div><h4>Limites</h4><ul><li>Effectifs inférieurs à 5 masqués, comme dans un entrepôt hospitalier.</li><li>Une cohorte de séjours n'est pas une cohorte de patients&nbsp;: un patient peut compter plusieurs fois (le nombre de patients est affiché à part).</li></ul></div></div></details>
 </section>
 
 <section id="services" hidden>
   <div class="entete">
     <span class="surtitre">Organisation · glycémies par service</span>
     <h1>Où se concentrent les hyperglycémies&nbsp;?</h1>
-    <p class="chapeau">Glycémies selon le service responsable au moment du prélèvement, puis séjours selon leur premier service. Glycémies en g/L&nbsp;; seuils de 0,70, 2 et 2,5&nbsp;g/L.</p>
+    <p class="chapeau">Glycémies selon le service responsable au moment du prélèvement, puis séjours selon leur premier service. Glycémies en g/L&nbsp;; seuils de 0,54, 2 et 2,5&nbsp;g/L.</p>
   </div>
-  <details class="lire" open><summary>Lire cette vue <span>clés pour le diabétologue</span></summary>
-    <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>Chaque glycémie est rattachée au service qui avait le patient en charge au moment du prélèvement&nbsp;; chaque séjour, à son premier service.</li><li>Les 13 services de MIMIC sont regroupés en deux secteurs&nbsp;: médecine et chirurgie.</li></ul></div><div><h4>Limites</h4><ul><li>Services américains&nbsp;: ni gériatrie ni infectiologie&nbsp;; la chirurgie générale (SURG) comprend le digestif, la médecine générale (MED) les patients âgés.</li><li>La réanimation est un lieu, pas un service&nbsp;: une glycémie de réanimation compte dans le service responsable (CSURG pour la réanimation de chirurgie cardiaque).</li><li>Les services qui mesurent souvent (réanimation, insuline IV) pèsent plus dans les pourcentages de glycémies&nbsp;; les effectifs inférieurs à 5 sont masqués.</li></ul></div></div></details>
   <div class="grille g2">
     <div class="carte"><h3>Part des glycémies ≥ 2&nbsp;g/L, par service</h3><p class="note">Barres colorées par secteur&nbsp;; à droite, le nombre de glycémies</p><div class="legende" id="legende-services"></div><div class="fig" id="fig-services"></div></div>
     <div class="carte"><h3>Par secteur&nbsp;: les séjours</h3><p class="note">Chaque séjour compte dans le secteur de son premier service</p><div class="tableau"><table id="table-secteurs"></table></div></div>
   </div>
   <div class="bloc carte tableau"><h3>Détail par service</h3><p class="note">Séjours passés par le service et glycémies prélevées pendant ce passage</p><table id="table-services"></table></div>
+  <details class="lire annexe"><summary>Annexe · définitions et limites <span>pour interpréter ces chiffres</span></summary>
+    <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>Chaque glycémie est rattachée au service qui avait le patient en charge au moment du prélèvement&nbsp;; chaque séjour, à son premier service.</li><li>Les 13 services de MIMIC sont regroupés en deux secteurs&nbsp;: médecine et chirurgie.</li></ul></div><div><h4>Limites</h4><ul><li>Services américains&nbsp;: ni gériatrie ni infectiologie&nbsp;; la chirurgie générale (SURG) comprend le digestif, la médecine générale (MED) les patients âgés.</li><li>La réanimation est un lieu, pas un service&nbsp;: une glycémie de réanimation compte dans le service responsable (CSURG pour la réanimation de chirurgie cardiaque).</li><li>Les services qui mesurent souvent (réanimation, insuline IV) pèsent plus dans les pourcentages de glycémies&nbsp;; les effectifs inférieurs à 5 sont masqués.</li></ul></div></div></details>
 </section>
 
 <section id="carte" hidden>
@@ -295,7 +273,7 @@
   <button id="s-suiv" aria-label="Étape suivante">→</button>
   <i class="s-prog"><em id="s-prog"></em></i>
 </div>
-<script src="donnees.js?v=20261209-entrepot"></script>
-<script src="app.js?v=20261209-entrepot"></script>
+<script src="donnees.js?v=20261209-hypo"></script>
+<script src="app.js?v=20261209-hypo"></script>
 </body>
 </html>
