@@ -39,7 +39,8 @@ volumetrie <- volumetrie[order(-sapply(volumetrie, `[[`, 3))]
 
 # Séjours ----
 sejours <- q("
-WITH hypo AS (SELECT visit_occurrence_id, count(*) n, count(*) FILTER (WHERE resucrage_1h) r FROM theme.hypoglycemie GROUP BY 1)
+WITH hypo AS (SELECT visit_occurrence_id, count(*) n, count(*) FILTER (WHERE resucrage_1h) r, count(*) FILTER (WHERE v < 54) s,
+                     count(*) FILTER (WHERE v < 54 AND resucrage_1h) sr FROM theme.hypoglycemie GROUP BY 1)
 SELECT s.visit_occurrence_id AS id, p.person_source_value AS patient,
        row_number() OVER (PARTITION BY s.person_id ORDER BY s.debut, s.visit_occurrence_id)::INT AS rang, count(*) OVER (PARTITION BY s.person_id)::INT AS sejours,
        year(s.debut) - p.year_of_birth AS age, CASE p.gender_concept_id WHEN 8532 THEN 'F' ELSE 'M' END AS sexe,
@@ -52,6 +53,7 @@ SELECT s.visit_occurrence_id AS id, p.person_source_value AS patient,
        s.sup200, s.sup250, s.insuline_6h, s.insuline_sejour AS insuline,
        s.antidiabetique_oral AS ado, s.protocole_resucrage AS protocole, s.hba1c_disponible AS hba1c, s.hba1c_sup65_recente AS hba1c65,
        s.nutrition_artificielle AS nutrition, coalesce(h.n, 0)::INT AS hypos, coalesce(h.r, 0)::INT AS hypos_resucrees,
+       coalesce(h.s, 0)::INT AS severes, coalesce(h.sr, 0)::INT AS severes_resucrees,
        EXISTS (SELECT 1 FROM omop.death d WHERE d.person_id = s.person_id AND d.death_datetime BETWEEN s.debut AND s.fin + INTERVAL 1 DAY) AS deces,
        (SELECT arg_min(d.visit_detail_source_value, (d.visit_detail_start_datetime, d.visit_detail_id)) FROM omop.visit_detail d
          WHERE d.visit_occurrence_id = s.visit_occurrence_id AND d.visit_detail_concept_id = 9201) AS service,
@@ -69,10 +71,11 @@ LEFT JOIN theme.patient t USING (person_id)
 LEFT JOIN hypo h USING (visit_occurrence_id)
 ORDER BY p.person_source_value, rang")
 alertes <- with(sejours, cbind(
-  "non traitée" = oui(sup200 | hba1c65) & !oui(insuline) & !oui(ado),
-  "≥ 2,5 g/L sans insuline 6 h" = oui(sup250) & !oui(insuline_6h),
-  "hypo sans resucrage" = hypos > hypos_resucrees,
+  "hypo sévère sans resucrage" = severes > severes_resucrees,
   "sans protocole hypo" = oui(insuline) & !oui(protocole),
+  "sulfamide après 70 ans" = age >= 70 & sapply(classes, function(k) "sulfamide" %in% k),
+  "≥ 2,5 g/L sans insuline 6 h" = oui(sup250) & !oui(insuline_6h),
+  "non traitée" = oui(sup200 | hba1c65) & !oui(insuline) & !oui(ado),
   "HbA1c non dosée" = terrain != "pas de diabète connu" & !oui(hba1c),
   "diabète à dépister" = terrain == "pas de diabète connu" & oui(sup200 | matin126 >= 2) & !oui(hba1c),
   "metformine et DFG < 30" = sapply(classes, function(k) "metformine" %in% k) & oui(dfg_min < 30)))
@@ -173,7 +176,8 @@ donnees <- list(
   sejours = sejours,
   frise = frise,
   table1 = table1,
-  hypo = q("SELECT reanimation, count(*), count(*) FILTER (WHERE v < 54), count(*) FILTER (WHERE resucrage_1h), count(*) FILTER (WHERE controle_1h)
+  hypo = q("SELECT reanimation, count(*), count(*) FILTER (WHERE v < 54), count(*) FILTER (WHERE resucrage_1h), count(*) FILTER (WHERE controle_1h),
+                   count(*) FILTER (WHERE v < 54 AND resucrage_1h), count(*) FILTER (WHERE v < 54 AND controle_1h)
             FROM theme.hypoglycemie GROUP BY 1 ORDER BY 1 DESC"),
   distribution = q("SELECT least(floor(v / 10) * 10, 400)::INT, count(*) FILTER (WHERE reanimation), count(*) FILTER (WHERE NOT reanimation)
                     FROM theme.glycemie GROUP BY 1 ORDER BY 1"),

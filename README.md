@@ -1,15 +1,23 @@
-# Diabète à l'hôpital · l'entrepôt du diabétologue
+# Îlot · le diabète à l'hôpital
 
-Entrepôt de données de santé au modèle **OMOP CDM 5.4**, construit à partir de **MIMIC-IV demo 2.2** (100 patients, 275 séjours), pour auditer et améliorer la prise en charge du diabète à l'hôpital.
+Entrepôt de données de santé au modèle **OMOP CDM 5.4**, construit à partir de **MIMIC-IV demo 2.2** (100 patients, 275 séjours), pour auditer et améliorer la prise en charge du diabète à l'hôpital. Piloté par les diabétologues, au service de tout l'hôpital.
 
 Projet de l'UE Entrepôts de données de santé (M2 MODES, Université Paris Cité, 2026-2027) : Baptiste Mazas, Alan Szymczak, Ella Souici.
 
 **Le site de l'entrepôt : https://baptistemazas-nutrition.github.io/eds-mimic-omop/**
 
-## Deux questions
+## À quoi sert l'entrepôt
 
-1. **Glycémie à l'hôpital** : les hyperglycémies (≥ 2 g/L, critère du diabète ; ≥ 2,5 g/L, hyperglycémie majeure à traiter) sont-elles repérées et traitées par insuline dans les 6 h ? Les hypoglycémies (< 0,70 g/L) sont-elles resucrées dans l'heure ?
-2. **Diabète au long cours** : le diabète est-il repéré (ou à dépister), équilibré (HbA1c), et traité et surveillé selon les recommandations (metformine, DFG, albuminurie, LDL, pression artérielle) ?
+| Usage | Question | Vue du site |
+| --- | --- | --- |
+| Sécurité | Les hypoglycémies sévères (< 0,54 g/L) sont-elles resucrées et recontrôlées dans l'heure ? | Indicateurs · hypoglycémie |
+| Qualité | Une glycémie ≥ 2,5 g/L est-elle suivie d'insuline dans les 6 heures ? | Indicateurs · hyperglycémie |
+| Dépistage | Quels patients sans diabète connu ont une glycémie pathologique, sans HbA1c ? | Indicateurs · dépistage |
+| Suivi du diabète | HbA1c récente, complications, traitements, bilan cardio-rénal (HAS 2024) | Indicateurs · diabète |
+| Organisation | Quels services prioriser ? Chaque indicateur se lit aussi par service, secteur, réanimation, langue, âge et sexe | Indicateurs · par service |
+| Recherche | Après 70 ans, des diabétiques reçoivent-ils encore un sulfamide hypoglycémiant plutôt que de l'insuline ? | Explorer |
+
+L'**audit rétrospectif** liste les séjours qui s'écartent de huit critères, en trois familles : hypoglycémie, hyperglycémie, standard de prise en charge.
 
 ## Lancer dans RStudio
 
