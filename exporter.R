@@ -46,6 +46,7 @@ SELECT s.visit_occurrence_id AS id, p.person_source_value AS patient, p.person_i
        row_number() OVER (PARTITION BY s.person_id ORDER BY s.debut, s.visit_occurrence_id)::INT AS rang, count(*) OVER (PARTITION BY s.person_id)::INT AS sejours,
        year(s.debut) - p.year_of_birth AS age, CASE p.gender_concept_id WHEN 8532 THEN 'F' ELSE 'M' END AS sexe,
        v.visit_concept_id = 262 AS urgences, round((epoch(s.fin) - epoch(s.debut)) / 86400, 1) AS duree, s.passage_reanimation AS rea,
+       round((epoch(s.debut) - epoch(min(s.debut) OVER (PARTITION BY s.person_id))) / 86400, 1) AS j0,
        (SELECT arg_min(f.famille, (d.visit_detail_start_datetime, d.visit_detail_id)) FROM omop.visit_detail d JOIN 'alignements/services.csv' f ON f.code_source = d.visit_detail_source_value
          WHERE d.visit_occurrence_id = s.visit_occurrence_id) AS famille,
        CASE WHEN s.diabete_code_sejour OR s.diabete_code_avant THEN 'diabète documenté' WHEN s.hba1c_sup65 THEN 'HbA1c ≥ 6,5 % sans code'
@@ -114,13 +115,20 @@ frise <- lapply(list(
   n = paste("SELECT x.visit_occurrence_id,", heures("x.procedure_datetime"), ",", heures("x.procedure_end_datetime"), ",
                     CASE x.procedure_concept_id WHEN 4042005 THEN 'entérale' ELSE 'parentérale' END
              FROM omop.procedure_occurrence x JOIN omop.visit_occurrence v USING (visit_occurrence_id) ORDER BY ALL"),
-  d = "SELECT o.visit_occurrence_id, c.concept_name, o.condition_source_value, o.condition_status_concept_id = 32902
-       FROM omop.condition_occurrence o JOIN omop.concept c ON c.concept_id = o.condition_concept_id
+  d = "SELECT o.visit_occurrence_id, coalesce(f.libelle_fr, c.concept_name), o.condition_source_value, o.condition_status_concept_id = 32902,
+              s.vocabulary_id = 'ICD9CM'
+       FROM omop.condition_occurrence o LEFT JOIN omop.concept c ON c.concept_id = o.condition_concept_id
+       LEFT JOIN 'alignements/diagnostics_fr.csv' f ON f.concept_id = o.condition_concept_id
+       LEFT JOIN omop.concept s ON s.concept_id = o.condition_source_concept_id
        ORDER BY 1, o.condition_status_concept_id, o.condition_occurrence_id",
   h = paste("SELECT v.visit_occurrence_id, round((epoch(m.measurement_datetime) - epoch(v.visit_start_datetime)) / 86400), m.value_as_number
              FROM omop.measurement m JOIN omop.visit_occurrence v USING (person_id)
              WHERE m.measurement_concept_id IN", ens("hba1c"), "AND m.measurement_datetime <= v.visit_end_datetime
-               AND m.measurement_datetime >= v.visit_start_datetime - INTERVAL 365 DAY ORDER BY ALL")
+               AND m.measurement_datetime >= v.visit_start_datetime - INTERVAL 365 DAY ORDER BY ALL"),
+  m = paste("SELECT m.person_id, round((epoch(m.measurement_datetime) - epoch(t.t0)) / 86400, 1), if(m.measurement_concept_id IN", ens("poids"), ", 'poids', 'hba1c'),
+                    round(m.value_as_number, 1), m.visit_occurrence_id IS NOT NULL
+             FROM omop.measurement m JOIN (SELECT person_id, min(debut) AS t0 FROM theme.sejour GROUP BY 1) t USING (person_id)
+             WHERE m.measurement_concept_id IN", ens("poids"), "OR m.measurement_concept_id IN", ens("hba1c"), "ORDER BY ALL")
 ), function(s) { d <- q(s); split(d[-1], d[[1]]) })
 
 # Table 1 ----

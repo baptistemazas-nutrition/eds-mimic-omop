@@ -58,9 +58,9 @@ Les paquets manquants (`duckdb`, `jsonlite`, `ggplot2`, `patchwork`) s'installen
 ## Le dépôt
 
 - `requetes/` : Q1 à Q3, chacune écrite sur les codes sources puis sur les concepts standard (partie 5 de l'onglet Entrepôt) ; Q4 et Q5, questions cliniques posées à la couche diabète pour le rapport.
-- `alignements/` : nos alignements (une ligne par terme source, avec statut et justification) et ceux de l'ETL OHDSI de MIMIC-IV (`ohdsi/`).
+- `alignements/` : nos alignements (une ligne par terme source, avec statut et justification), la traduction française des 936 libellés de diagnostics (`diagnostics_fr.csv`, faite avec l'aide de Claude pour le dossier patient du site, à relire) et ceux de l'ETL OHDSI de MIMIC-IV (`ohdsi/`).
 - `outils/` : le scan WhiteRabbit des 13 tables (`whiterabbit/ScanReport.xlsx`) et la spécification Rabbit-in-a-Hat (`rabbit-in-a-hat/ETL_eds_mimic_omop.pdf` : 21 correspondances de tables, 84 de champs).
-- `docs/` : le site, publié tel quel par GitHub Pages ; il s'ouvre aussi sans connexion, en double-cliquant sur `docs/index.html`. `docs/fiches/` : les quatre fiches pratiques (hypoglycémie, hyperglycémie, dépistage, suivi du diabète), en HTML et en PDF.
+- `docs/` : le site, publié tel quel par GitHub Pages ; il s'ouvre aussi sans connexion, en double-cliquant sur `docs/index.html`. `docs/fiches/` : les cinq fiches pratiques (hypoglycémie, hyperglycémie, dépistage, suivi du diabète, prise en charge du diabète de type 2 avec l'algorithme de l'époque), en HTML et en PDF.
 - `sorties/` : créé par les scripts, jamais versionné. `alimentation.duckdb` garde les identifiants MIMIC : **ne pas diffuser**.
 
 ## Licences et références
