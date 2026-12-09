@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Prise en charge du diabète de type 2 · fiche pratique Îlot</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650&family=Source+Sans+3:wght@400;700&display=swap">
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 10pt/1.38 "Source Sans 3", "Source Sans Pro", Arial, sans-serif; color: #0f1d3a; -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #fff; }
+.page { width: 210mm; height: 297mm; padding: 10mm 13mm 8mm; display: flex; flex-direction: column; gap: 2.8mm; background: #fff; page-break-after: always; overflow: hidden; }
+.page:last-child { page-break-after: auto; }
+.tete { border-left: 2.2mm solid #0f1d3a; padding: 1mm 0 1mm 5mm; }
+.sur { font-size: 8.6pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #d55e00; }
+h1 { font-family: "Fraunces", Georgia, serif; font-size: 23pt; font-weight: 650; line-height: 1.08; margin: 1.2mm 0 1.6mm; letter-spacing: -.01em; }
+h2 { font-family: "Fraunces", Georgia, serif; font-size: 15pt; font-weight: 650; margin: 0; }
+.chapeau { margin: 0; font-size: 10.8pt; color: #4a5263; }
+.bandeau { display: flex; align-items: center; gap: 4mm; background: #0f1d3a; color: #fff; border-radius: 3mm; padding: 2.6mm 4mm; }
+.bandeau b { font-size: 12pt; } .bandeau span { color: #c8d0e0; font-size: 9.6pt; }
+.bandeau i { font-style: normal; background: #d55e00; border-radius: 2mm; padding: 1mm 2.4mm; font-weight: 700; font-size: 9pt; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.piliers { display: grid; grid-template-columns: 1fr 1fr; gap: 3.2mm; }
+.pilier { border: .35mm solid #e4e1da; border-top: 1.6mm solid var(--c); border-radius: 3.4mm; padding: 2.4mm 3.6mm 1.6mm; display: flex; flex-direction: column; gap: 1.2mm; }
+.pilier svg { width: 25mm; height: 20mm; align-self: center; }
+.pilier h3 { margin: 0; font-size: 11.6pt; color: var(--f); text-align: center; }
+.pilier ul { margin: 0; padding-left: 4.2mm; font-size: 9.6pt; }
+.pilier li { margin: 0 0 .8mm; } .pilier li::marker { color: var(--c); }
+.note { background: #f4f5f8; border-radius: 3mm; padding: 2mm 3.4mm; font-size: 9.4pt; }
+.reperes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+.repere { background: #fbeee6; border-radius: 3mm; padding: 2.4mm 3.4mm; }
+.repere b { display: block; font-size: 14pt; line-height: 1.05; color: #a2470a; }
+.repere span { display: block; font-size: 8.8pt; font-weight: 700; margin-top: .6mm; }
+.repere small { display: block; font-size: 8.6pt; color: #4a5263; line-height: 1.3; }
+.algo { display: grid; grid-template-columns: 8mm 1fr; gap: 0 3mm; }
+.rail { display: flex; flex-direction: column; align-items: center; }
+.rail i { width: 8mm; height: 8mm; border-radius: 50%; background: #0f1d3a; color: #fff; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 10.5pt; flex: none; }
+.rail b { width: .7mm; flex: 1; background: linear-gradient(#0f1d3a, #c5cad6); margin: .8mm 0; }
+.etape { padding-bottom: 1.4mm; }
+.etape h4 { margin: .6mm 0 .6mm; font-size: 11pt; }
+.etape h4 small { font-weight: 400; color: #4a5263; font-size: 9.4pt; }
+.etape p { margin: 0 0 .8mm; font-size: 9.5pt; }
+.vie { background: linear-gradient(90deg, #e3f4ee, #e1eef8 50%, #efe3ee); border-radius: 2.4mm; padding: 1.6mm 3mm; font-size: 9.6pt; font-weight: 700; color: #00513b; margin-bottom: 1.4mm; }
+.metfo { display: inline-block; background: #0f1d3a; color: #fff; border-radius: 2mm; padding: .8mm 3mm; font-weight: 700; font-size: 10.4pt; }
+.classes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.8mm; margin: 1mm 0 1.2mm; }
+.classe { border: .3mm solid #e4e1da; border-left: 1.4mm solid var(--k); border-radius: 2mm; padding: 1mm 2mm; font-size: 8.4pt; line-height: 1.25; }
+.classe b { display: block; font-size: 9.8pt; } .classe span { color: #4a5263; }
+.passe { font-size: 8.8pt; color: #4a5263; font-style: italic; }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+.deux > div { border: .35mm solid #e4e1da; border-radius: 3mm; padding: 1.8mm 3.2mm 1mm; font-size: 9.2pt; }
+.deux h3 { margin: 0 0 1mm; font-size: 10.4pt; }
+.deux ul { margin: 0; padding-left: 4.2mm; } .deux li { margin-bottom: .8mm; }
+.apres { border-left: 1.4mm solid #009e73 !important; }
+.ilot { background: #f4f5f8; border-radius: 3mm; padding: 2mm 3.4mm; font-size: 9.3pt; }
+.sources { font-size: 7.6pt; color: #4a5263; line-height: 1.28; margin-top: auto; }
+.sources p { margin: 0 0 .5mm; }
+.pied { border-top: .3mm solid #e4e1da; padding-top: 2mm; font-size: 7.6pt; color: #8a93a1; display: flex; justify-content: space-between; gap: 6mm; }
+</style></head><body>
+<div class="page">
+<div class="tete"><div class="sur">Traitement · fiche pratique · 1/2</div><h1>Prise en charge du diabète de type 2</h1>
+<p class="chapeau">D'abord le mode de vie, pour tous et à chaque étape&nbsp;; puis les médicaments, selon l'algorithme en vigueur à l'époque des séjours de la base.</p></div>
+<div class="bandeau"><i>Pour tous</i><div><b>Les quatre piliers du mode de vie</b><br><span>Ils commencent au diagnostic et continuent quand un médicament s'ajoute&nbsp;: aucun traitement ne les remplace.</span></div></div>
+<div class="piliers"><div class="pilier" style="--c:#009e73;--f:#00684c"><svg viewBox="0 0 120 96" aria-hidden="true"><circle cx="60" cy="48" r="44" fill="#e3f4ee"/>
+<path d="M14 84h92" stroke="#9fd6c3" stroke-width="3" stroke-linecap="round"/>
+<g fill="none" stroke="#009e73" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M62 30 54 54"/><path d="M60 35 72 42 80 34"/><path d="M60 35 48 39 42 33"/><path d="M54 54 67 65 64 82"/><path d="M54 54 46 68 31 71"/></g>
+<circle cx="66" cy="19" r="8" fill="#009e73"/>
+<g stroke="#00684c" stroke-width="3" stroke-linecap="round"><path d="M86 74h16"/><path d="M88 69v10M100 69v10"/></g>
+<path d="M20 48h10M16 56h12M22 40h8" stroke="#9fd6c3" stroke-width="3" stroke-linecap="round"/></svg><h3>Bouger plus, rester moins assis</h3><ul><li><b>150 minutes par semaine au moins</b> d'activité d'endurance (marche rapide, vélo, nage), sur 3 jours ou plus, sans rester plus de 2 jours de suite sans bouger.</li><li><b>Renforcement musculaire</b> 2 à 3 fois par semaine, des jours non consécutifs.</li><li><b>Interrompre la position assise</b> toutes les 30 minutes.</li></ul></div><div class="pilier" style="--c:#d55e00;--f:#a2470a"><svg viewBox="0 0 120 96" aria-hidden="true"><circle cx="60" cy="48" r="44" fill="#fdeee3"/>
+<circle cx="60" cy="50" r="31" fill="#fff" stroke="#f1c9ab" stroke-width="3"/>
+<path d="M60 50V24a26 26 0 0 0 0 52Z" fill="#6cc4a1"/>
+<path d="M60 50V24a26 26 0 0 1 26 26Z" fill="#e8835a"/>
+<path d="M60 50h26a26 26 0 0 1-26 26Z" fill="#f2c45c"/>
+<g fill="#3f9e7a"><circle cx="46" cy="38" r="3.4"/><circle cx="43" cy="51" r="3.4"/><circle cx="49" cy="62" r="3.4"/><circle cx="53" cy="47" r="3"/></g>
+<g stroke="#b56a2c" stroke-width="3" stroke-linecap="round"><path d="M20 30v40M16 30v12M24 30v12M16 42h8"/><path d="M100 30c6 6 6 16 0 22v18"/></g></svg><h3>Manger mieux, sans régime unique</h3><ul><li>Pas de répartition idéale glucides, lipides, protéines&nbsp;: un modèle adapté aux goûts et à la culture du patient (méditerranéen, DASH, végétarien, pauvre en glucides…).</li><li>Des glucides de qualité&nbsp;: légumes, légumineuses, fruits, céréales complètes&nbsp;; <b>pas de boissons sucrées</b>.</li><li>Chez les patients en situation d'obésité ou de surpoids, <b>perdre 5&nbsp;% du poids ou plus</b> améliore déjà la glycémie, la pression artérielle et les lipides. Un(e) diététicien(ne) accompagne.</li></ul></div><div class="pilier" style="--c:#0072b2;--f:#00578a"><svg viewBox="0 0 120 96" aria-hidden="true"><circle cx="60" cy="48" r="44" fill="#e1eef8"/>
+<path d="M18 26h46a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H36l-10 9v-9h-8a8 8 0 0 1-8-8V34a8 8 0 0 1 8-8Z" fill="#0072b2"/>
+<g fill="#fff"><circle cx="30" cy="42" r="3.2"/><circle cx="41" cy="42" r="3.2"/><circle cx="52" cy="42" r="3.2"/></g>
+<path d="M58 46h42a8 8 0 0 1 8 8v14a8 8 0 0 1-8 8h-6v8l-9-8H58a8 8 0 0 1-8-8V54a8 8 0 0 1 8-8Z" fill="#fff" stroke="#0072b2" stroke-width="3"/>
+<path d="M69 61l6 6 12-12" fill="none" stroke="#009e73" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Comprendre et agir : l'accompagnement</h3><ul><li><b>Éducation thérapeutique</b> aux 4 moments clés&nbsp;: au diagnostic, chaque année, à l'arrivée d'une complication, lors d'un changement de vie ou de soins.</li><li>Des objectifs fixés <b>avec</b> le patient, l'entretien motivationnel, l'aide à l'arrêt du tabac.</li><li>Repérer une détresse liée au diabète ou une dépression, qui freinent tout le reste.</li></ul></div><div class="pilier" style="--c:#8e4b80;--f:#6e2f63"><svg viewBox="0 0 120 96" aria-hidden="true"><circle cx="60" cy="48" r="44" fill="#efe3ee"/>
+<path d="M70 18a26 26 0 1 0 22 40 22 22 0 0 1-22-40Z" fill="#8e4b80"/>
+<g fill="#e6b54a"><path d="M30 26l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/><path d="M96 22l1.4 3.6 3.6 1.4-3.6 1.4L96 32l-1.4-3.6-3.6-1.4 3.6-1.4Z"/><circle cx="24" cy="56" r="2"/></g>
+<g fill="none" stroke="#6e2f63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M86 66h10l-10 10h10"/><path d="M100 50h7l-7 7h7"/></g>
+<path d="M18 84h84" stroke="#d6bcd2" stroke-width="3" stroke-linecap="round"/></svg><h3>Bien dormir</h3><ul><li>Des nuits <b>ni trop courtes ni trop longues</b>&nbsp;: dormir 5 à 6 heures ou moins, plus de 8 à 9 heures, ou mal (endormissement difficile, réveils) augmente le risque de diabète de type 2.</li><li>Rechercher un <b>syndrome d'apnées du sommeil</b> (ronflements, pauses respiratoires, somnolence le jour), fréquent en cas d'obésité.</li><li>Le sommeil compte avec l'activité et le temps assis&nbsp;: ce sont les comportements des 24 heures.</li></ul></div></div>
+<div class="note"><b>À l'hôpital</b>&nbsp;: le séjour est l'occasion d'en parler, de proposer une consultation de diététique, un programme d'éducation thérapeutique ou une activité physique adaptée, et de l'écrire dans le courrier de sortie.</div>
+<div class="sources"><b>Sources</b><p>Colberg SR et al. Physical activity/exercise and diabetes&nbsp;: a position statement of the American Diabetes Association. <i>Diabetes Care</i> 2016;39:2065-79.</p>
+<p>Evert AB et al. Nutrition therapy recommendations for the management of adults with diabetes. <i>Diabetes Care</i> 2014;37 Suppl 1:S120-43.</p>
+<p>Powers MA et al. Diabetes self-management education and support in type 2 diabetes&nbsp;: a joint position statement of the ADA, the AADE and the Academy of Nutrition and Dietetics. <i>Diabetes Care</i> 2015;38:1372-82.</p>
+<p>Cappuccio FP et al. Quantity and quality of sleep and incidence of type 2 diabetes&nbsp;: a systematic review and meta-analysis. <i>Diabetes Care</i> 2010;33:414-20.</p>
+<p>Davies MJ et al. Management of hyperglycemia in type 2 diabetes, 2022. A consensus report by the ADA and the EASD. <i>Diabetes Care</i> 2022;45:2753-86.</p></div>
+<div class="pied"><span>Îlot · entrepôt de données du diabète à l'hôpital · projet pédagogique du M2 MODES, Université Paris Cité, 2026. Fiche de démonstration fondée sur les recommandations citées&nbsp;: elle ne remplace pas le protocole de l'établissement.</span><span>Îlot&nbsp;·&nbsp;2026</span></div>
+</div>
+<div class="page">
+<div class="tete"><div class="sur">Traitement · fiche pratique · 2/2</div><h1>Les médicaments, à l'époque des données</h1>
+<p class="chapeau">Les séjours de la base ont lieu entre 2011 et 2019 environ, les trois quarts entre 2012 et 2016&nbsp;: l'algorithme en vigueur est celui de la position commune américaine et européenne (ADA et EASD) de 2012, mise à jour en 2015.</p></div>
+<div class="reperes"><div class="repere"><b>&lt; 7&nbsp;%</b><span>HbA1c pour la plupart</span><small>plus stricte (6 à 6,5&nbsp;%) ou plus souple (7,5 à 8&nbsp;%) selon l'âge, les comorbidités et le risque d'hypoglycémie</small></div>
+<div class="repere"><b>3 mois</b><span>pour juger un traitement</span><small>cible non atteinte&nbsp;: passer à l'étape suivante</small></div>
+<div class="repere"><b>Metformine</b><span>en première intention</span><small>sauf contre-indication ou intolérance</small></div></div>
+<div class="algo">
+<div class="rail"><i>0</i><b></b></div><div class="etape"><div class="vie">Mode de vie&nbsp;: bouger, manger mieux, comprendre et agir, bien dormir — à chaque étape</div></div>
+<div class="rail"><i>1</i><b></b></div><div class="etape"><h4>Monothérapie <small>· au diagnostic</small></h4><p><span class="metfo">Metformine</span>&nbsp; efficacité forte, peu d'hypoglycémies, neutre ou favorable sur le poids&nbsp;; troubles digestifs, prudence si le rein est atteint.</p></div>
+<div class="rail"><i>2</i><b></b></div><div class="etape"><h4>Bithérapie <small>· HbA1c au-dessus de la cible après 3 mois</small></h4><p>Metformine + <b>une</b> classe, choisie selon le patient (efficacité, hypoglycémies, poids, effets indésirables, coût)&nbsp;:</p>
+<div class="classes"><div class="classe" style="--k:#e8835a"><b>Sulfamide</b>efficacité forte<br><span>hypoglycémies, prise de poids</span></div><div class="classe" style="--k:#c9a227"><b>Glitazone</b>efficacité forte<br><span>prise de poids, œdèmes, insuffisance cardiaque</span></div><div class="classe" style="--k:#56b4e9"><b>iDPP-4</b>efficacité moyenne<br><span>neutre sur le poids, peu d'effets</span></div><div class="classe" style="--k:#3a7d7c"><b>iSGLT2</b>efficacité moyenne<br><span>perte de poids, infections génitales, déshydratation</span></div><div class="classe" style="--k:#009e73"><b>aGLP-1</b>efficacité forte, injectable<br><span>perte de poids, troubles digestifs</span></div><div class="classe" style="--k:#8a5a00"><b>Insuline basale</b>efficacité maximale<br><span>hypoglycémies, prise de poids</span></div></div><p class="passe">L'ordre ne marque pas de préférence. HbA1c ≥ 9&nbsp;%&nbsp;: envisager la bithérapie d'emblée.</p></div>
+<div class="rail"><i>3</i><b></b></div><div class="etape"><h4>Trithérapie <small>· cible non atteinte après 3 mois</small></h4><p>Metformine + deux classes de l'étape 2.</p></div>
+<div class="rail"><i>4</i></div><div class="etape"><h4>Injectables combinés <small>· cible non atteinte après 3 mois</small></h4><p>Insuline basale + insuline rapide aux repas, ou insuline basale + aGLP-1&nbsp;; garder la metformine. Glycémie ≥ 3 à 3,5&nbsp;g/L ou HbA1c ≥ 10 à 12&nbsp;% avec symptômes ou amaigrissement&nbsp;: <b>envisager l'insuline d'emblée</b>.</p></div>
+</div>
+<div class="deux"><div><h3>En France à la même époque (HAS 2013)</h3><ul><li>Metformine d'abord&nbsp;; bithérapie de référence <b>metformine + sulfamide</b>.</li><li>Insuline quand les comprimés ne suffisent plus&nbsp;; aGLP-1 surtout si IMC ≥ 30.</li></ul></div>
+<div class="apres"><h3>Après les données</h3><ul><li><b>2018</b>&nbsp;: iSGLT2 ou aGLP-1 au bénéfice démontré en cas de maladie cardiovasculaire&nbsp;; iSGLT2 en cas d'insuffisance cardiaque ou de maladie rénale chronique.</li><li><b>2022</b>&nbsp;: protection du cœur et du rein et prise en charge du poids au centre.</li></ul></div></div>
+<div class="ilot"><b>Dans l'entrepôt Îlot</b>&nbsp;: sur 275 séjours, insuline dans 115, metformine dans 12, sulfamide dans 9, iDPP-4 dans 1&nbsp;; <b>aucun iSGLT2 ni aGLP-1</b>, encore rares à l'époque. Ce sont les traitements de l'hôpital, pas l'ordonnance de ville&nbsp;: l'hôpital remplace souvent les comprimés par l'insuline.</div>
+<div class="sources"><b>Sources</b><p>Inzucchi SE et al. Management of hyperglycemia in type 2 diabetes&nbsp;: a patient-centered approach. Position statement of the ADA and the EASD. <i>Diabetes Care</i> 2012;35:1364-79.</p>
+<p>Inzucchi SE et al. Management of hyperglycemia in type 2 diabetes, 2015&nbsp;: a patient-centered approach. Update to a position statement of the ADA and the EASD. <i>Diabetes Care</i> 2015;38:140-9.</p>
+<p>Haute Autorité de santé, ANSM. Stratégie médicamenteuse du contrôle glycémique du diabète de type 2. Recommandation de bonne pratique. HAS, 2013.</p>
+<p>Davies MJ et al. Management of hyperglycemia in type 2 diabetes, 2018. A consensus report by the ADA and the EASD. <i>Diabetes Care</i> 2018;41:2669-701.</p></div>
+<div class="pied"><span>Îlot · entrepôt de données du diabète à l'hôpital · projet pédagogique du M2 MODES, Université Paris Cité, 2026. Fiche de démonstration fondée sur les recommandations citées&nbsp;: elle ne remplace pas le protocole de l'établissement.</span><span>Îlot&nbsp;·&nbsp;2026</span></div>
+</div></body></html>
