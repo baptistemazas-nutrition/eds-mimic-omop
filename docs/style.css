@@ -863,3 +863,4 @@ body.projection .tiroir-panneau { padding-bottom: 120px; }
 .e-masque { margin-top: 14px; }
 body.projection .e-noeud { box-shadow: 0 0 0 1px #d6d9e1, 0 8px 22px rgba(15, 29, 58, .1); }
 .e-puces a[aria-current] { color: var(--encre); }
+.e-detail .e-fil { margin-top: 18px; }

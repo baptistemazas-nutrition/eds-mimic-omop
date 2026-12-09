@@ -694,7 +694,7 @@ const SOURCES = { patients: ["Patients", "sexe, âge, décès"], admissions: ["H
   emar: ["Administrations en service (eMAR)", "insulines, antidiabétiques, resucrage : ce qui a été donné"], inputevents: ["Perfusions de réanimation", "insuline intraveineuse, nutrition"],
   pharmacy: ["Pharmacie", "une colonne utile : la fréquence, pour « si besoin »"], omr: ["Mesures de consultation", "poids, taille, IMC, pression artérielle"],
   transfers: ["Mouvements", "les passages aux urgences sans hospitalisation"] };
-const ECARTEES = [["Dictionnaires de codes", "remplacés par les vocabulaires standard", ["d_icd_diagnoses", "d_icd_procedures", "d_hcpcs", "d_labitems"]],
+const ECARTEES = [["Dictionnaires de codes", "remplacés par les vocabulaires standard&nbsp;; seul <code>d_items</code> est gardé, pour nommer les items de réanimation", ["d_icd_diagnoses", "d_icd_procedures", "d_hcpcs", "d_labitems"]],
   ["Facturation", "groupes et actes facturés", ["drgcodes", "hcpcsevents"]],
   ["Hors sujet", "actes, microbiologie, diurèse, dates et ingrédients des perfusions", ["procedures_icd", "microbiologyevents", "outputevents", "procedureevents", "datetimeevents", "ingredientevents"]],
   ["Doublons", "saisie des ordonnances, détail des administrations", ["poe", "poe_detail", "emar_detail"]], ["Identifiants", "soignants et prescripteurs", ["provider", "caregiver"]]];
@@ -855,7 +855,7 @@ function carte(n) {
   if (!carteFaite) { scene(); sources(); vocabulaires(); schema(); detailEtl(); voies(); coucheFlux(); qualite(); requetes(); carteFaite = true; }
   const k = PARTIES_E[n] ? +n : 0, avant = partieE, sc = $("#e-scene"), de = $("#e-detail");
   partieE = k;
-  sc.hidden = !!k; de.hidden = !k; $("#e-chapeau").hidden = !!k;
+  sc.hidden = !!k; de.hidden = !k; $("#e-entete").hidden = !!k;
   sc.classList.remove("zoom");
   if (k) {
     document.querySelectorAll(".e-partie").forEach(p => p.hidden = +p.dataset.e !== k);
