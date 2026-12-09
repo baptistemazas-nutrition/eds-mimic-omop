@@ -317,7 +317,7 @@ function fermerPatient() {
 
 function dossierPatient(sej, i) {
   const d = sej[sej.length - 1], P = mesuresDe(d.num), pds = P.filter(x => x.type === "poids"), hb = P.filter(x => x.type === "hba1c");
-  const imc = sej.map(x => x.imc).find(v => v && v < 100), span = d.j0 + d.duree, deces = sej.find(x => x.deces), ko = sej.reduce((n, x) => n + nbKo(x), 0);
+  const imc = sej.map(x => x.imc).find(v => v && v < 100), span = d.j0 + d.duree, deces = sej.find(x => x.deces), ko = sej.filter(nbKo).length;
   const co = [...new Set(sej.flatMap(comorbidites))].filter(k => k !== "situation d'obésité");
   const evol = (l, f) => l.length > 1 ? `${f(l[0].v)} → ${f(l[l.length - 1].v)} <span class="petit">en ${dans(l[l.length - 1].j - l[0].j)}</span>` : l.length ? f(l[0].v) : '<span class="petit">aucune mesure</span>';
   dossier = { sej, i: -1, P };
@@ -328,7 +328,7 @@ function dossierPatient(sej, i) {
         <p>${sej[0].sexe === "F" ? "Femme" : "Homme"}, ${sej[0].age}&nbsp;ans au premier séjour · ${sej.length} séjour${sej.length > 1 ? "s" : ""}${sej.length > 1 ? ` en ${dans(span)}` : ""}</p>
         <div class="dos-puces"><span>${libTerrain(d)}</span>${imc ? `<span class="${imc >= 30 ? "fort" : ""}">IMC ${fr.format(imc)}${imc >= 30 ? " · situation d'obésité" : ""}</span>` : ""}${co.map(k => `<span>${k}</span>`).join("")}${deces ? `<span class="deces">décès à l'hôpital, séjour ${deces.rang}</span>` : ""}</div></div>
       <dl class="dos-chiffres"><div><dt>Poids</dt><dd>${evol(pds, kg)}</dd></div><div><dt>HbA1c</dt><dd>${evol(hb, v => `${fr.format(v)}&nbsp;%`)}</dd></div>
-        <div><dt>Indicateurs à revoir</dt><dd>${ko ? `${ko} sur ${sej.length} séjour${sej.length > 1 ? "s" : ""}` : "aucun"}</dd></div></dl></header>
+        <div><dt>Indicateurs à revoir</dt><dd>${ko ? `${ko} séjour${ko > 1 ? "s" : ""} sur ${sej.length}` : "aucun"}</dd></div></dl></header>
     <section class="carte dos-histoire"><div class="dh-tete"><h3>Histoire du patient</h3>
         <p class="note">Chaque bloc est un séjour&nbsp;: cliquez dessus, ou passez de l'un à l'autre avec les flèches, le clavier (← →) ou en balayant.</p></div>
       <div class="dh-graphe"><button type="button" class="dh-fl" data-pas="-1" aria-label="Séjour précédent">‹</button><div class="fig" id="fig-parcours"></div><button type="button" class="dh-fl" data-pas="1" aria-label="Séjour suivant">›</button></div>
@@ -452,6 +452,7 @@ function frise(s, presc, P = []) {
     .concat((F.n[id] || []).map(([h0, h1, type]) => ({ j0: h0 / 24, j1: h1 / 24, type: `nutrition ${type}`, lib: `Nutrition ${type}`, poso: "", ligne: "Nutrition" })));
   const rea = (F.l[id] || []).filter(l => l[2] === "réanimation").map(([h0, h1]) => ({ j0: h0 / 24, j1: h1 / 24 }));
   const ymax = Math.max(4, ...g.map(x => x.v)) * 1.05, xs = { scale: { domain: [Math.min(0, ...g.map(x => x.j)), Math.max(fin, ...g.map(x => x.j), ...a.map(x => x.j))] } };
+  const [d0, d1] = xs.scale.domain, marge = 0.06 * (d1 - d0);
   legende($("#legende-frise"), [["Glycémie veineuse", C.encre, "rond"], ["Capillaire", "#8a93a1", "rond"], ["Gaz du sang", "#c2c8d2", "rond"], ["Réanimation", C.rea],
     ["Insuline rapide", "#f2c45c"], ["Basale", C.ambre], ["IV continue", "#8a5a00"], ["Resucrage", C.orange], ["Antidiabétique oral", C.bleu], ["Nutrition", C.nutri]]);
   const etiquette = "'J' + floor(datum.value) + (datum.value % 1 ? ' ' + round((datum.value % 1) * 24) + ' h' : '')";
@@ -478,8 +479,8 @@ function frise(s, presc, P = []) {
       { data: { values: a }, mark: { type: "tick", thickness: 2.5, bandSize: 18 }, encoding: { x: { field: "j", type: "quantitative", ...xs }, y: { field: "ligne", type: "nominal", sort: LIGNES_FRISE },
           color: { field: "type", type: "nominal", scale: { domain: Object.keys(DONNES), range: Object.values(DONNES) } },
           tooltip: [{ field: "quand", title: "Moment" }, { field: "lib", title: "Donné" }, { field: "dose", title: "Dose" }, { field: "type", title: "Classe" }] } },
-      { data: { values: pds.length ? pds : [{ j: xs.scale.domain[0], t: "pas de pesée pendant le séjour", ligne: "Poids" }] }, mark: { type: "text", align: pds.length ? "center" : "left", fontSize: 12, fontWeight: pds.length ? 700 : 400 },
-        encoding: { x: { field: "j", type: "quantitative", ...xs }, y: { field: "ligne", type: "nominal", sort: LIGNES_FRISE }, text: { field: "t" }, color: { value: pds.length ? C.encre : C.clair },
+      { data: { values: pds.length ? pds.map(p => ({ ...p, jt: Math.min(Math.max(p.j, d0 + marge), d1 - marge) })) : [{ jt: d0, t: "pas de pesée pendant le séjour", ligne: "Poids" }] }, mark: { type: "text", align: pds.length ? "center" : "left", fontSize: 12, fontWeight: pds.length ? 700 : 400 },
+        encoding: { x: { field: "jt", type: "quantitative", ...xs }, y: { field: "ligne", type: "nominal", sort: LIGNES_FRISE }, text: { field: "t" }, color: { value: pds.length ? C.encre : C.clair },
           ...(pds.length ? { tooltip: [{ field: "t", title: "Poids" }, { field: "ou", title: "Mesure" }] } : {}) } }],
       resolve: { scale: { color: "independent" } } }],
     resolve: { scale: { x: "shared", color: "independent" } }, spacing: 6, padding: { left: 12, right: 8, top: 4, bottom: 4 } });
