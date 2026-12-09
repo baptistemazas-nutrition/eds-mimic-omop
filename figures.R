@@ -36,12 +36,12 @@ d$p <- 100 * d$n / ave(d$n, d$lieu, FUN = sum)
 marches <- rbind(d, transform(d[!duplicated(d$lieu, fromLast = TRUE), ], x = x + 0.1))
 haut <- max(d$p) * 1.15
 total <- tapply(d$n, d$lieu, sum)
-sup2 <- 100 * tapply(d$n * (d$x >= 2), d$lieu, sum) / total
+sup <- 100 * tapply(d$n * (d$x >= 2.5), d$lieu, sum) / total
 fb <- ggplot(d, aes(x, p, colour = lieu)) +
   geom_rect(aes(xmin = x, xmax = x + 0.1, ymin = 0, ymax = p, fill = lieu), colour = NA, alpha = 0.15) +
   geom_step(data = marches, linewidth = 0.5) +
-  geom_vline(xintercept = c(0.7, 2, 2.5), colour = gris, linewidth = 0.3, linetype = "33") +
-  annotate("text", x = c(0.7, 2, 2.5) + 0.04, y = haut, label = c("0,70", "2,00", "2,50"), hjust = 0, vjust = 1, size = 7 / .pt, colour = gris) +
+  geom_vline(xintercept = c(0.7, 2.5), colour = gris, linewidth = 0.3, linetype = "33") +
+  annotate("text", x = c(0.7, 2.5) + 0.04, y = haut, label = c("0,70", "2,50"), hjust = 0, vjust = 1, size = 7 / .pt, colour = gris) +
   annotate("text", x = 4.08, y = haut * c(0.48, 0.73), hjust = 1, size = 7.5 / .pt, colour = c(encre, bleu), lineheight = 1,
            label = sprintf("%s\n(n = %s)", names(total), nombre(total))) +
   scale_colour_manual(values = c(encre, bleu), guide = "none") +
@@ -49,7 +49,7 @@ fb <- ggplot(d, aes(x, p, colour = lieu)) +
   scale_x_continuous(limits = c(0, 4.1), breaks = c(0, 0.7, 2, 2.5, 4), labels = c("0", "0,7", "2", "2,5", "≥ 4"), expand = c(0, 0)) +
   scale_y_continuous(limits = c(0, haut), expand = c(0, 0)) +
   labs(x = "Glycémie (g/L)", y = "% des glycémies du groupe",
-       title = sprintf("%.0f %% des glycémies de réanimation\natteignent 2 g/L, %.0f %% ailleurs", sup2[1], sup2[2]))
+       title = sprintf("%.0f %% des glycémies de réanimation\natteignent 2,5 g/L, %.0f %% ailleurs", sup[1], sup[2]))
 ggsave(file.path(sorties, "figure_1.png"), fa + fb + plot_layout(widths = c(1.05, 1)) + plot_annotation(tag_levels = "a"),
        width = 6.7, height = 2.9, dpi = 300, bg = "white")
 
