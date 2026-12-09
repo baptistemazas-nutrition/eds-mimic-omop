@@ -1,5 +1,5 @@
 patients.csv	person			Une ligne par patient ; identifiant re-pseudonymisé, correspondance gardée en zone d’alimentation ; origine ethnique (admissions.race) non chargée : minimisation
-patients.csv	person	subject_id	person_id	Rang de sha256(sel + subject_id)
+patients.csv	person	subject_id	person_id	Rang du pseudonyme HMAC-SHA256(clé secrète, subject_id) ; la clé reste hors du dépôt
 patients.csv	person	subject_id	person_source_value	« P » suivi des 10 premiers caractères de l’empreinte
 patients.csv	person	gender	gender_concept_id	M → 8507, F → 8532 (alignements/demographie.csv)
 patients.csv	person	gender	gender_source_value	
