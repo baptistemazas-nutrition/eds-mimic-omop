@@ -1,4 +1,4 @@
-for (p in c("duckdb", "jsonlite", "ggplot2", "patchwork")) if (!requireNamespace(p, quietly = TRUE)) install.packages(p)
+for (p in c("duckdb", "openssl", "jsonlite", "ggplot2", "patchwork")) if (!requireNamespace(p, quietly = TRUE)) install.packages(p)
 library(DBI)
 if (exists("con") && dbIsValid(con)) dbDisconnect(con)
 mimic <- path.expand(Sys.getenv("MIMIC", "~/Recherche/donnees/brutes/mimic-iv-demo-2.2/mimic-iv-clinical-database-demo-2.2"))

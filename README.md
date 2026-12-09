@@ -17,7 +17,7 @@ Projet de l'UE Entrepôts de données de santé (M2 MODES, Université Paris Cit
 | Organisation | Quels services prioriser pour améliorer la qualité des soins ? Chaque indicateur se lit aussi par service et selon l'âge, le sexe et la langue | Indicateurs de suivi · par service |
 | Recherche | Après 70 ans, des diabétiques reçoivent-ils encore un sulfamide hypoglycémiant ? | Explorer |
 
-Dans les **indicateurs de suivi**, un clic sur un indicateur donne la liste des patients concernés : service, caractéristiques du patient (âge et sexe, comorbidités, traitement), critère non rempli en rose, service à contacter (coordonnées fictives, message prérempli avec une fiche pratique jointe, sans envoi réel) et suivi de chaque alerte (à traiter, traitée). Un clic sur un patient ouvre son dossier : l'histoire du patient (séjours, poids et HbA1c sur une même frise), puis chaque séjour, avec ses indicateurs, ses diagnostics traduits et classés, et la frise des glycémies et des traitements. **Explorer** compte les séjours et les patients qui répondent à des critères, puis les liste avec leurs indicateurs de suivi ; un clic ouvre le dossier du patient. L'onglet **Entrepôt** montre sa construction en un schéma : 1 sources, 2 transformation et alignement, 3 couche diabète, 4 qualité, 5 interrogation ; un clic sur chaque partie l'ouvre en détail, jusqu'aux champs de chaque table.
+Dans les **indicateurs de suivi**, un clic sur un indicateur donne la liste des patients concernés : service, caractéristiques du patient (âge et sexe, comorbidités, traitement), critère non rempli en rose, service à contacter (coordonnées fictives, message prérempli avec une fiche pratique jointe, sans envoi réel) et suivi de chaque alerte (à traiter, traitée). Un clic sur un patient ouvre son dossier : ses caractéristiques au séjour choisi (âge, diabète, comorbidités, DFG, traitements), des flèches pour passer d'un séjour à l'autre, les diagnostics traduits et classés, puis le séjour sur une frise : une glycémie par heure, la réanimation en gris, l'insuline (rapide, lente, IV continue ou non typée), le resucrage, les antidiabétiques oraux, la nutrition, le poids et l'HbA1c. **Explorer** compte les séjours et les patients qui répondent à des critères, puis les liste avec leurs indicateurs de suivi ; un clic ouvre le dossier du patient. L'onglet **Entrepôt** montre sa construction en un schéma : 1 sources, 2 transformation et alignement, 3 couche diabète, 4 qualité, 5 interrogation ; un clic sur chaque partie l'ouvre en détail, jusqu'aux champs de chaque table.
 
 ## Lancer dans RStudio
 
@@ -32,7 +32,7 @@ Dans les **indicateurs de suivi**, un clic sur un indicateur donne la liste des 
 | `exporter.R` | Extrait de l'entrepôt les données du site | `docs/donnees.json` et `docs/donnees.js` (le site, même sans serveur) |
 | `figures.R` | Dessine les figures du rapport (ggplot2) | `sorties/figure_1.png`, `sorties/figure_2_volumetrie.png` |
 
-Les paquets manquants (`duckdb`, `jsonlite`, `ggplot2`, `patchwork`) s'installent au premier lancement. **Toute la logique est en SQL**, exécutée par DuckDB : R ne fait que l'orchestrer.
+Les paquets manquants (`duckdb`, `openssl`, `jsonlite`, `ggplot2`, `patchwork`) s'installent au premier lancement. La clé de pseudonymisation (32 octets aléatoires) est lue dans la variable d'environnement `CLE_PSEUDO` ; à défaut, elle est créée au premier lancement dans `sorties/.cle`, hors du dépôt Git : gardez-la à part, avec un accès restreint. **Toute la logique est en SQL**, exécutée par DuckDB : R ne fait que l'orchestrer.
 
 ## Les étapes de l'ETL (dossier `sql/`)
 
@@ -41,7 +41,7 @@ Les paquets manquants (`duckdb`, `jsonlite`, `ggplot2`, `patchwork`) s'installen
 | `00_ddl_omop_5_4.sql` | Tables OMOP CDM 5.4 officielles (OHDSI) |
 | `01_brut.sql` | Zone d'alimentation : copie des 13 tables sources retenues, sans transformation |
 | `02_alignements.sql` | Nos alignements vérifiés dans Athena, et les correspondances OHDSI de la biologie et des unités |
-| `10_personnes.sql` | PERSON : identifiants re-pseudonymisés (SHA-256 salé) ; origine ethnique non chargée (minimisation) |
+| `10_personnes.sql` | PERSON : identifiants re-pseudonymisés par HMAC-SHA256 (pseudonyme de 16 caractères) ; origine ethnique non chargée (minimisation) |
 | `11_sejours.sql` | VISIT_OCCURRENCE (hospitalisations et urgences sans hospitalisation), VISIT_DETAIL (réanimation, services), DEATH |
 | `20_diagnostics.sql` | CIM-9 et CIM-10 vers SNOMED (« Maps to ») ; le domaine du concept standard choisit la table |
 | `21_mesures.sql` | MEASUREMENT : biologie (LOINC), glycémies de réanimation sans les copies du laboratoire, poids, taille, IMC (valeurs impossibles, hors de 10 à 100 kg/m², écartées), pression artérielle |
@@ -58,7 +58,7 @@ Les paquets manquants (`duckdb`, `jsonlite`, `ggplot2`, `patchwork`) s'installen
 ## Le dépôt
 
 - `requetes/` : Q1 à Q3, chacune écrite sur les codes sources puis sur les concepts standard (partie 5 de l'onglet Entrepôt) ; Q4 et Q5, questions cliniques posées à la couche diabète pour le rapport.
-- `alignements/` : nos alignements (une ligne par terme source, avec statut et justification), la traduction française des 936 libellés de diagnostics (`diagnostics_fr.csv`, faite avec l'aide de Claude pour le dossier patient du site, à relire) et ceux de l'ETL OHDSI de MIMIC-IV (`ohdsi/`).
+- `alignements/` : nos alignements (une ligne par terme source, avec statut et justification), la traduction française des 936 libellés de diagnostics (`traduction/diagnostics_fr.csv`, faite avec l'aide de Claude pour le dossier patient du site, à relire) et ceux de l'ETL OHDSI de MIMIC-IV (`ohdsi/`).
 - `outils/` : le scan WhiteRabbit des 13 tables (`whiterabbit/ScanReport.xlsx`) et la spécification Rabbit-in-a-Hat (`rabbit-in-a-hat/ETL_eds_mimic_omop.pdf` : 21 correspondances de tables, 84 de champs).
 - `docs/` : le site, publié tel quel par GitHub Pages ; il s'ouvre aussi sans connexion, en double-cliquant sur `docs/index.html`. `docs/fiches/` : les cinq fiches pratiques (hypoglycémie, hyperglycémie, dépistage, suivi du diabète, prise en charge du diabète de type 2 avec l'algorithme de l'époque), en HTML et en PDF.
 - `sorties/` : créé par les scripts, jamais versionné. `alimentation.duckdb` garde les identifiants MIMIC : **ne pas diffuser**.

@@ -88,14 +88,15 @@ for (k in c("complications", "classes")) sejours[[k]] <- lapply(sejours[[k]], fu
 heures <- function(t, debut = "v.visit_start_datetime") sprintf("round((epoch(%s) - epoch(%s)) / 3600, 2)", t, debut)
 ens <- function(e) sprintf("(SELECT concept_id FROM theme.ensemble WHERE ensemble = '%s')", e)
 frise <- lapply(list(
-  g = paste("SELECT g.visit_occurrence_id,", heures("g.t"), ", round(g.v / 100, 2),
-                    CASE c.concept_code WHEN '41653-7' THEN 'capillaire' WHEN '2339-0' THEN 'gaz du sang' ELSE 'veineuse' END
-             FROM theme.glycemie g JOIN omop.measurement m USING (measurement_id) JOIN omop.concept c ON c.concept_id = m.measurement_concept_id
-             JOIN omop.visit_occurrence v ON v.visit_occurrence_id = g.visit_occurrence_id ORDER BY ALL"),
+  g = paste("SELECT g.visit_occurrence_id,", heures("CASE WHEN min(g.v) < 70 THEN arg_min(g.t, g.v) ELSE arg_max(g.t, g.v) END"), ",
+                    round(CASE WHEN min(g.v) < 70 THEN min(g.v) ELSE max(g.v) END / 100, 2)
+             FROM theme.glycemie g JOIN omop.visit_occurrence v USING (visit_occurrence_id)
+             GROUP BY g.visit_occurrence_id, v.visit_start_datetime, date_trunc('hour', g.t) ORDER BY ALL"),
   a = paste("SELECT d.visit_occurrence_id,", heures("d.drug_exposure_start_datetime"), ",
                     CASE WHEN a.ensemble = 'resucrage' THEN 'resucrage' WHEN d.drug_concept_id IN", ens("antidiabetique_non_insuline"), "THEN 'antidiabétique oral'
                          WHEN a.drug_exposure_id IS NULL THEN 'insuline pour hyperkaliémie'
                          WHEN d.route_source_value = 'IV' AND d.drug_exposure_end_datetime > d.drug_exposure_start_datetime + INTERVAL 1 MINUTE THEN 'insuline IV continue'
+                         WHEN d.drug_source_value = 'Insulin' THEN 'insuline non typée'
                          WHEN regexp_matches(c.concept_name, 'glargine|isophane|detemir|degludec') THEN 'insuline basale' ELSE 'insuline rapide' END,
                     d.drug_source_value, round(d.quantity, 1), d.dose_unit_source_value
              FROM omop.drug_exposure d JOIN omop.concept c ON c.concept_id = d.drug_concept_id JOIN omop.visit_occurrence v USING (visit_occurrence_id)
@@ -118,7 +119,7 @@ frise <- lapply(list(
   d = "SELECT o.visit_occurrence_id, coalesce(f.libelle_fr, c.concept_name), o.condition_source_value, o.condition_status_concept_id = 32902,
               s.vocabulary_id = 'ICD9CM'
        FROM omop.condition_occurrence o LEFT JOIN omop.concept c ON c.concept_id = o.condition_concept_id
-       LEFT JOIN 'alignements/diagnostics_fr.csv' f ON f.concept_id = o.condition_concept_id
+       LEFT JOIN 'alignements/traduction/diagnostics_fr.csv' f ON f.concept_id = o.condition_concept_id
        LEFT JOIN omop.concept s ON s.concept_id = o.condition_source_concept_id
        ORDER BY 1, o.condition_status_concept_id, o.condition_occurrence_id",
   h = paste("SELECT v.visit_occurrence_id, round((epoch(m.measurement_datetime) - epoch(v.visit_start_datetime)) / 86400), m.value_as_number

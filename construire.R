@@ -5,9 +5,15 @@ dir.create(sorties, showWarnings = FALSE)
 unlink(Sys.glob(file.path(sorties, "*.duckdb*")))
 con <- entrepot(ecrire = TRUE)
 dbExecute(con, "ATTACH ':memory:' AS voc")
-sel <- file.path(sorties, ".sel")
-if (!file.exists(sel)) writeLines(gsub("-", "", dbGetQuery(con, "SELECT uuid()::VARCHAR")[[1]]), sel)
-valeurs <- c(source = normalizePath(mimic, "/"), sel = readLines(sel, warn = FALSE), alignements = normalizePath("alignements", "/"), date = format(Sys.Date()))
+cle <- Sys.getenv("CLE_PSEUDO")
+if (!nzchar(cle)) {
+  f <- file.path(sorties, ".cle")
+  if (!file.exists(f)) writeLines(paste(openssl::rand_bytes(32), collapse = ""), f)
+  cle <- readLines(f, warn = FALSE)
+}
+id <- dbGetQuery(con, sprintf("SELECT subject_id FROM '%s/hosp/patients.csv.gz'", mimic))$subject_id
+duckdb::duckdb_register(con, "pseudonymes", data.frame(subject_id = id, pseudonyme = paste0("P", substr(openssl::sha256(as.character(id), key = cle), 1, 16))))
+valeurs <- c(source = normalizePath(mimic, "/"), alignements = normalizePath("alignements", "/"), date = format(Sys.Date()))
 
 executer <- function(f) {
   s <- paste(readLines(f, encoding = "UTF-8"), collapse = "\n")
