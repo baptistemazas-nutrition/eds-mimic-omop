@@ -42,7 +42,7 @@ sejours <- q("
 WITH hypo AS (SELECT visit_occurrence_id, count(*) n, count(*) FILTER (WHERE resucrage_1h) r, count(*) FILTER (WHERE v < 54) s,
                      count(*) FILTER (WHERE v < 54 AND resucrage_1h) sr,
                      count(*) FILTER (WHERE v < 54 AND controle_1h) sc FROM theme.hypoglycemie GROUP BY 1)
-SELECT s.visit_occurrence_id AS id, p.person_source_value AS patient,
+SELECT s.visit_occurrence_id AS id, p.person_source_value AS patient, p.person_id::INT AS num,
        row_number() OVER (PARTITION BY s.person_id ORDER BY s.debut, s.visit_occurrence_id)::INT AS rang, count(*) OVER (PARTITION BY s.person_id)::INT AS sejours,
        year(s.debut) - p.year_of_birth AS age, CASE p.gender_concept_id WHEN 8532 THEN 'F' ELSE 'M' END AS sexe,
        v.visit_concept_id = 262 AS urgences, round((epoch(s.fin) - epoch(s.debut)) / 86400, 1) AS duree, s.passage_reanimation AS rea,

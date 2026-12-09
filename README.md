@@ -10,14 +10,14 @@ Projet de l'UE Entrepôts de données de santé (M2 MODES, Université Paris Cit
 
 | Usage | Question | Vue du site |
 | --- | --- | --- |
-| Sécurité | Les hypoglycémies sévères (< 0,54 g/L) sont-elles resucrées et recontrôlées dans l'heure ? | Indicateurs · hypoglycémie |
-| Qualité | Une glycémie ≥ 2,5 g/L est-elle suivie d'insuline dans les 6 heures ? | Indicateurs · hyperglycémie |
-| Dépistage | Quels patients sans diabète connu ont une glycémie pathologique, sans HbA1c ? | Indicateurs · dépistage |
-| Suivi du diabète | HbA1c récente, complications, traitements, bilan cardio-rénal (HAS 2024) | Indicateurs · diabète |
-| Organisation | Quels services prioriser ? Chaque indicateur se lit aussi par service, secteur, réanimation, langue, âge et sexe | Indicateurs · par service |
-| Recherche | Après 70 ans, des diabétiques reçoivent-ils encore un sulfamide hypoglycémiant plutôt que de l'insuline ? | Explorer |
+| Sécurité | Les hypoglycémies sévères (< 0,54 g/L) sont-elles resucrées et recontrôlées ? | Indicateurs de suivi · hypoglycémie |
+| Qualité | Une hyperglycémie majeure (≥ 2,5 g/L) est-elle traitée à temps ? | Indicateurs de suivi · hyperglycémie |
+| Dépistage | Quels patients sans diabète connu ne sont pas traités ? | Indicateurs de suivi · dépistage |
+| Suivi du diabète | Les patients diabétiques ont-ils leur bilan de suivi ? (HAS 2024, ADA 2026) | Indicateurs de suivi · diabète |
+| Organisation | Quels services prioriser pour améliorer la qualité des soins ? Chaque indicateur se lit aussi par service et selon l'âge, le sexe et la langue | Indicateurs de suivi · par service |
+| Recherche | Après 70 ans, des diabétiques reçoivent-ils encore un sulfamide hypoglycémiant ? | Explorer |
 
-L'**audit rétrospectif** liste les séjours qui s'écartent de huit critères, en trois familles : hypoglycémie, hyperglycémie, standard de prise en charge.
+Dans les **indicateurs de suivi**, un clic sur un indicateur donne la liste des patients concernés : service, caractéristiques du patient (âge et sexe, comorbidités, traitement), critère non rempli entouré en rouge, service à contacter (coordonnées fictives, message prérempli avec une fiche pratique jointe, sans envoi réel) et suivi de chaque alerte (à traiter, traitée). Un clic sur un patient ouvre le détail de son séjour, avec la frise des glycémies et des traitements. **Explorer** compte les séjours et les patients qui répondent à des critères, puis les liste avec leurs indicateurs de suivi.
 
 ## Lancer dans RStudio
 
@@ -60,7 +60,7 @@ Les paquets manquants (`duckdb`, `jsonlite`, `ggplot2`, `patchwork`) s'installen
 - `requetes/` : les 5 questions, chacune écrite sur les codes sources puis sur les concepts standard.
 - `alignements/` : nos alignements (une ligne par terme source, avec statut et justification) et ceux de l'ETL OHDSI de MIMIC-IV (`ohdsi/`).
 - `outils/` : le scan WhiteRabbit des 13 tables (`whiterabbit/ScanReport.xlsx`) et la spécification Rabbit-in-a-Hat (`rabbit-in-a-hat/ETL_eds_mimic_omop.pdf` : 21 correspondances de tables, 84 de champs).
-- `docs/` : le site, publié tel quel par GitHub Pages ; il s'ouvre aussi sans connexion, en double-cliquant sur `docs/index.html`.
+- `docs/` : le site, publié tel quel par GitHub Pages ; il s'ouvre aussi sans connexion, en double-cliquant sur `docs/index.html`. `docs/fiches/` : les quatre fiches pratiques (hypoglycémie, hyperglycémie, dépistage, suivi du diabète), en HTML et en PDF.
 - `sorties/` : créé par les scripts, jamais versionné. `alimentation.duckdb` garde les identifiants MIMIC : **ne pas diffuser**.
 
 ## Licences et références
