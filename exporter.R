@@ -217,6 +217,35 @@ donnees <- list(
                                 WHERE h.person_id = g.person_id AND h.measurement_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble = 'hba1c')
                                 AND h.measurement_datetime BETWEEN g.t - INTERVAL 90 DAY AND g.t + INTERVAL 90 DAY))
                        FROM theme.glycemie_hors_sejour g LEFT JOIN theme.patient t USING (person_id) GROUP BY 1 ORDER BY 2 DESC, 1"),
+  couche_verif = as.list(q("SELECT
+      (SELECT count(*) FROM omop.measurement WHERE measurement_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble = 'glycemie')) AS gl_omop,
+      (SELECT count(*) FROM omop.measurement WHERE measurement_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble = 'glycemie')
+         AND value_as_number NOT BETWEEN 10 AND 1500) AS gl_bornes,
+      (SELECT count(*) FROM omop.measurement WHERE measurement_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble = 'glycemie')
+         AND value_as_number IS NULL) AS gl_vide,
+      (SELECT count(*) FROM theme.glycemie) AS gl, (SELECT count(*) FILTER (WHERE origine = 'capillaire') FROM theme.glycemie) AS gl_cap,
+      (SELECT count(*) FROM theme.glycemie_hors_sejour) AS gl_hors,
+      (SELECT count(*) FROM omop.drug_exposure d JOIN theme.ensemble e ON e.concept_id = d.drug_concept_id AND e.ensemble IN ('insuline', 'resucrage')
+         WHERE d.drug_type_concept_id = 32818) AS adm_omop,
+      (SELECT count(*) FROM theme.administration) AS adm, (SELECT count(*) FILTER (WHERE ensemble = 'insuline') FROM theme.administration) AS adm_ins,
+      (SELECT count(DISTINCT visit_occurrence_id) FROM theme.glycemie WHERE v >= 250) AS hyper_att, (SELECT count(*) FROM theme.hyperglycemie_majeure) AS hyper,
+      (SELECT count(*) FROM theme.sejour WHERE sup250) AS hyper_sej,
+      (SELECT count(*) FROM theme.glycemie WHERE v < 70) AS hypo_att, (SELECT count(*) FROM theme.hypoglycemie) AS hypo,
+      (SELECT count(*) FROM theme.hypoglycemie WHERE v < 54) AS hypo_sev,
+      (SELECT count(*) FROM omop.visit_occurrence WHERE visit_concept_id IN (9201, 262)) AS sej_att, (SELECT count(*) FROM theme.sejour) AS sej,
+      (SELECT sum(n_glycemies) FROM theme.sejour)::INT AS sej_gl,
+      (SELECT count(*) FROM omop.person) AS pat_att, (SELECT count(*) FROM theme.patient) AS pat, (SELECT count(*) FROM theme.patient WHERE imc IS NOT NULL) AS pat_imc,
+      (SELECT count(*) FROM theme.diabete) AS dia, (SELECT count(DISTINCT visit_occurrence_id) FROM theme.diabete) AS dia_sej,
+      (SELECT count(*) FROM theme.diabete WHERE type_diabete IS NOT NULL) AS dia_type,
+      (SELECT count(DISTINCT ensemble) FROM theme.ensemble) AS ens, (SELECT count(DISTINCT concept_id) FROM theme.ensemble) AS ens_c")),
+  ensembles = q("SELECT ensemble, count(DISTINCT concept_id) FROM theme.ensemble GROUP BY 1 ORDER BY 2 DESC, 1"),
+  ohdsi_bio = q("SELECT m.measurement_source_value, any_value(o.concept_name), any_value(c.concept_code), any_value(c.concept_name), count(*)::INT AS n
+                 FROM omop.measurement m
+                 JOIN read_csv('alignements/ohdsi/gcpt_meas_lab_loinc_mod.csv', all_varchar = true) o ON o.concept_code = m.measurement_source_value
+                 LEFT JOIN omop.concept c ON c.concept_id = m.measurement_concept_id AND m.measurement_concept_id <> 0
+                 WHERE m.measurement_type_concept_id = 32856
+                   AND m.measurement_source_value NOT IN (SELECT code_source FROM alim.etl.alignement_resolu WHERE domaine = 'biologie')
+                 GROUP BY 1 ORDER BY (any_value(c.concept_code) IS NULL), n DESC, 1"),
   riah = lapply(strsplit(paste0(riah[trimws(riah) != ""], "\t."), "\t"), head, -1),
   alignes = q("SELECT domaine, code_source, libelle_source, vocabulaire_cible, code_cible, concept_id_cible, coalesce(nom_athena, libelle_cible),
                       equivalence, statut, justification FROM alim.etl.alignement_resolu ORDER BY domaine, statut, code_source"),
