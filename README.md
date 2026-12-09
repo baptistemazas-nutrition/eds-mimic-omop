@@ -30,7 +30,7 @@ Les **indicateurs de suivi** sont rangés en deux axes, la glycémie pendant le 
 | `construire.R` | Construit l'entrepôt en exécutant les fichiers de `sql/` (une demi-minute) | `sorties/entrepot.duckdb`, fiche d'identité, 25 contrôles qualité |
 | `requetes.R` | Exécute les requêtes Q1 à Q5 de `requetes/` | `sorties/resultats_requetes.md` |
 | `exporter.R` | Extrait de l'entrepôt les données du site | `docs/donnees.json` et `docs/donnees.js` (le site, même sans serveur) |
-| `figures.R` | Dessine les figures du rapport (ggplot2) | `sorties/figure_1.png`, `sorties/figure_2_volumetrie.png` |
+| `figures.R` | Dessine les figures du rapport (ggplot2), à leur taille d'impression (15,9 cm de large) | `sorties/figure_1_architecture.png` (de MIMIC au site, en six étapes), `sorties/figure_2_insuline_glycemies.png` (insuline après 2,5 g/L, avec IC à 95 % ; distribution des glycémies), `sorties/figure_2_volumetrie.png` (volumétrie, pour la diapositive des sources) |
 
 Les paquets manquants (`duckdb`, `openssl`, `jsonlite`, `ggplot2`, `patchwork`) s'installent au premier lancement. La clé de pseudonymisation (32 octets aléatoires) est lue dans la variable d'environnement `CLE_PSEUDO` ; à défaut, elle est créée au premier lancement dans `sorties/.cle`, hors du dépôt Git : gardez-la à part, avec un accès restreint. **Toute la logique est en SQL**, exécutée par DuckDB : R ne fait que l'orchestrer.
 
@@ -39,7 +39,7 @@ Les paquets manquants (`duckdb`, `openssl`, `jsonlite`, `ggplot2`, `patchwork`) 
 | Fichier | Rôle |
 | --- | --- |
 | `00_ddl_omop_5_4.sql` | Tables OMOP CDM 5.4 officielles (OHDSI) |
-| `01_brut.sql` | Zone d'alimentation : copie des 13 tables sources retenues, sans transformation |
+| `01_brut.sql` | Zone d'alimentation : copie des 13 tables sources retenues, sans transformation, sauf l'origine ethnique, jamais copiée |
 | `02_alignements.sql` | Nos alignements vérifiés dans Athena, et les correspondances OHDSI de la biologie et des unités |
 | `10_personnes.sql` | PERSON : identifiants re-pseudonymisés par HMAC-SHA256 (pseudonyme de 16 caractères) ; origine ethnique non chargée (minimisation) |
 | `11_sejours.sql` | VISIT_OCCURRENCE (hospitalisations et urgences sans hospitalisation), VISIT_DETAIL (réanimation, services), DEATH |

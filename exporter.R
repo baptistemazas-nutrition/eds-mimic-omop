@@ -8,7 +8,7 @@ tableau <- function(texte, ...) read.table(text = texte, sep = "|", quote = "", 
 # Tables sources ----
 retenues <- tableau(row.names = 1, "
 patients|tout|PERSON, DEATH
-admissions|tout|VISIT_OCCURRENCE, OBSERVATION_PERIOD, OBSERVATION
+admissions|sans l’origine ethnique|VISIT_OCCURRENCE, OBSERVATION_PERIOD, OBSERVATION
 transfers|lignes du thème|VISIT_OCCURRENCE
 icustays|tout|VISIT_DETAIL
 services|tout|VISIT_DETAIL
