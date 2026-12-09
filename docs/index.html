@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261209-ilot">
+<link rel="stylesheet" href="style.css?v=20261209-entrepot">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317305c'/%3E%3Cpath d='M20 8.5 30 14.25V25.75L20 31.5 10 25.75V14.25Z' fill='none' stroke='%238cc8ef' stroke-width='2'/%3E%3Cg fill='%23e3f0fa'%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='30' cy='14.25' r='3'/%3E%3Ccircle cx='30' cy='25.75' r='3'/%3E%3Ccircle cx='20' cy='31.5' r='3'/%3E%3Ccircle cx='10' cy='25.75' r='3'/%3E%3Ccircle cx='10' cy='14.25' r='3'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.5' fill='%23ff7a45'/%3E%3C/svg%3E">
 <script src="lib/vega.min.js"></script>
 <script src="lib/vega-lite.min.js"></script>
@@ -218,56 +218,46 @@
 <section id="carte" hidden>
   <div class="entete">
     <span class="surtitre">L'entrepôt · démarche et choix</span>
-    <h1>Des données de soins à un entrepôt OMOP interrogeable</h1>
-    <p class="chapeau">Une démarche en six temps&nbsp;: les sources, le modèle cible, les règles de transformation, l'alignement terminologique, la qualité, puis l'interrogation, standardisée ou non.</p>
+    <h1>Des données de soins à un entrepôt interrogeable</h1>
   </div>
   <div class="puces sommaire" id="sommaire"></div>
   <div class="bloc-b ancre" id="e-vue"><div id="vue-ensemble"></div></div>
 
   <div class="bloc ancre" id="e-sources">
     <h2><span class="rang-e">1</span>Sources&nbsp;: 13 tables de MIMIC-IV sur 31</h2>
-    <p class="note">MIMIC-IV demo 2.2&nbsp;: 100 patients désidentifiés d'un hôpital universitaire de Boston, 275 hospitalisations, dates décalées. Minimisation&nbsp;: seules les tables utiles au diabète entrent dans l'entrepôt, et seulement 5 items de la plus grosse.</p>
-    <div class="carte"><div class="legende" id="legende-volumetrie"></div><div class="fig haute" id="fig-volumetrie"></div></div>
-  </div>
-
-  <div class="bloc ancre" id="e-cible">
-    <h2><span class="rang-e">2</span>Modèle cible&nbsp;: OMOP CDM 5.4</h2>
-    <p class="note">Le modèle commun de la communauté OHDSI pour la recherche observationnelle&nbsp;: une table par domaine, des vocabulaires standard et leurs hiérarchies.</p>
-    <div class="grille g2">
-      <div class="carte"><h3>Pourquoi OMOP plutôt que FHIR</h3><ul class="liste">
-        <li><b>Des questions de population</b>, rétrospectives&nbsp;: combien de séjours, en combien d'heures. OMOP est fait pour l'analyse, FHIR pour échanger le dossier d'un patient entre logiciels.</li>
-        <li><b>Des vocabulaires standard et leurs hiérarchies</b>&nbsp;: un seul concept, «&nbsp;Diabetes mellitus&nbsp;», retrouve le diabète codé en CIM-9 comme en CIM-10.</li>
-        <li><b>Une communauté et ses outils</b>&nbsp;: une requête écrite une fois tourne sur toute base OMOP, et les outils d'OHDSI s'appliquent tels quels. Modèle retenu par la Plateforme des données de santé et le réseau européen EHDEN.</li>
-        <li><b>La version 5.4</b>, celle que prennent en charge les outils d'OHDSI, avec son script officiel de création des tables pour DuckDB.</li></ul></div>
-      <div class="carte"><h3>Tables OMOP remplies</h3><p class="note">Lignes chargées dans l'entrepôt</p><div class="tableau"><table id="table-omop"></table></div></div>
+    <p class="note">MIMIC-IV demo 2.2&nbsp;: 100 patients désidentifiés d'un hôpital universitaire de Boston, 275 hospitalisations, dates décalées. Une table n'entre que si une question en a besoin&nbsp;: c'est la minimisation.</p>
+    <div class="grille g3" id="sources"></div>
+    <div class="grille g2 bloc-m">
+      <div class="carte bandeau-info"><b>Le dictionnaire</b><span id="dictionnaire"></span></div>
+      <div class="carte bandeau-info"><b>Les vocabulaires standard</b><span id="vocabulaires"></span></div>
     </div>
   </div>
 
   <div class="bloc ancre" id="e-regles">
-    <h2><span class="rang-e">3</span>Règles de transformation&nbsp;: quelle donnée va dans quelle table</h2>
-    <p class="note">La structure&nbsp;: chaque table et chaque colonne de MIMIC trouve sa place dans OMOP. Spécification Rabbit-in-a-Hat (OHDSI)&nbsp;: 21 correspondances de tables, 84 de champs. Choisissez une table MIMIC à gauche, ou une table OMOP à droite.</p>
+    <h2><span class="rang-e">2</span>Transformation&nbsp;: chaque donnée trouve sa table OMOP</h2>
+    <p class="note">Modèle cible&nbsp;: OMOP CDM 5.4, le modèle commun de la communauté OHDSI, fait pour les questions de population, rétrospectives. Chaque table de MIMIC, à gauche, alimente une ou plusieurs tables OMOP, à droite&nbsp;; c'est le domaine du concept standard qui choisit la table. Cliquez une table pour voir ses règles.</p>
     <div class="carte schema" id="schema"></div>
-    <div class="carte bloc" id="detail-etl"></div>
+    <div class="carte bloc-m" id="detail-etl"></div>
   </div>
 
   <div class="bloc ancre" id="e-alignements">
-    <h2><span class="rang-e">4</span>Alignement terminologique&nbsp;: les codes locaux traduits en concepts standard</h2>
-    <p class="note">Le vocabulaire&nbsp;: chaque code ou libellé de MIMIC reçoit un concept standard (SNOMED, LOINC, RxNorm, UCUM). Trois voies, de la plus automatique à la plus manuelle&nbsp;; le code d'origine reste toujours dans la ligne.</p>
-    <div class="grille g3" id="voies"></div>
-    <div class="carte bloc ancre" id="alignements"></div>
+    <h2><span class="rang-e">3</span>Alignement terminologique&nbsp;: les codes traduits en concepts standard</h2>
+    <p class="note">Pendant la transformation, chaque code reçoit un concept standard (SNOMED, LOINC, RxNorm, UCUM) par l'une de trois voies, dans cet ordre&nbsp;; sinon, le concept 0, et le code d'origine reste toujours dans la ligne.</p>
+    <div class="voies-g" id="voies"></div>
+    <details class="carte bloc-m termes"><summary>Voir les <span id="n-termes"></span> termes alignés à la main, un par un</summary><div id="alignements"></div></details>
   </div>
 
   <div class="bloc ancre" id="e-qualite">
-    <h2><span class="rang-e">5</span>Qualité&nbsp;: 25 contrôles à chaque construction</h2>
-    <p class="note">Cadre de Kahn&nbsp;: conformité aux sources et au modèle, complétude des concepts, plausibilité des valeurs, puis contrôle des alignements. Les seuils sont les nôtres&nbsp;; le Data Quality Dashboard d'OHDSI en compte plus de 3&nbsp;000. Une alerte connue&nbsp;: un IMC ambulatoire aberrant (4&nbsp;649 kg/m²), gardé mais exclu des indicateurs.</p>
-    <div class="carte tableau"><table id="table-qualite"></table></div>
+    <h2><span class="rang-e">4</span>Qualité&nbsp;: <span id="n-controles"></span> contrôles à chaque construction</h2>
+    <p class="note">Cadre de Kahn (2016)&nbsp;: conformité, complétude, plausibilité, et nos alignements. Ce sont des vérifications&nbsp;: les données sont confrontées à nos attentes, avec nos seuils.</p>
+    <div class="qualite-g" id="qualite"></div>
   </div>
 
   <div class="bloc ancre" id="e-requetes">
-    <h2><span class="rang-e">6</span>Interrogation&nbsp;: codes sources ou concepts standard</h2>
-    <p class="note">Trois questions écrites deux fois&nbsp;: sur les codes sources de MIMIC, puis sur les concepts standard d'OMOP. L'écart montre ce que la standardisation apporte.</p>
+    <h2><span class="rang-e">5</span>Interrogation&nbsp;: codes sources ou concepts standard</h2>
+    <p class="note">Les trois questions de base des indicateurs, écrites deux fois&nbsp;: sur les codes de MIMIC, puis sur les concepts standard d'OMOP.</p>
     <div class="grille g3" id="requetes"></div>
-    <details class="carte sql bloc"><summary>Q4 et Q5&nbsp;: les requêtes des questions cliniques, dont les réponses sont dans l'onglet Indicateurs</summary><div id="requetes-cliniques"></div></details>
+    <details class="carte sql bloc-m"><summary>Q4 et Q5&nbsp;: les requêtes des questions cliniques, dont les réponses sont dans l'onglet Indicateurs</summary><div id="requetes-cliniques"></div></details>
   </div>
   <div class="bloc liens"><a class="lien" href="#indicateurs"><b>La démonstration →</b><span>L'entrepôt interrogé par le diabétologue&nbsp;: indicateurs, audit rétrospectif, dossier d'un patient, cohortes.</span></a></div>
 </section>
@@ -305,7 +295,7 @@
   <button id="s-suiv" aria-label="Étape suivante">→</button>
   <i class="s-prog"><em id="s-prog"></em></i>
 </div>
-<script src="donnees.js?v=20261209-ilot"></script>
-<script src="app.js?v=20261209-ilot"></script>
+<script src="donnees.js?v=20261209-entrepot"></script>
+<script src="app.js?v=20261209-entrepot"></script>
 </body>
 </html>
