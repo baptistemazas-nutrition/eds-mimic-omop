@@ -23,15 +23,15 @@
     </a>
     <nav aria-label="Pages">
       <a href="#accueil">Accueil</a>
+      <a href="#carte">Entrepôt</a>
       <a href="#glycemie">Glycémie</a>
       <a href="#diabete">Diabète</a>
       <a href="#revoir">À revoir</a>
       <a href="#dossier">Patient</a>
       <a href="#explorer">Explorer</a>
-      <a href="#carte">Entrepôt</a>
     </nav>
     <div class="reglages">
-      <label class="bascule"><input type="checkbox" id="projection" role="switch"> Projection</label>
+      <label class="bascule" title="Agrandit l'affichage ; les flèches ← → du clavier font avancer la présentation"><input type="checkbox" id="projection" role="switch"> Présenter</label>
       <label class="bascule"><input type="checkbox" id="masquer" role="switch" checked> Effectifs &lt; 5 masqués</label>
     </div>
   </div>
@@ -48,8 +48,7 @@
     <div class="chiffres" id="chiffres-heros"></div>
   </div>
   <div class="grille g2 axes" id="axes"></div>
-  <div class="bloc"><h2>Comment l'entrepôt est construit</h2><p class="note">Des données de soins aux indicateurs&nbsp;: chaque couche a un rôle, et les identifiants MIMIC ne quittent jamais la zone d'alimentation.</p><div class="architecture" id="architecture"></div></div>
-  <div class="bloc"><h2>Les questions auxquelles il répond</h2><p class="note">Un clic ouvre la vue qui répond.</p><div class="grille g3" id="questions"></div></div>
+  <div class="bloc ancre" id="a-questions"><h2>Les questions auxquelles il répond</h2><p class="note">Un clic ouvre la vue qui répond.</p><div class="grille g3" id="questions"></div></div>
 </section>
 
 <section id="glycemie" hidden>
@@ -174,34 +173,69 @@
 
 <section id="carte" hidden>
   <div class="entete">
-    <span class="surtitre">L'entrepôt · carte interactive de l'ETL</span>
-    <h1>Des colonnes MIMIC aux concepts standard</h1>
-    <p class="chapeau">Choisissez une table MIMIC (à gauche) ou une table OMOP (à droite)&nbsp;: la carte montre ses règles de transformation et les alignements terminologiques qui s'y appliquent.</p>
+    <span class="surtitre">L'entrepôt · démarche et choix</span>
+    <h1>Des données de soins à un entrepôt OMOP interrogeable</h1>
+    <p class="chapeau">Une démarche en six temps&nbsp;: les sources, le modèle cible, les règles de transformation, l'alignement terminologique, la qualité, puis l'interrogation, standardisée ou non.</p>
   </div>
-  <details class="lire" open><summary>Lire cette vue <span>clés pour le diabétologue</span></summary>
-    <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>Les 13 tables MIMIC retenues, les tables OMOP qu'elles alimentent, puis, pour la table choisie, chaque règle champ par champ (spécification Rabbit-in-a-Hat).</li><li>Les alignements terminologiques&nbsp;: code ou libellé source → concept standard (LOINC, RxNorm, SNOMED, UCUM), avec statut et justification.</li></ul></div><div><h4>Limites</h4><ul><li>Statuts&nbsp;: aligné (exact ou plus large), ambigu (aligné mais imprécis), non aligné (aucun concept adapté, concept 0), écarté (volontairement non chargé), regroupé (pas de concept standard&nbsp;: regroupement local).</li><li>Les correspondances automatiques (CIM → SNOMED, NDC → RxNorm) suivent la relation «&nbsp;Maps to&nbsp;» d'Athena&nbsp;: elles ne sont pas relues une à une.</li></ul></div></div></details>
-  <div class="architecture bloc-b" id="architecture-carte"></div>
-  <div class="carte schema" id="schema"></div>
-  <div class="carte bloc" id="detail-etl"></div>
+  <div class="puces sommaire" id="sommaire"></div>
+  <div class="bloc-b ancre" id="e-vue"><div id="vue-ensemble"></div></div>
+
+  <div class="bloc ancre" id="e-sources">
+    <h2><span class="rang-e">1</span>Sources&nbsp;: 13 tables de MIMIC-IV sur 31</h2>
+    <p class="note">MIMIC-IV demo 2.2&nbsp;: 100 patients désidentifiés d'un hôpital universitaire de Boston, 275 hospitalisations, dates décalées. Minimisation&nbsp;: seules les tables utiles au diabète entrent dans l'entrepôt, et seulement 5 items de la plus grosse.</p>
+    <div class="carte"><div class="legende" id="legende-volumetrie"></div><div class="fig haute" id="fig-volumetrie"></div></div>
+  </div>
+
+  <div class="bloc ancre" id="e-cible">
+    <h2><span class="rang-e">2</span>Modèle cible&nbsp;: OMOP CDM 5.4</h2>
+    <p class="note">Le modèle commun de la communauté OHDSI pour la recherche observationnelle&nbsp;: une table par domaine, des vocabulaires standard et leurs hiérarchies.</p>
+    <div class="grille g2">
+      <div class="carte"><h3>Pourquoi OMOP plutôt que FHIR</h3><ul class="liste">
+        <li><b>Des questions de population</b>, rétrospectives&nbsp;: combien de séjours, en combien d'heures. OMOP est fait pour l'analyse, FHIR pour échanger le dossier d'un patient entre logiciels.</li>
+        <li><b>Des vocabulaires standard et leurs hiérarchies</b>&nbsp;: un seul concept, «&nbsp;Diabetes mellitus&nbsp;», retrouve le diabète codé en CIM-9 comme en CIM-10.</li>
+        <li><b>Une communauté et ses outils</b>&nbsp;: une requête écrite une fois tourne sur toute base OMOP, et les outils d'OHDSI s'appliquent tels quels. Modèle retenu par la Plateforme des données de santé et le réseau européen EHDEN.</li>
+        <li><b>La version 5.4</b>, celle que prennent en charge les outils d'OHDSI, avec son script officiel de création des tables pour DuckDB.</li></ul></div>
+      <div class="carte"><h3>Tables OMOP remplies</h3><p class="note">Lignes chargées dans l'entrepôt</p><div class="tableau"><table id="table-omop"></table></div></div>
+    </div>
+  </div>
+
+  <div class="bloc ancre" id="e-regles">
+    <h2><span class="rang-e">3</span>Règles de transformation&nbsp;: quelle donnée va dans quelle table</h2>
+    <p class="note">La structure&nbsp;: chaque table et chaque colonne de MIMIC trouve sa place dans OMOP. Spécification Rabbit-in-a-Hat (OHDSI)&nbsp;: 21 correspondances de tables, 84 de champs. Choisissez une table MIMIC à gauche, ou une table OMOP à droite.</p>
+    <div class="carte schema" id="schema"></div>
+    <div class="carte bloc" id="detail-etl"></div>
+  </div>
+
+  <div class="bloc ancre" id="e-alignements">
+    <h2><span class="rang-e">4</span>Alignement terminologique&nbsp;: les codes locaux traduits en concepts standard</h2>
+    <p class="note">Le vocabulaire&nbsp;: chaque code ou libellé de MIMIC reçoit un concept standard (SNOMED, LOINC, RxNorm, UCUM). Trois voies, de la plus automatique à la plus manuelle&nbsp;; le code d'origine reste toujours dans la ligne.</p>
+    <div class="grille g3" id="voies"></div>
+    <div class="carte bloc ancre" id="alignements"></div>
+  </div>
+
+  <div class="bloc ancre" id="e-qualite">
+    <h2><span class="rang-e">5</span>Qualité&nbsp;: 25 contrôles à chaque construction</h2>
+    <p class="note">Cadre de Kahn&nbsp;: conformité aux sources et au modèle, complétude des concepts, plausibilité des valeurs, puis contrôle des alignements. Les seuils sont les nôtres&nbsp;; le Data Quality Dashboard d'OHDSI en compte plus de 3&nbsp;000. Une alerte connue&nbsp;: un IMC ambulatoire aberrant (4&nbsp;649 kg/m²), gardé mais exclu des indicateurs.</p>
+    <div class="carte tableau"><table id="table-qualite"></table></div>
+  </div>
+
+  <div class="bloc ancre" id="e-requetes">
+    <h2><span class="rang-e">6</span>Interrogation&nbsp;: codes sources ou concepts standard</h2>
+    <p class="note">Trois questions écrites deux fois&nbsp;: sur les codes sources de MIMIC, puis sur les concepts standard d'OMOP. L'écart montre ce que la standardisation apporte.</p>
+    <div class="grille g3" id="requetes"></div>
+    <details class="carte sql bloc"><summary>Q4 et Q5&nbsp;: les requêtes des questions cliniques, dont les réponses sont dans l'onglet Glycémie</summary><div id="requetes-cliniques"></div></details>
+  </div>
+  <div class="bloc liens"><a class="lien" href="#glycemie"><b>La démonstration →</b><span>L'entrepôt interrogé par le diabétologue&nbsp;: glycémie, diabète, séjours à revoir, dossier d'un patient, cohortes.</span></a></div>
 </section>
 
-<section id="demarche" hidden>
+<section id="conclusion" hidden>
   <div class="entete">
-    <span class="surtitre">Démarche</span>
-    <h1>Des 31 tables de MIMIC à l'entrepôt OMOP</h1>
-    <p class="chapeau">Principe de minimisation&nbsp;: seules les données utiles à la question entrent dans l'entrepôt, puis elles sont standardisées, contrôlées et mises à disposition.</p>
+    <span class="surtitre">Conclusion</span>
+    <h1>Ce que l'entrepôt apporte, et ce qu'il ne voit pas</h1>
+    <p class="chapeau">Un entrepôt OMOP reproductible, reconstruit en moins d'une minute, qui mesure l'application des recommandations sur le diabète avec des requêtes courtes et transposables.</p>
   </div>
-  <details class="lire" open><summary>Lire cette vue <span>clés pour le diabétologue</span></summary>
-    <div class="lire-g"><div><h4>Ce que montre la vue</h4><ul><li>La minimisation&nbsp;: des 31 tables de MIMIC, seules les lignes utiles à la question entrent dans l'entrepôt.</li><li>Chaque question est écrite deux fois, sur les codes sources puis sur les concepts standard&nbsp;: l'écart montre ce qu'apporte OMOP.</li></ul></div><div><h4>Limites</h4><ul><li>Les 25 contrôles qualité sont les nôtres (cadre de Kahn)&nbsp;; le Data Quality Dashboard d'OHDSI en compte plusieurs milliers.</li><li>Une alerte connue&nbsp;: un IMC ambulatoire aberrant (4&nbsp;649 kg/m²), gardé dans l'entrepôt mais exclu des indicateurs.</li></ul></div></div></details>
-  <div class="carte"><h3>Volumétrie de MIMIC-IV demo 2.2</h3><p class="note">Lignes par table, échelle logarithmique&nbsp;; la couleur dit ce que nous gardons</p><div class="legende" id="legende-volumetrie"></div><div class="fig haute" id="fig-volumetrie"></div></div>
-  <div class="bloc"><h2>L'entonnoir de la minimisation</h2><p class="note">Des fichiers sources à la couche thématique interrogée par les indicateurs</p><div class="entonnoir" id="entonnoir"></div></div>
-  <div class="bloc liens"><a class="lien" href="#carte"><b>Carte de l'ETL →</b><span>Ce que devient chaque table&nbsp;: règles champ par champ (Rabbit-in-a-Hat) et alignements terminologiques, table par table.</span></a></div>
-  <div class="bloc grille g2">
-    <div class="carte"><h3>Alignements faits à la main</h3><p class="note">Chaque concept vérifié dans les vocabulaires Athena à chaque construction</p><div class="tableau"><table id="table-alignements"></table></div></div>
-    <div class="carte"><h3>Tables OMOP</h3><p class="note">Lignes chargées dans l'entrepôt</p><div class="tableau"><table id="table-omop"></table></div></div>
-  </div>
-  <div class="bloc"><h2>Ce qu'apporte la standardisation</h2><p class="note">Chaque question écrite deux fois&nbsp;: sur les codes sources de MIMIC, puis sur les concepts standard d'OMOP</p><div class="grille g3" id="requetes"></div></div>
-  <div class="bloc"><h2>Contrôles qualité</h2><p class="note">Recalculés à chaque construction (cadre de Kahn&nbsp;: conformité, complétude, plausibilité)</p><div class="carte tableau"><table id="table-qualite"></table></div></div>
+  <div class="grille g3" id="conclusions"></div>
+  <p class="avert bloc">Résultats descriptifs&nbsp;: 100 patients ne permettent ni test statistique ni conclusion causale.</p>
 </section>
 
 <section id="apropos" hidden>
@@ -210,15 +244,24 @@
     <h1>Un projet du M2 MODES</h1>
     <p class="chapeau">UE Entrepôts de données de santé, Université Paris Cité, 2026-2027&nbsp;: Baptiste Mazas, Alan Szymczak, Ella Souici.</p>
   </div>
-  <div class="grille g2">
+  <div class="grille g3">
     <div class="carte"><h3>Données</h3><p class="note" id="meta" style="margin-top:6px"></p></div>
-    <div class="carte"><h3>Reconstruire</h3><p class="note" style="margin-top:6px">Le <a href="https://github.com/baptistemazas-nutrition/eds-mimic-omop">dépôt de code</a> reconstruit l'entrepôt en quelques secondes depuis RStudio (<span class="code">construire.R</span>), puis cette page (<span class="code">exporter.R</span>). Toute la logique est en SQL, exécutée par DuckDB&nbsp;; R ne fait que l'orchestrer.</p></div>
+    <div class="carte"><h3>Reconstruire</h3><p class="note" style="margin-top:6px">Le <a href="https://github.com/baptistemazas-nutrition/eds-mimic-omop">dépôt de code</a> reconstruit l'entrepôt à partir des fichiers de MIMIC en moins d'une minute, depuis RStudio, puis régénère les données de ce site. Toute la logique est en SQL, exécutée par DuckDB&nbsp;; R ne fait que l'orchestrer.</p></div>
+    <div class="carte"><h3>Ce site</h3><p class="note" style="margin-top:6px">Une page HTML, du JavaScript et la bibliothèque de graphiques Vega-Lite. Il ne contient que les données exportées de l'entrepôt (agrégats, et séjours sous pseudonyme), sans serveur ni base en ligne, et s'ouvre aussi sans connexion. Le mode «&nbsp;Présenter&nbsp;» agrandit l'affichage et fait avancer la présentation avec les flèches du clavier.</p></div>
   </div>
   <p class="avert bloc">Outil de démonstration pédagogique&nbsp;: il ne sert pas à soigner. Les résultats, sur 100 patients, sont descriptifs.</p>
 </section>
 </main>
 
-<footer><div class="dedans"><a href="#apropos">À propos du projet</a> · <a href="#demarche">Démarche et qualité</a> · <a href="#services">Par service</a><span>Données&nbsp;: MIMIC-IV Clinical Database Demo 2.2 (PhysioNet), licence ODbL&nbsp;; base dérivée sous la même licence.</span><span>Vocabulaires OMOP&nbsp;: Athena (OHDSI).</span></div></footer>
+<footer><div class="dedans"><a href="#apropos">À propos du projet</a> · <a href="#services">Par service</a> · <a href="#conclusion">Conclusion</a><span>Données&nbsp;: MIMIC-IV Clinical Database Demo 2.2 (PhysioNet), licence ODbL&nbsp;; base dérivée sous la même licence.</span><span>Vocabulaires OMOP&nbsp;: Athena (OHDSI).</span></div></footer>
+<div class="soutenance" id="soutenance" hidden>
+  <button id="s-prec" aria-label="Étape précédente">←</button>
+  <div class="s-texte"><b id="s-titre"></b><span id="s-suite"></span></div>
+  <span id="s-rang"></span><span id="s-chrono">00:00</span>
+  <button id="s-suiv" aria-label="Étape suivante">→</button>
+  <i class="s-prog"><em id="s-prog"></em></i>
+</div>
+<script src="donnees.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
