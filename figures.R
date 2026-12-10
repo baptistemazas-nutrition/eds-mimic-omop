@@ -99,7 +99,62 @@ f2 <- ggplot() + coord_fixed(xlim = c(0, 15.9), ylim = c(-bas, 0), expand = FALS
            size = 6.5 / .pt, colour = "#6B7280", fontface = "italic", lineheight = 0.95)
 ggsave(file.path(sorties, "figure_2_indicateurs.png"), f2, width = 15.9, height = bas, units = "cm", dpi = 600, bg = "white")
 
-# Figure 3 : insuline après une hyperglycémie majeure, et distribution des glycémies ----
+# Figure 3 : résultats des 13 indicateurs ----
+J <- jsonlite::fromJSON("docs/donnees.json", simplifyVector = FALSE)
+S <- lapply(J$sejours, function(r) setNames(r, unlist(J$colonnes)))
+v <- function(k) vapply(S, function(s) if (is.null(s[[k]])) NA else as.numeric(s[[k]][1]), 0)
+w <- function(k) vapply(S, function(s) isTRUE(as.logical(s[[k]][1])) || (is.numeric(s[[k]][1]) && isTRUE(s[[k]][1] > 0)), TRUE)
+pat <- vapply(S, function(s) as.character(s$patient), ""); terr <- vapply(S, function(s) s$terrain, ""); rang <- v("rang")
+dia <- terr != "pas de diabète connu"; gly <- w("glycemies"); ins <- w("insuline"); dep <- gly & terr != "diabète documenté"
+crit <- dep & (v("matin126") >= 1 | w("hba1c65")); nt <- crit & !ins & !w("ado")
+comp <- lapply(S, function(s) unlist(s$complications)); cls <- lapply(S, function(s) unlist(s$classes))
+kc <- tapply(seq_along(S), pat, function(i) unique(unlist(comp[i[dia[i]]])))
+dern <- dia & rang == ave(rang, pat, FUN = max)
+a1c <- v("a1c"); age <- v("age"); ldl <- v("ldl")
+micro <- vapply(seq_along(S), function(i) any(c("oeil", "rein", "neuro", "autre") %in% kc[[pat[i]]]) || w("mrc")[i], TRUE)
+macro <- vapply(seq_along(S), function(i) "vasculaire" %in% kc[[pat[i]]] || w("cv")[i] || w("ic")[i], TRUE)
+sta <- vapply(cls, function(x) "statine" %in% x, TRUE)
+res <- data.frame(f = c(1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4), lib = c(
+  "Protocole de resucrage prévu", "Hypoglycémie de niveau 2", "Resucrée dans l'heure", "Recontrôlée dans l'heure",
+  "Hyperglycémie majeure", "Insuline rapide dans les 6 h",
+  "Critère de diabète", "Sans traitement", "HbA1c dosée",
+  "HbA1c récente", "HbA1c au-dessus de la cible", "Complication codée", "Statine si LDL ≥ 0,70 g/L"),
+  a = c(sum(ins & w("protocole")), sum(w("severes")), sum(v("severes_resucrees")), sum(v("severes_controlees")),
+        sum(w("sup250")), sum(w("sup250") & w("insuline_6h")), sum(crit), sum(nt), sum(nt & w("hba1c")),
+        sum(dia & w("hba1c")), sum(dern & !is.na(a1c) & a1c > ifelse(age >= 75, 8, 7)), sum(dern & (micro | macro)), sum(dern & !is.na(ldl) & ldl >= 70 & sta)),
+  b = c(sum(ins), sum(gly), sum(v("severes")), sum(v("severes")), sum(gly), sum(w("sup250")), sum(dep), sum(crit), sum(nt),
+        sum(dia), sum(dern & !is.na(a1c)), sum(dern), sum(dern & !is.na(ldl) & ldl >= 70)),
+  unite = c("séjours", "séjours", "hypoglycémies", "hypoglycémies", "séjours", "séjours", "séjours", "séjours", "séjours",
+            "séjours", "patients", "patients", "patients"))
+res$k <- ave(res$f, res$f, FUN = seq_along)
+res$p <- 100 * res$a / res$b
+res$y <- 2.42 + (res$k - 1) * 0.66
+bas3 <- max(res$y) + 0.66 + 0.12
+f3 <- ggplot() + coord_fixed(xlim = c(0, 15.9), ylim = c(-bas3, 0), expand = FALSE) + theme_void() +
+  annotate("segment", x = c(7.95, 3.92, 3.92, 11.98, 11.98), xend = c(7.95, 3.92, 3.92, 11.98, 11.98), y = -c(0.5, 0.68, 1.48, 0.68, 1.48),
+           yend = -c(0.68, 0.84, 1.62, 0.84, 1.62), colour = clair, linewidth = 0.35) +
+  annotate("segment", x = 3.92, xend = 11.98, y = -0.68, yend = -0.68, colour = clair, linewidth = 0.35) +
+  annotate("segment", x = c(1.91, 10), xend = c(5.93, 13.99), y = -1.62, yend = -1.62, colour = clair, linewidth = 0.35) +
+  annotate("segment", x = c(1.91, 5.93, 10, 13.99), xend = c(1.91, 5.93, 10, 13.99), y = -1.62, yend = -1.74, colour = clair, linewidth = 0.35) +
+  annotate("label", x = 7.95, y = -0.25, label = "Résultats des 13 indicateurs", size = 8.5 / .pt, fontface = "bold", colour = "white", fill = encre,
+           linewidth = 0, label.r = unit(6, "pt"), label.padding = unit(3.2, "pt")) +
+  annotate("rect", xmin = axes$x0, xmax = axes$x1, ymin = -1.48, ymax = -0.84, fill = "#F1F3F7", colour = NA) +
+  annotate("text", x = (axes$x0 + axes$x1) / 2, y = -1.04, label = axes$titre, size = 8 / .pt, fontface = "bold", colour = encre) +
+  annotate("text", x = (axes$x0 + axes$x1) / 2, y = -1.3, label = axes$sous, size = 7 / .pt, colour = gris) +
+  annotate("rect", xmin = fam$x0, xmax = fam$x1, ymin = -bas3, ymax = -1.74, fill = "white", colour = "#D6D9E1", linewidth = 0.3) +
+  annotate("rect", xmin = fam$x0, xmax = fam$x1, ymin = -1.86, ymax = -1.74, fill = fam$couleur) +
+  annotate("text", x = fam$x0 + 0.14, y = -2.04, label = fam$nom, hjust = 0, vjust = 1, size = 8 / .pt, fontface = "bold", colour = fam$fonce) +
+  annotate("point", x = fam$x0[res$f] + 0.27, y = -res$y - 0.2, size = 3.1, colour = fam$couleur[res$f]) +
+  annotate("text", x = fam$x0[res$f] + 0.27, y = -res$y - 0.2, label = res$k, size = 6.5 / .pt, fontface = "bold", colour = "white") +
+  annotate("text", x = fam$x0[res$f] + 0.5, y = -res$y - 0.09, label = res$lib, hjust = 0, vjust = 1, size = 7 / .pt, colour = encre) +
+  annotate("rect", xmin = fam$x0[res$f] + 0.5, xmax = fam$x0[res$f] + 1.6, ymin = -res$y - 0.5, ymax = -res$y - 0.4, fill = "#E9ECF1") +
+  annotate("rect", xmin = fam$x0[res$f] + 0.5, xmax = fam$x0[res$f] + 0.5 + 1.1 * res$p / 100, ymin = -res$y - 0.5, ymax = -res$y - 0.4, fill = fam$couleur[res$f]) +
+  annotate("text", x = fam$x0[res$f] + 1.7, y = -res$y - 0.45, label = paste0(round(res$p), " %"), hjust = 0, vjust = 0.5, size = 7.5 / .pt,
+           fontface = "bold", colour = fam$fonce[res$f]) +
+  annotate("text", x = fam$x0[res$f] + 2.55, y = -res$y - 0.45, label = paste(res$a, "sur", res$b), hjust = 0, vjust = 0.5, size = 6.5 / .pt, colour = "#6B7280")
+ggsave(file.path(sorties, "figure_3_resultats.png"), f3, width = 15.9, height = bas3, units = "cm", dpi = 600, bg = "white")
+
+# Insuline après une hyperglycémie majeure, et distribution des glycémies (diapositives) ----
 q4 <- dbGetQuery(con, paste(readLines("requetes/q4_hyperglycemie_terrain.sql", encoding = "UTF-8"), collapse = "\n"))
 a <- data.frame(nom = c("Diabète documenté", "Diabète non connu", "Avec réanimation", "Sans réanimation"),
                 groupe = c("diabète documenté", "pas de diabète connu", "séjour avec réanimation", "séjour sans réanimation"),
@@ -141,7 +196,7 @@ fb <- ggplot(d, aes(x, p, colour = lieu)) +
   coord_cartesian(clip = "off") + theme(plot.margin = margin(4, 30, 4, 4)) +
   labs(x = "Glycémie (g/L)", y = "Glycémies (% du groupe)",
        title = sprintf("%.0f %% des glycémies de réanimation\natteignent 2,5 g/L, %.0f %% ailleurs", sup[1], sup[2]))
-ggsave(file.path(sorties, "figure_3_insuline_glycemies.png"), fa + fb + plot_layout(widths = c(1, 1)) + plot_annotation(tag_levels = "a"),
+ggsave(file.path(sorties, "figure_insuline_glycemies.png"), fa + fb + plot_layout(widths = c(1, 1)) + plot_annotation(tag_levels = "a"),
        width = 15.9, height = 6.4, units = "cm", dpi = 600, bg = "white")
 
 # Volumétrie des tables sources et minimisation (diapositive des sources) ----
@@ -189,4 +244,4 @@ fm <- ggplot(etapes) +
   theme_void(base_size = 9, base_family = "Arial") + theme(plot.title = element_text(colour = encre, size = 9.5, margin = margin(b = 8)))
 ggsave(file.path(sorties, "figure_2_volumetrie.png"), fv + fm + plot_layout(widths = c(1.25, 1)), width = 10, height = 5.63, dpi = 300, bg = "white")
 dbDisconnect(con)
-cat("Figures :", file.path(sorties, c("figure_1_architecture.png", "figure_2_indicateurs.png", "figure_3_insuline_glycemies.png", "figure_2_volumetrie.png")), "\n")
+cat("Figures :", file.path(sorties, c("figure_1_architecture.png", "figure_2_indicateurs.png", "figure_3_resultats.png", "figure_insuline_glycemies.png", "figure_2_volumetrie.png")), "\n")
