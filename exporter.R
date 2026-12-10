@@ -65,7 +65,7 @@ SELECT s.visit_occurrence_id AS id, p.person_source_value AS patient, p.person_i
        EXISTS (SELECT 1 FROM omop.drug_exposure d WHERE d.visit_occurrence_id = s.visit_occurrence_id AND d.drug_type_concept_id = 32838
                  AND d.drug_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble IN ('insuline', 'antidiabetique_non_insuline'))) AS prescrit,
        dd.type_diabete AS type, dd.insuline_long_cours AS z794, dd.complications, dd.maladie_cv AS cv, dd.insuffisance_cardiaque AS ic, dd.maladie_renale AS mrc,
-       round(dd.dfg_min) AS dfg_min, dd.hba1c_derniere AS a1c, dd.classes, dd.jours_matin_sup126 AS matin126,
+       round(dd.dfg_min) AS dfg_min, dd.hba1c_derniere AS a1c, dd.classes, dd.jours_matin_sup126 AS matin126, dd.sup200_hors_expo AS sup200d,
        dd.langue, round(dd.ldl) AS ldl, round(dd.rac) AS rac, round(dd.pas) AS pas, round(dd.pad) AS pad, round(dd.fib4, 2) AS fib4
 FROM theme.sejour s
 LEFT JOIN theme.diabete dd USING (visit_occurrence_id)
@@ -81,7 +81,7 @@ alertes <- with(sejours, cbind(
   "≥ 2,5 g/L sans insuline 6 h" = oui(sup250) & !oui(insuline_6h),
   "sans traitement" = oui(matin126 >= 1 | hba1c65) & !oui(insuline) & !oui(ado),
   "HbA1c non dosée" = terrain != "pas de diabète connu" & !oui(hba1c),
-  "diabète à dépister" = terrain == "pas de diabète connu" & oui(sup200 | matin126 >= 1) & !oui(hba1c),
+  "diabète à dépister" = terrain == "pas de diabète connu" & oui(sup200d | matin126 >= 1) & !oui(hba1c),
   "metformine et DFG < 30" = sapply(classes, function(k) "metformine" %in% k) & oui(dfg_min < 30)))
 sejours$alertes <- apply(alertes, 1, function(a) I(colnames(alertes)[a]), simplify = FALSE)
 for (k in c("complications", "classes")) sejours[[k]] <- lapply(sejours[[k]], function(x) if (length(x)) I(x) else x)
