@@ -337,17 +337,18 @@ function vHyper() {
 }
 
 const critereDepistage = s => s.matin126 >= 1 || s.hba1c65;
+const popDepistage = s => s.glycemies && s.terrain !== "diabète documenté";
 function vDepistage() {
-  const avec = S.filter(s => s.glycemies), crit = avec.filter(critereDepistage), nt = crit.filter(s => !s.insuline && !s.ado), inc = nt.filter(s => !estDiabetique(s)), dos = nt.filter(s => s.hba1c);
+  const avec = S.filter(popDepistage), crit = avec.filter(critereDepistage), nt = crit.filter(s => !s.insuline && !s.ado), dos = nt.filter(s => s.hba1c);
   const parMatin = (a, b) => estDiabetique(a) - estDiabetique(b) || b.matin126 - a.matin126, sansTt = s => !s.insuline && !s.ado;
   const base = { cols: C_DEP, fiche: "depistage", message: msgDepistage, tri: parMatin, revoir: sansTt };
   phares([
-    { rang: 1, racine: 0, ind: 0, titre: "Glycémie du matin ≥&nbsp;1,26&nbsp;g/L ou HbA1c ≥&nbsp;6,5&nbsp;%", a: crit.length, b: avec.length, unite: "séjours", parmi: `parmi les ${fr.format(avec.length)} séjours avec au moins une glycémie`, plus: `chez ${ef(patientsDe(crit))} patients`,
+    { rang: 1, racine: 0, ind: 0, titre: "Glycémie du matin ≥&nbsp;1,26&nbsp;g/L ou HbA1c ≥&nbsp;6,5&nbsp;%", a: crit.length, b: avec.length, unite: "séjours", parmi: `parmi les ${fr.format(avec.length)} séjours sans diabète documenté, avec au moins une glycémie`, plus: `chez ${ef(patientsDe(crit))} patients`,
       strate: { lib: "Glycémie du matin ≥ 1,26 g/L ou HbA1c ≥ 6,5 %" },
-      def: [["Compté", "les séjours avec au moins une glycémie du matin ≥&nbsp;1,26&nbsp;g/L (prélevée entre 4 et 9&nbsp;heures, hors soluté glucosé, nutrition artificielle et corticoïde&nbsp;: à jeun présumé) ou une HbA1c ≥&nbsp;6,5&nbsp;% dans les 3&nbsp;mois"], ["Parmi", "les séjours avec au moins une glycémie"], ["Source", "laboratoire de l'hôpital"], ["Limite", "le soluté glucosé et les corticoïdes ne sont pas exclus&nbsp;: ils élèvent la glycémie sans diabète"]],
+      def: [["Compté", "les séjours avec au moins une glycémie du matin ≥&nbsp;1,26&nbsp;g/L (prélevée entre 4 et 9&nbsp;heures, hors soluté glucosé, nutrition artificielle et corticoïde&nbsp;: à jeun présumé) ou une HbA1c ≥&nbsp;6,5&nbsp;% dans les 3&nbsp;mois"], ["Parmi", "les séjours sans diabète documenté (ni code de diabète ni insulinothérapie au long cours, à ce séjour ou avant) avec au moins une glycémie"], ["Source", "laboratoire de l'hôpital"], ["Limite", "le soluté glucosé et les corticoïdes ne sont pas exclus&nbsp;: ils élèvent la glycémie sans diabète"]],
       pourquoi: "Chez un patient sans diabète connu, une hyperglycémie pose la question&nbsp;: stress du séjour, ou diabète passé inaperçu&nbsp;? Une HbA1c ≥&nbsp;6,5&nbsp;% oriente vers un diabète antérieur au séjour.",
       qui: { ...base, titre: "Glycémie du matin ≥&nbsp;1,26&nbsp;g/L ou HbA1c ≥&nbsp;6,5&nbsp;%&nbsp;: le patient est-il traité&nbsp;?", note: `${crit.length} séjours`, lignes: crit } },
-    { rang: 2, de: 0, ind: 1, titre: "… sans traitement", a: nt.length, b: crit.length, unite: "séjours", parmi: `parmi ces ${fr.format(crit.length)} séjours`, plus: `chez ${ef(patientsDe(nt))} patients&nbsp;; ${ef(inc.length)} séjours sans diabète connu`,
+    { rang: 2, de: 0, ind: 1, titre: "… sans traitement", a: nt.length, b: crit.length, unite: "séjours", parmi: `parmi ces ${fr.format(crit.length)} séjours`, plus: `chez ${ef(patientsDe(nt))} patients`,
       strate: { lib: "Sans traitement" },
       def: [["Compté", "les séjours sans insuline ni antidiabétique oral pendant le séjour"], ["Parmi", "les séjours avec une glycémie du matin ≥&nbsp;1,26&nbsp;g/L ou une HbA1c ≥&nbsp;6,5&nbsp;%"], ["Source", "ordonnances de la pharmacie et administrations (eMAR) du séjour&nbsp;; le traitement pris à domicile n'est pas dans les données"]],
       pourquoi: "Un diabète possible, non pris en charge pendant le séjour&nbsp;: à confirmer, puis à traiter si besoin avant la sortie.",
@@ -357,8 +358,8 @@ function vDepistage() {
       def: [["Compté", "les séjours avec une HbA1c dans les 90&nbsp;jours avant l'entrée ou pendant le séjour"], ["Parmi", "les séjours sans traitement qui remplissent le critère de glycémie ou d'HbA1c"], ["Source", "laboratoire de l'hôpital&nbsp;; une HbA1c faite en ville n'est pas dans les données"]],
       pourquoi: "L'HbA1c reflète les 2 à 3 derniers mois&nbsp;: elle distingue un diabète ancien d'une hyperglycémie de stress. À doser pendant le séjour si elle date de plus de 3&nbsp;mois.",
       qui: { ...base, titre: "Sans traitement&nbsp;: l'HbA1c a-t-elle été dosée&nbsp;?", note: `${nt.length} séjours, sans diabète connu d'abord`, lignes: nt, revoir: s => !s.hba1c } }],
-    [{ lib: "Séjours avec au moins une glycémie", n: avec.length, unite: "séjours", det: `${patientsDe(avec)} patients` }],
-    [`<b>${nbTxt(nt.length)} des ${nbTxt(crit.length)}</b> séjours avec une glycémie du matin ≥&nbsp;1,26&nbsp;g/L ou une HbA1c ≥&nbsp;6,5&nbsp;% sont restés sans traitement antidiabétique, dont <b>${nbTxt(inc.length)}</b> sans diabète connu.`,
+    [{ lib: "Séjours sans diabète documenté, avec une glycémie", n: avec.length, unite: "séjours", det: `${patientsDe(avec)} patients` }],
+    [`Sans diabète documenté, <b>${nbTxt(nt.length)} des ${nbTxt(crit.length)}</b> séjours avec une glycémie du matin ≥&nbsp;1,26&nbsp;g/L ou une HbA1c ≥&nbsp;6,5&nbsp;% sont restés sans traitement antidiabétique.`,
      `Une HbA1c, qui distingue un diabète ancien d'une hyperglycémie de stress, ${peu(dos.length, nt.length) ? "n'a été dosée que" : "a été dosée"} dans <b>${nbTxt(dos.length)} de ces ${nbTxt(nt.length)}</b> séjours.`],
     "Les glycémies prises sous soluté glucosé, nutrition artificielle ou corticoïde sont écartées&nbsp;: elles ne font pas un diabète. Chez un patient sans diabète connu, l'HbA1c tranche.");
 }
@@ -366,7 +367,7 @@ function vDepistage() {
 const INDIC_SEJOUR = [["hypo", "protocole hypo", s => s.insuline, s => s.protocole], ["hypo", "resucrage dans l'heure", s => s.severes > 0, s => s.severes_resucrees >= s.severes],
   ["hypo", "contrôle dans l'heure", s => s.severes > 0, s => s.severes_controlees >= s.severes], ["hypo", "sulfamide après 70 ans", s => sulfa70(s), () => false],
   ["hyper", "insuline rapide 6 h (≥ 2,5 g/L)", s => s.sup250, s => s.insuline_6h],
-  ["depistage", "traité (critère de diabète)", critereDepistage, s => s.insuline || s.ado], ["depistage", "HbA1c de dépistage", s => critereDepistage(s) && !estDiabetique(s), s => s.hba1c],
+  ["depistage", "traité (critère de diabète)", s => popDepistage(s) && critereDepistage(s), s => s.insuline || s.ado], ["depistage", "HbA1c de dépistage", s => popDepistage(s) && critereDepistage(s), s => s.hba1c],
   ["diabete", "HbA1c dans les 3 mois", s => estDiabetique(s), s => s.hba1c], ["diabete", "HbA1c dans la cible", s => estDiabetique(s) && s.a1c != null, s => s.a1c <= cibleA1c(s)],
   ["diabete", "statine (LDL ≥ 0,70 g/L)", s => estDiabetique(s) && ldlHaut(s), s => aClasse(s, "statine")]];
 const indicateursSejour = s => INDIC_SEJOUR.filter(x => x[2](s)).map(([v, lib, , ok]) => [v, lib, !!ok(s)]);
@@ -540,7 +541,7 @@ function accueil() {
   const [rea, hors] = [D.hypo.find(h => h[0]), D.hypo.find(h => !h[0])], pers = S.filter(s => s.sup250), dia = S.filter(estDiabetique);
   const top = D.services.filter(([c, n, sg, , n200]) => c && n && !petit(sg) && !petit(n200)).sort((a, b) => b[4] / b[1] - a[4] / a[1])[0];
   const d70 = S.filter(s => s.age >= 70 && s.terrain === "diabète documenté"), patients = l => new Set(l.map(s => s.patient)).size;
-  const inconnus = S.filter(s => s.glycemies && critereDepistage(s) && !s.insuline && !s.ado && !estDiabetique(s));
+  const inconnus = S.filter(s => popDepistage(s) && critereDepistage(s) && !s.insuline && !s.ado);
   const usage = (lien, coul, icone, type, question, val, det, ou) => `<a class="usage" href="${lien}" style="--c:var(--${coul})">
     <div class="usage-tete"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[icone]}</svg></span><span class="surtitre">${type}</span></div>
     <b class="usage-q">${question}</b><div class="usage-chiffre"><strong>${val}</strong><span>${det}</span></div><span class="aller">${ou} →</span></a>`;
@@ -550,7 +551,7 @@ function accueil() {
     usage("#indicateurs/hyper", "ambre", "cible", "Qualité", "Une hyperglycémie majeure est-elle traitée à temps&nbsp;?", pct(pers.filter(s => s.insuline_6h).length, pers.length),
       `insuline rapide dans les 6&nbsp;h après une glycémie ≥ 2,5&nbsp;g/L (${pers.length} séjours)`, "Indicateurs de suivi · hyperglycémie"),
     usage("#indicateurs/depistage", "prune", "loupe", "Dépistage", "Quels patients sans diabète connu ne sont pas traités&nbsp;?", eff(inconnus.length),
-      "séjours sans diabète connu ni traitement, avec un critère de diabète", "Indicateurs de suivi · dépistage"),
+      "séjours sans diabète documenté ni traitement, avec un critère de diabète", "Indicateurs de suivi · dépistage"),
     usage("#indicateurs/diabete", "bleu", "courbe", "Suivi du diabète", "Les patients diabétiques ont-ils leur bilan de suivi&nbsp;?", pct(dia.filter(s => s.hba1c).length, dia.length),
       "des séjours de diabétiques ont une HbA1c récente", "Indicateurs de suivi · diabète"),
     usage("#indicateurs/hyper/service", "vert", "hopital", "Organisation", "Quels services prioriser pour améliorer la qualité des soins&nbsp;?", top ? pct(top[4], top[1]) : "—",
@@ -664,8 +665,8 @@ const VOLETS = {
     "Sous 0,54&nbsp;g/L (3&nbsp;mmol/L), le cerveau manque de sucre&nbsp;: confusion, convulsions, coma, chute, troubles du rythme cardiaque. On resucre sans attendre, puis on recontrôle la glycémie&nbsp;: l'entrepôt vérifie que les deux sont tracés dans l'heure."],
   hyper: ["Hyperglycémie", "Qualité", "ambre", vHyper, "Les hyperglycémies majeures sont&#8209;elles traitées à temps&nbsp;?",
     "À l'hôpital, l'hyperglycémie expose aux infections, à la déshydratation et à un séjour plus long. Au-delà de 2,5&nbsp;g/L, l'hyperglycémie majeure appelle une insuline rapide dans les 6&nbsp;heures."],
-  depistage: ["Dépistage", "Dépistage", "prune", vDepistage, "Quels patients ont un diabète méconnu ou non traité&nbsp;?",
-    "Une glycémie du matin ≥ 1,26&nbsp;g/L (à jeun) ou une HbA1c ≥ 6,5&nbsp;% sans traitement&nbsp;: un diabète à confirmer par une HbA1c, puis à prendre en charge avant la sortie."],
+  depistage: ["Dépistage", "Dépistage", "prune", vDepistage, "Quels patients sans diabète connu ont un diabète probable non traité&nbsp;?",
+    "Chez un patient sans diabète documenté, une glycémie du matin ≥ 1,26&nbsp;g/L (à jeun) ou une HbA1c ≥ 6,5&nbsp;% sans traitement&nbsp;: un diabète à confirmer par une HbA1c, puis à prendre en charge avant la sortie."],
   diabete: ["Suivi du diabète", "Suivi", "bleu", vDiabete, "Les patients diabétiques ont&#8209;ils le suivi recommandé&nbsp;?",
     "Trois questions&nbsp;: le bilan cardiométabolique est-il à jour, les complications sont-elles connues et dépistées, le traitement est-il adapté&nbsp;? (HAS 2024, ADA 2026)"] };
 
@@ -678,7 +679,7 @@ const FICHES_FAM = { hypo: ["hypoglycemie"], hyper: ["hyperglycemie"], depistage
 const LECTURE = {
   hypo: "Le protocole se mesure parmi les séjours sous insuline&nbsp;; l'hypoglycémie, parmi les séjours avec une glycémie&nbsp;; le resucrage et le contrôle, parmi ces hypoglycémies.",
   hyper: "Le traitement se mesure parmi les séjours avec une hyperglycémie majeure.",
-  depistage: "Chaque indicateur se calcule parmi les séjours retenus par le précédent.",
+  depistage: "Parmi les séjours sans diabète documenté&nbsp;; chaque indicateur se calcule parmi les séjours retenus par le précédent.",
   diabete: "Quatre indicateurs parallèles, chacun parmi les patients diabétiques concernés." };
 const avecG = g => g.filter(s => s.glycemies).length, dg = g => g.filter(estDiabetique).length;
 const INDICATEURS = {
@@ -692,9 +693,9 @@ const INDICATEURS = {
     { lib: "Glycémie ≥ 2,5 g/L", sur: "séjours avec glycémie", num: g => g.filter(s => s.sup250).length, den: avecG, sens: 1, cle: true, alerte: "hyperglycémies majeures plus fréquentes" },
     { lib: "Insuline rapide dans les 6 h", sur: "séjours à ≥ 2,5 g/L", num: g => g.filter(s => s.sup250 && s.insuline_6h).length, den: g => g.filter(s => s.sup250).length, sens: -1, alerte: "insuline moins souvent donnée dans les 6 h" }],
   depistage: [
-    { lib: "Glycémie du matin ≥ 1,26 g/L ou HbA1c ≥ 6,5 %", sur: "séjours avec glycémie", num: g => g.filter(s => s.glycemies && critereDepistage(s)).length, den: avecG, sens: 0 },
-    { lib: "Sans traitement", sur: "séjours avec ce critère", num: g => g.filter(s => s.glycemies && critereDepistage(s) && !s.insuline && !s.ado).length, den: g => g.filter(s => s.glycemies && critereDepistage(s)).length, sens: 1, cle: true, alerte: "plus souvent sans traitement" },
-    { lib: "HbA1c dosée", sur: "séjours sans traitement", num: g => g.filter(s => s.glycemies && critereDepistage(s) && !s.insuline && !s.ado && s.hba1c).length, den: g => g.filter(s => s.glycemies && critereDepistage(s) && !s.insuline && !s.ado).length, sens: -1, alerte: "HbA1c moins souvent dosée" }],
+    { lib: "Glycémie du matin ≥ 1,26 g/L ou HbA1c ≥ 6,5 %", sur: "séjours sans diabète documenté avec glycémie", num: g => g.filter(s => popDepistage(s) && critereDepistage(s)).length, den: g => g.filter(popDepistage).length, sens: 0 },
+    { lib: "Sans traitement", sur: "séjours avec ce critère", num: g => g.filter(s => popDepistage(s) && critereDepistage(s) && !s.insuline && !s.ado).length, den: g => g.filter(s => popDepistage(s) && critereDepistage(s)).length, sens: 1, cle: true, alerte: "plus souvent sans traitement" },
+    { lib: "HbA1c dosée", sur: "séjours sans traitement", num: g => g.filter(s => popDepistage(s) && critereDepistage(s) && !s.insuline && !s.ado && s.hba1c).length, den: g => g.filter(s => popDepistage(s) && critereDepistage(s) && !s.insuline && !s.ado).length, sens: -1, alerte: "HbA1c moins souvent dosée" }],
   diabete: [
     { lib: "HbA1c récente", sur: "séjours de diabétiques", num: g => g.filter(s => estDiabetique(s) && s.hba1c).length, den: dg, sens: -1, cle: true, alerte: "HbA1c moins souvent récente" },
     { lib: "Au-dessus de la cible", sur: "séjours avec une HbA1c dans l'année", num: g => g.filter(s => estDiabetique(s) && s.a1c > cibleA1c(s)).length, den: g => g.filter(s => estDiabetique(s) && s.a1c != null).length, sens: 1, alerte: "plus souvent au-dessus de la cible" },
@@ -1042,7 +1043,7 @@ function conclusion() {
   const s250 = S.filter(s => s.sup250);
   const taux = (g, f) => { const k = g.filter(f).length; return petit(k) ? `moins de ${SEUIL} séjours sur ${g.length}` : `${pct(k, g.length)} (${k} sur ${g.length})`; };
   const bloc = (sur, titre, coul, items) => `<div class="carte voie" style="--c:${coul}"><span class="surtitre">${sur}</span><h3>${titre}</h3><ul class="liste">${items.map(i => `<li>${i}</li>`).join("")}</ul></div>`;
-  const sev = S.filter(s => s.severes), crit = S.filter(s => s.glycemies && critereDepistage(s) && !s.insuline && !s.ado), dia = S.filter(estDiabetique);
+  const sev = S.filter(s => s.severes), crit = S.filter(s => popDepistage(s) && critereDepistage(s) && !s.insuline && !s.ado), dia = S.filter(estDiabetique);
   const PL = dernierSejour().filter(s => estDiabetique(s) && ldlHaut(s));
   $("#conclusions").innerHTML = bloc("Méthode", "Ce que la standardisation apporte", C.encre, [
       `Elle réunit CIM-9 et CIM-10&nbsp;: une requête en CIM-10 seule manque ${manque} patients diabétiques sur ${q.q1_diabete[3][1]}.`,
@@ -1051,7 +1052,7 @@ function conclusion() {
     + bloc("Clinique", "Ce que l'entrepôt mesure", C.vert, [
       `Hypoglycémies de niveau 2 resucrées dans l'heure&nbsp;: ${eff(somme(S, s => s.severes_resucrees))} sur ${somme(S, s => s.severes)}, alors qu'un protocole était prévu dans ${eff(sev.filter(s => s.protocole).length)} des ${sev.length} séjours.`,
       `Insuline rapide dans les 6 h d'une glycémie ≥ 2,5 g/L&nbsp;: ${taux(s250, s => s.insuline_6h)}.`,
-      `${eff(crit.length)} séjours avec une glycémie du matin ≥ 1,26 g/L ou une HbA1c ≥ 6,5 % restent sans traitement, dont ${eff(crit.filter(s => !estDiabetique(s)).length)} sans diabète connu&nbsp;: un diabète méconnu possible, à confirmer par une HbA1c.`,
+      `Sans diabète documenté, ${eff(crit.length)} séjours avec une glycémie du matin ≥ 1,26 g/L ou une HbA1c ≥ 6,5 % restent sans traitement, dont ${eff(crit.filter(s => !s.hba1c).length)} sans HbA1c&nbsp;: un diabète méconnu possible, à confirmer par une HbA1c.`,
       `HbA1c récente dans ${taux(dia, s => s.hba1c)} des séjours de diabétiques&nbsp;; ${petit(PL.length) ? `statine&nbsp;: moins de ${SEUIL} diabétiques au LDL ≥ 0,70 g/L, effectif masqué` : `statine chez ${eff(PL.filter(s => aClasse(s, "statine")).length)} des ${PL.length} diabétiques au LDL ≥ 0,70 g/L`}.`])
     + bloc("Limites et suite", "Ce que les données ne voient pas", C.clair, [
       "Hors réanimation, ni glycémie capillaire ni resucrage oral dans MIMIC&nbsp;: un trou de données, pas un défaut de soin.",
@@ -1510,11 +1511,11 @@ function services() {
       <td class="num">${l.n ? (petit(l.n54) ? `< ${SEUIL}` : `${eff(l.n54)} (${pct(l.n54, l.n)})`) : "—"}</td></tr>`).join("") + "</tbody>";
   const sect = ["médecine", "chirurgie"].map(f => { const g = S.filter(s => s.famille === f), pers = g.filter(s => s.sup250);
     return [f, g.length, g.filter(s => s.glycemies).length, g.filter(s => s.sup200).length, pers.length, pers.filter(s => s.insuline_6h).length,
-            g.filter(s => s.glycemies && critereDepistage(s) && !s.insuline && !s.ado).length, g.filter(s => s.severes).length, g.filter(s => s.rea).length]; });
+            g.filter(s => popDepistage(s) && critereDepistage(s) && !s.insuline && !s.ado).length, g.filter(s => s.severes).length, g.filter(s => s.rea).length]; });
   const ligne = (lib, i, ref) => `<tr><td>${lib}</td>${sect.map(x => `<td class="num">${ref == null ? eff(x[i]) : petit(x[i]) ? `< ${SEUIL}` : `${eff(x[i])} <span class="petit">(${pct(x[i], x[ref])})</span>`}</td>`).join("")}</tr>`;
   $("#table-secteurs").innerHTML = `<thead><tr><th></th><th class="num">Médecine</th><th class="num">Chirurgie</th></tr></thead><tbody>` +
     ligne("Séjours", 1) + ligne("avec passage en réanimation", 8, 1) + ligne("avec au moins une glycémie", 2, 1) + ligne("avec une glycémie ≥ 2 g/L", 3, 2) +
-    ligne("avec une glycémie ≥ 2,5 g/L", 4, 2) + ligne("insuline rapide dans les 6 h", 5, 4) + ligne("critère de diabète sans traitement", 6, 1) + ligne("avec hypoglycémie de niveau 2", 7, 2) + "</tbody>";
+    ligne("avec une glycémie ≥ 2,5 g/L", 4, 2) + ligne("insuline rapide dans les 6 h", 5, 4) + ligne("sans diabète documenté, critère de diabète sans traitement", 6, 1) + ligne("avec hypoglycémie de niveau 2", 7, 2) + "</tbody>";
 }
 
 function apropos() {
