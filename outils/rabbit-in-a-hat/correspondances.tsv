@@ -86,10 +86,18 @@ prescriptions.csv	drug_exposure	hadm_id	visit_occurrence_id
 pharmacy.csv	drug_exposure			Fréquence de chaque prescription, jointe par pharmacy_id ; 2 colonnes chargées (pharmacy_id, frequency)
 pharmacy.csv	drug_exposure	frequency	sig	Texte d'origine : PRN (si besoin), Q15MIN:PRN, ASDIR (selon protocole), BREAKFAST, HS…
 emar.csv	drug_exposure			Administrations effectives d’insuline et de resucrage ; type 32818 ; statuts « Administered » et équivalents seulement
-emar.csv	drug_exposure	medication	drug_concept_id	alignements/medicaments.csv (RxNorm)
+emar.csv	drug_exposure	medication	drug_concept_id	alignements/medicaments.csv (RxNorm) ; « Insulin » sans produit : produit lu dans emar_detail, sinon dans l'ordonnance liée (alignements/insulines.csv), sinon concept 0
 emar.csv	drug_exposure	medication	drug_source_value	
 emar.csv	drug_exposure	charttime	drug_exposure_start_datetime	
 emar.csv	drug_exposure	hadm_id	visit_occurrence_id	hadm_id ; sinon, séjour du patient dont l'intervalle arrivée–sortie contient charttime
+emar.csv	drug_exposure	pharmacy_id	drug_concept_id	Ordonnance liée : son code produit (prescriptions.formulary_drug_cd) type l'insuline quand emar_detail ne le donne pas
+emar_detail.csv	drug_exposure			Lignes des administrations d'insuline seulement (jointure par emar_id) : produit scanné au lit, dose et schéma de chaque administration eMAR
+emar_detail.csv	drug_exposure	product_code	drug_concept_id	alignements/insulines.csv : 11 codes produits → RxNorm (insuline rapide, basale ou mélange)
+emar_detail.csv	drug_exposure	product_code	drug_source_value	Ajouté au libellé eMAR : « Insulin · HUMU100I »
+emar_detail.csv	drug_exposure	dose_given	quantity	Dose administrée
+emar_detail.csv	drug_exposure	dose_given_unit	dose_unit_source_value	
+emar_detail.csv	drug_exposure	administration_type	route_source_value	« IV DRIP » pour une perfusion intraveineuse, « SC » pour une injection sous-cutanée
+emar_detail.csv	drug_exposure	administration_type	sig	Schéma : échelle de correction (sliding scale), dose fixe, perfusion IV ou pompe ; sans produit, une échelle de correction ou une pompe signe une insuline rapide
 inputevents.csv	drug_exposure			Perfusions d’insuline et de dextrose 50 % ; type 32818 ; nutrition parentérale exclue
 inputevents.csv	drug_exposure	itemid	drug_concept_id	Libellé d_items → alignements/medicaments.csv
 inputevents.csv	drug_exposure	starttime	drug_exposure_start_datetime	
