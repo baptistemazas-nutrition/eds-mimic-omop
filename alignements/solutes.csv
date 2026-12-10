@@ -1,0 +1,5 @@
+domaine,code_source,libelle_source,vocabulaire_cible,code_cible,concept_id_attendu,libelle_cible,equivalence,statut,justification
+solute,5% Dextrose,5% Dextrose,RxNorm,1795608,36249735,glucose 50 MG/ML Injection,exacte,valide,"Glucose à 5 % prescrit sans NDC : sans concept, il échappait au filtre des glycémies sous soluté du dépistage. Le volume, absent du concept, est lu dans la quantité prescrite"
+solute,Dextrose 5%,Dextrose 5%,RxNorm,1795608,36249735,glucose 50 MG/ML Injection,exacte,valide,"Même produit, autre libellé ; volume lu dans la quantité prescrite"
+solute,Iso-Osmotic Dextrose,Iso-Osmotic Dextrose,RxNorm,1795608,36249735,glucose 50 MG/ML Injection,exacte,valide,"Glucose à 5 % iso-osmotique, base des perfusions de médicaments ; les poches de 150 mL ou moins (dilution) ne comptent pas comme soluté"
+solute,Syringe (Iso-Osmotic Dextrose),Syringe (Iso-Osmotic Dextrose),RxNorm,1795608,36249735,glucose 50 MG/ML Injection,plus_large,valide,"Seringue de glucose à 5 % (20 à 50 mL) pour la dilution : alignée, mais sous le seuil de volume, elle ne compte pas comme soluté"
