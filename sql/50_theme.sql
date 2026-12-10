@@ -8,7 +8,10 @@ WITH code(ensemble, vocabulaire, code) AS (
            ('hba1c', 'LOINC', '4548-4'), ('imc', 'LOINC', '39156-5'), ('poids', 'LOINC', '29463-7'), ('taille', 'LOINC', '8302-2'),
            ('resucrage', 'RxNorm', '4850'), ('resucrage', 'RxNorm', '4832'),
            ('protocole_resucrage', 'RxNorm', '315790'), ('protocole_resucrage', 'RxNorm', '329086'), ('protocole_resucrage', 'RxNorm', '4832'),
-           ('potassium', 'LOINC', '2823-3'), ('potassium', 'LOINC', '6298-4'), ('insuline_long_cours', 'SNOMED', '710815001')
+           ('potassium', 'LOINC', '2823-3'), ('potassium', 'LOINC', '6298-4'), ('insuline_long_cours', 'SNOMED', '710815001'),
+           ('insuline_rapide', 'RxNorm', '86009'), ('insuline_rapide', 'RxNorm', '51428'), ('insuline_rapide', 'RxNorm', '400008'), ('insuline_rapide', 'RxNorm', '253182'),
+           ('insuline_basale', 'RxNorm', '274783'), ('insuline_basale', 'RxNorm', '139825'), ('insuline_basale', 'RxNorm', '1670007'), ('insuline_basale', 'RxNorm', '1605101'),
+           ('insuline_basale', 'RxNorm', '314684'), ('insuline_basale', 'RxNorm', '352385')
 )
 SELECT DISTINCT c.ensemble, coalesce(a.descendant_concept_id, x.concept_id) AS concept_id
 FROM code c
@@ -31,20 +34,29 @@ WHERE m.measurement_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE e
 CREATE TABLE theme.administration AS
 WITH a AS (
     SELECT d.drug_exposure_id, d.person_id, d.visit_occurrence_id, d.drug_exposure_start_datetime AS t, e.ensemble, d.drug_source_value, d.route_source_value,
-           d.drug_exposure_end_datetime <= d.drug_exposure_start_datetime + INTERVAL 1 MINUTE AS bolus
+           d.drug_exposure_end_datetime <= d.drug_exposure_start_datetime + INTERVAL 1 MINUTE AS bolus, d.quantity,
+           d.drug_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble = 'insuline_rapide') AS rapide,
+           d.drug_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble = 'insuline_basale') AS basale
     FROM omop.drug_exposure d
     JOIN theme.ensemble e ON e.concept_id = d.drug_concept_id AND e.ensemble IN ('insuline', 'resucrage')
     WHERE d.drug_type_concept_id = 32818
+    UNION ALL
+    SELECT d.drug_exposure_id, d.person_id, d.visit_occurrence_id, d.drug_exposure_start_datetime, 'insuline', d.drug_source_value, d.route_source_value,
+           d.drug_exposure_end_datetime <= d.drug_exposure_start_datetime + INTERVAL 1 MINUTE, d.quantity,
+           d.sig ILIKE '%sliding scale%' OR d.sig ILIKE '%pump%' OR d.route_source_value = 'IV DRIP', false
+    FROM omop.drug_exposure d
+    WHERE d.drug_type_concept_id = 32818 AND d.drug_concept_id = 0 AND d.drug_source_value = 'Insulin'
 ),
 kaliemie AS (
     SELECT person_id, measurement_datetime AS t FROM omop.measurement
     WHERE value_as_number >= 5.5 AND measurement_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble = 'potassium')
 )
-SELECT drug_exposure_id, person_id, visit_occurrence_id, t, ensemble
+SELECT drug_exposure_id, person_id, visit_occurrence_id, t, ensemble,
+       CASE WHEN ensemble = 'insuline' THEN CASE WHEN rapide AND basale THEN 'mélange' WHEN basale THEN 'basale' WHEN rapide THEN 'rapide' ELSE 'non typée' END END AS classe,
+       quantity AS dose
 FROM a
-WHERE drug_source_value NOT ILIKE '%hyperkalemia%'
+WHERE drug_source_value NOT ILIKE '%hyperkal%'
   AND NOT coalesce(ensemble = 'insuline' AND route_source_value = 'IV' AND bolus
-           AND EXISTS (SELECT 1 FROM a r WHERE r.ensemble = 'resucrage' AND r.person_id = a.person_id AND r.t BETWEEN a.t - INTERVAL 1 HOUR AND a.t + INTERVAL 1 HOUR)
            AND EXISTS (SELECT 1 FROM kaliemie k WHERE k.person_id = a.person_id AND k.t BETWEEN a.t - INTERVAL 6 HOUR AND a.t), false);
 
 CREATE TABLE theme.hyperglycemie_majeure AS
@@ -88,7 +100,7 @@ SELECT v.visit_occurrence_id, v.person_id, v.visit_start_datetime AS debut, v.vi
                  AND d.drug_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble = 'protocole_resucrage')) AS protocole_resucrage,
        EXISTS (SELECT 1 FROM theme.administration a WHERE a.visit_occurrence_id = v.visit_occurrence_id AND a.ensemble = 'insuline') AS insuline_sejour,
        EXISTS (SELECT 1 FROM theme.administration a WHERE a.visit_occurrence_id = v.visit_occurrence_id AND a.ensemble = 'insuline'
-                 AND a.t BETWEEN h.t0 AND h.t0 + INTERVAL 6 HOUR) AS insuline_6h,
+                 AND a.classe IN ('rapide', 'mélange') AND a.t BETWEEN h.t0 AND h.t0 + INTERVAL 6 HOUR) AS insuline_6h,
        EXISTS (SELECT 1 FROM theme.administration a WHERE a.visit_occurrence_id = v.visit_occurrence_id AND a.ensemble = 'insuline'
                  AND a.t < h.t0) AS insuline_avant,
        EXISTS (SELECT 1 FROM omop.procedure_occurrence p WHERE p.visit_occurrence_id = v.visit_occurrence_id) AS nutrition_artificielle

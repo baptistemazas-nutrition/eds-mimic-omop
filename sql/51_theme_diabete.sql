@@ -41,6 +41,22 @@ facteur AS (
     WHERE m.value_as_number IS NOT NULL
     GROUP BY ALL
 ),
+hepatique AS (
+    SELECT m.person_id, m.measurement_datetime AS t, c.concept_code AS code, m.value_as_number AS v
+    FROM omop.measurement m JOIN omop.concept c ON c.concept_id = m.measurement_concept_id
+    WHERE c.vocabulary_id = 'LOINC' AND c.concept_code IN ('1920-8', '1742-6', '777-3', '26515-7') AND m.value_as_number > 0
+      AND NOT EXISTS (SELECT 1 FROM omop.visit_detail d WHERE d.person_id = m.person_id AND d.visit_detail_concept_id = 32037
+                        AND m.measurement_datetime BETWEEN d.visit_detail_start_datetime AND d.visit_detail_end_datetime)
+),
+fib4 AS (
+    SELECT h.person_id, max(h.t) AS t,
+           (year(max(h.t)) - p.year_of_birth) * median(h.v) FILTER (WHERE h.code = '1920-8')
+             / (median(h.v) FILTER (WHERE h.code IN ('777-3', '26515-7')) * sqrt(median(h.v) FILTER (WHERE h.code = '1742-6'))) AS v
+    FROM hepatique h JOIN omop.person p USING (person_id)
+    GROUP BY h.person_id, h.t::DATE, p.year_of_birth
+    HAVING median(h.v) FILTER (WHERE h.code = '1920-8') < 200 AND median(h.v) FILTER (WHERE h.code = '1742-6') < 200
+       AND median(h.v) FILTER (WHERE h.code IN ('777-3', '26515-7')) IS NOT NULL
+),
 matin AS (
     SELECT g.visit_occurrence_id, count(DISTINCT g.t::DATE) AS jours
     FROM theme.glycemie g
@@ -84,7 +100,8 @@ SELECT s.visit_occurrence_id,
        (SELECT min(f.v) FROM dfg f WHERE f.person_id = s.person_id AND f.t BETWEEN s.debut AND s.fin) AS dfg_min,
        (SELECT arg_max(h.v, (h.t, h.id)) FROM a1c h WHERE h.person_id = s.person_id AND h.t <= s.fin AND h.t >= s.debut - INTERVAL 365 DAY) AS hba1c_derniere,
        list(DISTINCT m.classe ORDER BY m.classe) FILTER (WHERE m.classe IS NOT NULL) AS classes,
-       coalesce(any_value(x.jours), 0) AS jours_matin_sup126
+       coalesce(any_value(x.jours), 0) AS jours_matin_sup126,
+       (SELECT arg_max(f.v, f.t) FROM fib4 f WHERE f.person_id = s.person_id AND f.t <= s.fin) AS fib4
 FROM theme.sejour s
 LEFT JOIN sejour_code k USING (visit_occurrence_id)
 LEFT JOIN med m USING (visit_occurrence_id)
