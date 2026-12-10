@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261210-arbre">
+<link rel="stylesheet" href="style.css?v=20261210-v2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317305c'/%3E%3Cpath d='M20 8.5 30 14.25V25.75L20 31.5 10 25.75V14.25Z' fill='none' stroke='%238cc8ef' stroke-width='2'/%3E%3Cg fill='%23e3f0fa'%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='30' cy='14.25' r='3'/%3E%3Ccircle cx='30' cy='25.75' r='3'/%3E%3Ccircle cx='20' cy='31.5' r='3'/%3E%3Ccircle cx='10' cy='25.75' r='3'/%3E%3Ccircle cx='10' cy='14.25' r='3'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.5' fill='%23ff7a45'/%3E%3C/svg%3E">
 <script src="lib/vega.min.js"></script>
 <script src="lib/vega-lite.min.js"></script>
@@ -53,19 +53,19 @@
     </svg>
     <span class="surtitre">Îlot · l'entrepôt de données du diabète à l'hôpital</span>
     <h1>Auditer et améliorer la prise en charge du diabète à l'hôpital</h1>
-    <p>Piloté par les diabétologues, au service de tout l'hôpital&nbsp;: les questions rétrospectives sur le diabète, pour repérer, traiter, sécuriser et améliorer la qualité des soins, patient par patient comme à l'échelle des services.</p>
+    <p>Pour les diabétologues et tout l'hôpital&nbsp;: repérer, traiter et suivre le diabète, patient par patient et service par service.</p>
     <div class="chiffres" id="chiffres-heros"></div>
     <div class="statut" id="statut-heros"></div>
   </div>
   <div class="bloc-p ancre encadre-pourquoi" id="a-pourquoi">
     <span class="surtitre">Pourquoi</span>
     <h2>Des recommandations claires, peu appliquées</h2>
-    <p class="note">Un patient hospitalisé sur six est diabétique&nbsp;; ses glycémies, trop hautes comme trop basses, aggravent le pronostic, et les recommandations (ADA, HAS) disent quoi faire. L'écart entre ces règles et la pratique se mesure&nbsp;: c'est le rôle de l'entrepôt.</p>
+    <p class="note">Les recommandations (ADA, HAS) disent quoi faire&nbsp;; l'entrepôt mesure l'écart avec la pratique.</p>
     <div class="grille g4" id="pourquoi"></div>
   </div>
   <div class="bloc ancre" id="a-usages">
     <h2>À quoi sert cet entrepôt</h2>
-    <p class="note">Six usages, chacun relié à la vue qui y répond. Les chiffres sont calculés sur l'entrepôt à chaque ouverture.</p>
+    <p class="note">Six questions&nbsp;; un clic mène à la réponse.</p>
     <div class="grille g3" id="usages"></div>
   </div>
 </section>
@@ -196,7 +196,7 @@
   <div class="entete" id="e-entete">
     <span class="surtitre">L'entrepôt · comment il est construit</span>
     <h1>Des données de soins à un entrepôt interrogeable</h1>
-    <p class="chapeau" id="e-chapeau">Six étapes, des tables de MIMIC aux indicateurs de suivi, puis au site. Cliquez sur une étape pour entrer dans le détail.</p>
+    <p class="chapeau" id="e-chapeau">On transforme avant de charger dans la zone de recherche, pour que les identifiants n'y entrent jamais&nbsp;: c'est un ETL. Cliquez sur une étape pour le détail.</p>
   </div>
   <div class="e-scene" id="e-scene"></div>
   <div class="e-detail" id="e-detail" hidden>
@@ -204,9 +204,16 @@
     <div class="e-partie" data-e="1" hidden>
       <div class="e-tete" style="--c:var(--e1)"><span class="n-num">1</span><div><h2>Sources&nbsp;: 14 tables de MIMIC-IV sur 31</h2><p>100 patients désidentifiés d'un hôpital universitaire de Boston, 275 hospitalisations, dates décalées. Une table n'entre que si une question en a besoin&nbsp;: c'est la minimisation.</p></div></div>
       <div class="grille g3" id="sources"></div>
+      <h3 class="e-h3"><span>✓</span>Comment les items ont été choisis&nbsp;: une sélection qu'on peut rejouer</h3>
+      <p class="note e-aide">Dans les dictionnaires de MIMIC, on cherche tout ce qui touche au thème («&nbsp;gluc&nbsp;», «&nbsp;dextrose&nbsp;», «&nbsp;weight&nbsp;», «&nbsp;height&nbsp;», les insulines, les antidiabétiques), on compte les valeurs de la démo, puis on garde ou on écarte, avec la raison. La requête&nbsp;: <code>outils/selection_items.sql</code>.</p>
+      <div class="grille g2" id="selection"></div>
     </div>
     <div class="e-partie" data-e="2" hidden>
-      <div class="e-tete" style="--c:var(--e2)"><span class="n-num">2</span><div><h2>Transformation et alignement</h2><p>Chaque table de MIMIC alimente une ou plusieurs tables OMOP, et chaque code reçoit un concept standard.</p></div></div>
+      <div class="e-tete" style="--c:var(--e2)"><span class="n-num">2</span><div><h2>Transformation et alignement</h2><p>Dans la zone d'alimentation, chaque table de MIMIC est mise au format OMOP et chaque code reçoit un concept standard&nbsp;; puis le résultat, pseudonymisé, est chargé dans la zone de recherche.</p></div></div>
+      <div class="carte omop-fhir"><b>Pourquoi OMOP plutôt que FHIR&nbsp;?</b><ul>
+        <li><b>FHIR transporte le dossier d'un patient</b> d'un logiciel à l'autre, au moment du soin&nbsp;; il n'impose ni une base à interroger, ni un vocabulaire unique.</li>
+        <li><b>OMOP est une base d'analyse</b>&nbsp;: les mêmes tables et les mêmes concepts standard partout, avec leurs hiérarchies pour compter «&nbsp;tous les diabètes&nbsp;» en une requête.</li>
+        <li><b>Nos questions portent sur des populations, après coup</b>&nbsp;: c'est le terrain d'OMOP. Une alerte pendant le séjour serait celui de FHIR.</li></ul></div>
       <h3 class="e-h3"><span>a</span>L'ETL&nbsp;: extraire, transformer, charger</h3>
       <div class="etl3">
         <div class="etl-c"><div class="etl-t"><span class="etl-l">E</span><b>Extraire</b></div><p>Les 14 tables utiles de MIMIC sont copiées telles quelles dans la zone d'alimentation, avec leurs identifiants d'origine.</p><small><code>01_brut.sql</code> → <code>alim.brut</code></small></div>
@@ -216,27 +223,11 @@
         <div class="etl-c"><div class="etl-t"><span class="etl-l">L</span><b>Charger</b></div><p>Les lignes transformées, pseudonymisées, sont écrites dans les tables OMOP de la zone de recherche&nbsp;: les identifiants n'y entrent jamais.</p><small><code>INSERT INTO omop.…</code> → <code>entrepot.duckdb</code></small></div>
       </div>
       <p class="note etl-qui"><b>Qui fait quoi&nbsp;?</b> Le script R <code>construire.R</code>, lancé depuis RStudio, lit les 16 fichiers SQL dans l'ordre de leur numéro, et DuckDB les exécute, en moins d'une minute. Rabbit-in-a-Hat documente ces règles, sans les exécuter.</p>
-      <details class="etl-fichiers"><summary>Les 16 fichiers SQL, dans l'ordre</summary>
-        <ol class="f16">
-          <li><code>00</code><span><b>Tables OMOP 5.4</b>, vides (script d'OHDSI)</span></li>
-          <li><code>01</code><span><b>Copie brute</b> de MIMIC&nbsp;: l'extraction</span></li>
-          <li><code>02</code><span><b>Alignements</b>, vérifiés dans Athena</span></li>
-          <li><code>10</code><span><b>Patients</b> pseudonymisés → PERSON</span></li>
-          <li><code>11</code><span><b>Séjours</b> → VISIT_OCCURRENCE, VISIT_DETAIL, DEATH</span></li>
-          <li><code>20</code><span><b>Diagnostics</b> → CONDITION_OCCURRENCE, OBSERVATION</span></li>
-          <li><code>21</code><span><b>Biologie et mesures</b> → MEASUREMENT</span></li>
-          <li><code>22</code><span><b>Médicaments</b> → DRUG_EXPOSURE</span></li>
-          <li><code>23</code><span><b>Nutrition</b> → PROCEDURE_OCCURRENCE</span></li>
-          <li><code>24</code><span><b>Codes CIM</b> d'actes ou de mesures</span></li>
-          <li><code>25</code><span><b>Langue</b> → OBSERVATION</span></li>
-          <li><code>30</code><span><b>Périodes observées</b> → OBSERVATION_PERIOD</span></li>
-          <li><code>40</code><span><b>Vocabulaire</b> et SOURCE_TO_CONCEPT_MAP</span></li>
-          <li><code>50, 51</code><span><b>Couche diabète</b> (étape 3)</span></li>
-          <li><code>90</code><span><b>Contrôles qualité</b> (étape 4)</span></li>
-        </ol>
-      </details>
-      <h3 class="e-h3"><span>b</span>Des tables de MIMIC aux tables d'OMOP</h3>
-      <p class="note e-aide">10 des 39 tables d'OMOP CDM 5.4 sont remplies. Cliquez une table&nbsp;: ses liens s'allument. Cliquez-la une seconde fois pour entrer dans ses champs.</p>
+      <h3 class="e-h4">Les 16 fichiers SQL&nbsp;: ce que chacun lit, écrit et charge</h3>
+      <div class="sql16 carte" id="sql16"></div>
+      <h3 class="e-h3"><span>b</span>Des tables de MIMIC aux tables d'OMOP&nbsp;: les outils d'OHDSI</h3>
+      <div class="grille g3 oh3" id="outils-ohdsi"></div>
+      <p class="note e-aide">La carte de Rabbit-in-a-Hat, interactive&nbsp;: 10 des 39 tables d'OMOP CDM 5.4 sont remplies, celles dont nos données ont besoin. Cliquez une table&nbsp;: ses liens s'allument. Cliquez-la une seconde fois pour entrer dans ses champs.</p>
       <div id="t-schema"><div class="carte schema" id="schema"></div><div class="carte bloc-m de" id="detail-etl"></div></div>
       <div class="carte t-champs" id="t-champs" hidden></div>
       <h3 class="e-h3"><span>c</span>Les codes traduits en concepts standard&nbsp;: trois voies, dans l'ordre</h3>
@@ -260,6 +251,9 @@
       <h3 class="e-h3"><span>b</span>Ce que les concepts standard changent&nbsp;: trois questions, posées deux fois</h3>
       <div class="grille g3" id="requetes"></div>
       <p class="petit e-masque">Chaque question est écrite sur les codes de MIMIC, puis sur les concepts standard d'OMOP. Les résultats agrégés diffusés masquent les effectifs de 1 à 4.</p>
+      <h3 class="e-h3"><span>c</span>Les 13 indicateurs, chacun écrit en SQL&nbsp;: les mêmes chiffres que le site</h3>
+      <p class="note e-aide">Deux requêtes sur la couche diabète, <code>q4_axe1_glycemie.sql</code> et <code>q5_axe2_diabete.sql</code>, recalculent chaque indicateur pour tout l'hôpital&nbsp;; le site, lui, le calcule dans le navigateur. Les deux doivent concorder. Une troisième, <code>q6</code>, donne la figure 2 du rapport.</p>
+      <div class="carte" id="ind-sql"></div>
     </div>
     <div class="e-partie" data-e="6" hidden>
       <div class="e-tete" style="--c:var(--e6)"><span class="n-num">6</span><div><h2>Le site&nbsp;: de l'entrepôt aux soignants</h2><p>Une page web statique&nbsp;: un script R extrait de l'entrepôt les données du site, le navigateur les affiche. Chaque choix, et pourquoi.</p></div></div>
@@ -275,6 +269,16 @@
     <p class="chapeau">Un entrepôt OMOP reproductible, reconstruit en moins d'une minute, qui mesure l'application des recommandations sur le diabète avec des requêtes courtes et transposables.</p>
   </div>
   <div class="grille g3" id="conclusions"></div>
+  <div class="bloc ancre" id="c-alerte">
+    <h2>Perspective&nbsp;: une alerte, avec un diabétologue dans la boucle</h2>
+    <p class="note">Ce site est un audit rétrospectif. Signaler un patient pendant son séjour demanderait une alerte, à construire dans le dossier de soins, pas dans l'entrepôt. Comment la défendre&nbsp;:</p>
+    <div class="grille g2 alerte4">
+      <div class="carte"><b>1 · Dans le système de soins</b><span>Elle ne tourne pas sur l'entrepôt de recherche&nbsp;: c'est un traitement à finalité de soin, hors du référentiel «&nbsp;entrepôts&nbsp;» de la CNIL.</span></div>
+      <div class="carte"><b>2 · Au sein de l'équipe de soins</b><span>L'équipe de diabétologie qui la reçoit participe à la prise en charge&nbsp;: elle peut échanger avec le service (article L.&nbsp;1110-4 du code de la santé publique), et le patient en est informé.</span></div>
+      <div class="carte"><b>3 · Un outil qui signale, un médecin qui décide</b><span>L'outil ne décide et ne prescrit rien&nbsp;: il signale un séjour&nbsp;; le diabétologue juge, appelle ou écrit.</span></div>
+      <div class="carte"><b>4 · Le point dur&nbsp;: le dispositif médical</b><span>Un logiciel qui signale des patients pour une action clinique peut être un dispositif médical (règle 11 du règlement européen 2017/745)&nbsp;: il faut alors le marquage CE, ou l'exemption des dispositifs fabriqués et utilisés dans un même établissement (article 5.5).</span></div>
+    </div>
+  </div>
   <div class="bloc ancre" id="c-cours">
     <h2>Les cours, appliqués à l'entrepôt</h2>
     <p class="note">Ce que nous avons repris des cours de l'UE, et le cadre réglementaire dont l'entrepôt s'inspire sans y être soumis.</p>
@@ -315,7 +319,7 @@
   <button id="s-suiv" aria-label="Étape suivante">→</button>
   <i class="s-prog"><em id="s-prog"></em></i>
 </div>
-<script src="donnees.js?v=20261210-arbre"></script>
-<script src="app.js?v=20261210-arbre"></script>
+<script src="donnees.js?v=20261210-v2"></script>
+<script src="app.js?v=20261210-v2"></script>
 </body>
 </html>
