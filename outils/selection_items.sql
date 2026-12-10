@@ -40,7 +40,7 @@ SELECT t.source, t.famille, t.code, t.libelle, t.n AS valeurs,
                  THEN a.justification
             WHEN t.n = 0 THEN 'aucune valeur dans la démo'
             WHEN t.code = 'Insulin' THEN 'gardée : le produit est lu au lit (code scanné) ou dans l''ordonnance'
-            WHEN t.code = '51478' THEN 'glucose urinaire (glycosurie) : aligné à part, ce n''est pas une glycémie'
+            WHEN t.code = '51478' THEN 'glucose urinaire (glycosurie) : ce n''est pas une glycémie, hors thème (laissé à la table d''OHDSI)'
             WHEN t.code IN ('50842', '51053', '51790', '51034', '51022') THEN 'liquide de ponction : hors thème'
             WHEN t.code IN ('226531', '226707') THEN 'même mesure dans une autre unité (livres, pouces) : une seule unité est gardée'
             WHEN t.code = '224639' THEN 'poids quotidien (bilan hydrique), pas le poids d''entrée'
@@ -53,4 +53,4 @@ SELECT t.source, t.famille, t.code, t.libelle, t.n AS valeurs,
             ELSE 'non retenue' END AS raison
 FROM toutes t
 LEFT JOIN alig a ON a.code_source = t.code AND a.domaine IN ('reanimation', 'biologie', 'medicament')
-ORDER BY t.source, t.famille, gardee DESC, t.n DESC
+ORDER BY t.source, t.famille, gardee DESC, t.n DESC, t.code
