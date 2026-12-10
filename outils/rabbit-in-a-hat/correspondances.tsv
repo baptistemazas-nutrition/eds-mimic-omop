@@ -73,7 +73,7 @@ omr.csv	measurement			Mesures ambulatoires ; IMC, poids et taille ; livres → k
 omr.csv	measurement	result_name	measurement_concept_id	alignements/omr.csv : BMI → 39156-5, Weight → 29463-7, Height → 8302-2
 omr.csv	measurement	result_value	value_as_number	Conversion des unités anglo-saxonnes
 omr.csv	measurement	chartdate	measurement_date	
-prescriptions.csv	drug_exposure			Prescriptions ; type 32838
+prescriptions.csv	drug_exposure			Prescriptions ; type 32838 ; une prescription dont le concept standard est un dispositif (domaine Device) va dans DEVICE_EXPOSURE
 prescriptions.csv	drug_exposure	ndc	drug_concept_id	NDC → RxNorm par « Maps to » ; sans NDC, libellé via alignements/medicaments.csv
 prescriptions.csv	drug_exposure	ndc	drug_source_concept_id	Concept NDC
 prescriptions.csv	drug_exposure	drug	drug_source_value	
@@ -83,6 +83,13 @@ prescriptions.csv	drug_exposure	route	route_concept_id	alignements/voies.csv (SN
 prescriptions.csv	drug_exposure	route	route_source_value	
 prescriptions.csv	drug_exposure	dose_unit_rx	dose_unit_source_value	
 prescriptions.csv	drug_exposure	hadm_id	visit_occurrence_id	
+prescriptions.csv	device_exposure			Prescriptions dont le concept standard est un dispositif (domaine Device) : produit de contraste, crème (9 lignes) ; type 32838 ; le domaine du concept fixe la table
+prescriptions.csv	device_exposure	ndc	device_concept_id	NDC → concept standard par « Maps to », de domaine Device
+prescriptions.csv	device_exposure	ndc	device_source_concept_id	Concept NDC
+prescriptions.csv	device_exposure	drug	device_source_value	
+prescriptions.csv	device_exposure	starttime	device_exposure_start_datetime	
+prescriptions.csv	device_exposure	stoptime	device_exposure_end_datetime	
+prescriptions.csv	device_exposure	hadm_id	visit_occurrence_id	
 pharmacy.csv	drug_exposure			Fréquence de chaque prescription, jointe par pharmacy_id ; 2 colonnes chargées (pharmacy_id, frequency)
 pharmacy.csv	drug_exposure	frequency	sig	Texte d'origine : PRN (si besoin), Q15MIN:PRN, ASDIR (selon protocole), BREAKFAST, HS…
 emar.csv	drug_exposure			Administrations effectives d’insuline et de resucrage ; type 32818 ; statuts « Administered » et équivalents seulement
