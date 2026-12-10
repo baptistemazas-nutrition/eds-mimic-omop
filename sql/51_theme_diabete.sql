@@ -66,6 +66,7 @@ expose AS (
     WHERE d.drug_type_concept_id = 32838
       AND CASE WHEN e.ensemble = 'solute_glucose'
                THEN d.route_concept_id = 4171047 AND c.concept_name NOT LIKE '%500 MG/ML%' AND NOT regexp_matches(c.concept_name, '^(25|50|100|150) ML ')
+                    AND (regexp_matches(c.concept_name, '^[0-9]+ ML ') OR coalesce(d.quantity, 0) > 150)
                ELSE d.route_concept_id IN (4171047, 4132161, 4302612, 4167540, 4132711, 4292110) END
     UNION ALL
     SELECT visit_occurrence_id, procedure_datetime, procedure_end_datetime FROM omop.procedure_occurrence WHERE procedure_type_concept_id = 32817

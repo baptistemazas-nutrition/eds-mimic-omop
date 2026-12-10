@@ -45,7 +45,7 @@ WHERE d.label IN (SELECT code_source FROM suivi)
 CREATE TABLE alim.etl.medicament_omop AS
 SELECT row_number() OVER (ORDER BY p.person_id, m.debut, m.libelle, m.src_cle, std.concept_id) AS drug_exposure_id,
        p.person_id,
-       coalesce(std.concept_id, nullif(pi.concept_id_cible, 0), nullif(a.concept_id_cible, 0), 0) AS drug_concept_id,
+       coalesce(std.concept_id, nullif(pi.concept_id_cible, 0), nullif(a.concept_id_cible, 0), nullif(so.concept_id_cible, 0), 0) AS drug_concept_id,
        m.debut::DATE AS drug_exposure_start_date,
        m.debut AS drug_exposure_start_datetime,
        m.fin::DATE AS drug_exposure_end_date,
@@ -70,6 +70,7 @@ LEFT JOIN voc.concept_relationship r ON r.concept_id_1 = src.concept_id AND r.re
 LEFT JOIN voc.concept std ON std.concept_id = r.concept_id_2 AND std.standard_concept = 'S'
 LEFT JOIN alim.etl.alignement_resolu a ON a.domaine = 'medicament' AND a.code_source = m.libelle
 LEFT JOIN alim.etl.alignement_resolu pi ON pi.domaine = 'produit_insuline' AND pi.code_source = m.produit
+LEFT JOIN alim.etl.alignement_resolu so ON so.domaine = 'solute' AND so.code_source = m.libelle AND m.src_table = 'prescriptions'
 LEFT JOIN alim.etl.alignement_resolu v ON v.domaine = 'voie' AND v.code_source = m.voie;
 
 INSERT INTO omop.drug_exposure BY NAME
