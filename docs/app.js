@@ -1087,23 +1087,23 @@ const STATUTS_EMAR = { Administered: "administrée", "Not Given per Sliding Scal
   "Stopped - Unscheduled": "arrêtée hors programme", "Administered in Other Location": "administrée dans un autre service", Stopped: "arrêtée", "(vide)": "sans statut" };
 const STATUT_AL = { valide: ["aligné", "bon"], repris_ohdsi: ["aligné (OHDSI)", "bon"], ambigu: ["ambigu", "attention"], non_aligne: ["non aligné", "alerte"],
   ecarte: ["écarté", "neutre"], regroupement_local: ["regroupé", "info"] };
-const CIBLES = ["PERSON", "DEATH", "VISIT_OCCURRENCE", "OBSERVATION_PERIOD", "VISIT_DETAIL", "CONDITION_OCCURRENCE", "OBSERVATION", "MEASUREMENT", "DRUG_EXPOSURE", "PROCEDURE_OCCURRENCE"];
-const COUL_CIBLE = Object.fromEntries(["PERSON", "DEATH", "VISIT_OCCURRENCE", "OBSERVATION_PERIOD", "VISIT_DETAIL", "CONDITION_OCCURRENCE", "OBSERVATION", "MEASUREMENT", "DRUG_EXPOSURE", "PROCEDURE_OCCURRENCE"].map(c => [c, C.vert]));
+const CIBLES = ["PERSON", "DEATH", "VISIT_OCCURRENCE", "OBSERVATION_PERIOD", "VISIT_DETAIL", "CONDITION_OCCURRENCE", "OBSERVATION", "MEASUREMENT", "DRUG_EXPOSURE", "DEVICE_EXPOSURE", "PROCEDURE_OCCURRENCE"];
+const COUL_CIBLE = Object.fromEntries(CIBLES.map(c => [c, C.vert]));
 let selection = { t: "patients" };
 const VOCABULAIRE = { patients: "Sexe aligné sur le vocabulaire Gender d'OMOP.", admissions: "Langue alignée sur LOINC&nbsp;; origine (race, ethnie) écartée par minimisation.",
   services: "Services regroupés localement en médecine ou chirurgie&nbsp;: pas de concept standard.", diagnoses_icd: "CIM-9 et CIM-10 → SNOMED par les correspondances d'Athena (section 3).",
   labevents: "Analyses du thème alignées à la main sur LOINC, les autres par la table OHDSI&nbsp;; unités vers UCUM (section 3).", chartevents: "Les 5 items alignés à la main sur LOINC.",
   omr: "Les 5 mesures alignées à la main sur LOINC, unités converties.", prescriptions: "NDC → RxNorm par les correspondances d'Athena&nbsp;; libellés sans NDC et voies alignés à la main (section 3).",
-  emar: "Libellés des médicaments du thème alignés à la main sur RxNorm.", inputevents: "Insulines alignées sur RxNorm, nutrition sur SNOMED." };
+  emar: "Libellés des médicaments du thème alignés à la main sur RxNorm.", emar_detail: "Les 11 codes produits d'insuline scannés au lit, alignés à la main sur RxNorm.", inputevents: "Insulines alignées sur RxNorm, nutrition sur SNOMED." };
 
 const CIBLES_FR = { PERSON: "le patient", DEATH: "le décès", VISIT_OCCURRENCE: "la venue entière&nbsp;: hospitalisation ou passage aux urgences", OBSERVATION_PERIOD: "période observée",
   VISIT_DETAIL: "les étapes de la venue&nbsp;: réanimation, services", CONDITION_OCCURRENCE: "diagnostics", OBSERVATION: "langue, antécédents, autres faits", MEASUREMENT: "biologie et mesures",
-  DRUG_EXPOSURE: "prescriptions et administrations", PROCEDURE_OCCURRENCE: "actes et nutrition" };
+  DRUG_EXPOSURE: "prescriptions et administrations", DEVICE_EXPOSURE: "dispositifs prescrits (produit de contraste, crème)", PROCEDURE_OCCURRENCE: "actes et nutrition" };
 const VOC_CIBLE = { PERSON: "Gender", VISIT_OCCURRENCE: "Visit", VISIT_DETAIL: "Visit", CONDITION_OCCURRENCE: "SNOMED", OBSERVATION: "SNOMED, LOINC",
-  MEASUREMENT: "LOINC, UCUM", DRUG_EXPOSURE: "RxNorm", PROCEDURE_OCCURRENCE: "SNOMED" };
+  MEASUREMENT: "LOINC, UCUM", DRUG_EXPOSURE: "RxNorm", DEVICE_EXPOSURE: "NDC", PROCEDURE_OCCURRENCE: "SNOMED" };
 
 function schema() {
-  const ordre = ["patients", "admissions", "transfers", "icustays", "services", "diagnoses_icd", "labevents", "chartevents", "omr", "prescriptions", "pharmacy", "emar", "inputevents"];
+  const ordre = ["patients", "admissions", "transfers", "icustays", "services", "diagnoses_icd", "labevents", "chartevents", "omr", "prescriptions", "pharmacy", "emar", "emar_detail", "inputevents"];
   const N = Object.fromEntries(D.omop.map(([t, n]) => [t.toUpperCase(), n]));
   const liens = [...new Set(D.riah.map(r => `${r[0].replace(".csv", "")}|${r[1].toUpperCase()}`))].map(l => l.split("|"));
   const W = 1000, h = 44, y0 = 30, n = Math.max(ordre.length, CIBLES.length), H = y0 + n * h + 6, xs = 262, xc = 640;
@@ -1124,7 +1124,7 @@ function schema() {
       ${VOC_CIBLE[c] ? `<text x="${W - 22}" y="${yc(j) + 12}" text-anchor="end" font-size="11" font-weight="700" fill="#00684c" ${police}>${VOC_CIBLE[c]}</text>` : ""}</g>`).join("")}
     <text x="10" y="16" font-size="12.5" font-weight="700" fill="${C.gris}" ${police}>MIMIC-IV · tables sources</text>
     <text x="${xc}" y="16" font-size="12.5" font-weight="700" fill="${C.gris}" ${police}>OMOP CDM 5.4 · lignes · vocabulaire standard</text></svg>
-    <p class="petit" style="margin-top:8px">22 correspondances de tables et 91 de champs, spécifiées avec Rabbit-in-a-Hat (OHDSI). En pointillé&nbsp;: la fréquence de la pharmacie, rangée avec la prescription.</p>`;
+    <p class="petit" style="margin-top:8px">${liens.length} correspondances de tables et ${D.riah.filter(r => r[2]).length} de champs, spécifiées avec Rabbit-in-a-Hat (OHDSI). En pointillé&nbsp;: la fréquence de la pharmacie, rangée avec la prescription.</p>`;
   $("#schema").querySelectorAll(".noeud").forEach(g => {
     const choisir = () => { if (g.dataset.t ? selection.t === g.dataset.t : selection.c === g.dataset.c) return champsTable(); selection = g.dataset.t ? { t: g.dataset.t } : { c: g.dataset.c }; schema(); detailEtl(); };
     g.onclick = choisir; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choisir(); } };
