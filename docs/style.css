@@ -1607,3 +1607,9 @@ ul.oh-scan li { display: grid; gap: 1px; padding: 7px 9px; border-radius: 8px; b
 ul.oh-scan code { font-size: 12px; font-weight: 700; color: var(--e2-nuit); }
 ul.oh-scan .oh-r { color: var(--e2-fonce); font-weight: 600; }
 .sel-c, #ind-sql { overflow-x: auto; }
+
+.v-ch { list-style: none; margin: .5rem 0; padding: 0; display: grid; grid-template-columns: 1fr; columns: auto; gap: .35rem; }
+.v-ch li { display: grid; grid-template-columns: 1.5rem 12.5rem 1fr; align-items: baseline; gap: .6rem; font-size: .88rem; line-height: 1.45; }
+.v-ch .v-n { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: var(--e2, #0f6e56); color: #fff; font-size: .75rem; font-weight: 600; }
+.v-ch code { font-size: .8rem; } .v-ch li > span:not(.v-n) { display: block; } .v-ch li > span code { display: inline; }
+@media (max-width: 640px) { .v-ch li { grid-template-columns: 1.5rem 1fr; } .v-ch li > span:last-child { grid-column: 2; } }
