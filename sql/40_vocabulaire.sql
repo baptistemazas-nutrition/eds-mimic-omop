@@ -7,6 +7,7 @@ SELECT DISTINCT id FROM (
     UNION ALL SELECT unnest([observation_concept_id, observation_source_concept_id, observation_type_concept_id]) FROM omop.observation
     UNION ALL SELECT unnest([measurement_concept_id, unit_concept_id, measurement_type_concept_id]) FROM omop.measurement
     UNION ALL SELECT unnest([drug_concept_id, drug_source_concept_id, drug_type_concept_id, route_concept_id]) FROM omop.drug_exposure
+    UNION ALL SELECT unnest([device_concept_id, device_source_concept_id, device_type_concept_id]) FROM omop.device_exposure
     UNION ALL SELECT unnest([procedure_concept_id, procedure_type_concept_id]) FROM omop.procedure_occurrence
     UNION ALL SELECT death_type_concept_id FROM omop.death
     UNION ALL SELECT period_type_concept_id FROM omop.observation_period

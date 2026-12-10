@@ -8,5 +8,6 @@ FROM (
     SELECT person_id, visit_start_date AS debut, visit_end_date AS fin FROM omop.visit_occurrence
     UNION ALL SELECT person_id, measurement_date, measurement_date FROM omop.measurement
     UNION ALL SELECT person_id, drug_exposure_start_date, drug_exposure_end_date FROM omop.drug_exposure
+    UNION ALL SELECT person_id, device_exposure_start_date, coalesce(device_exposure_end_date, device_exposure_start_date) FROM omop.device_exposure
 )
 GROUP BY person_id;

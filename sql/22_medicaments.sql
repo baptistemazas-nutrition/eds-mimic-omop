@@ -73,4 +73,14 @@ LEFT JOIN alim.etl.alignement_resolu pi ON pi.domaine = 'produit_insuline' AND p
 LEFT JOIN alim.etl.alignement_resolu v ON v.domaine = 'voie' AND v.code_source = m.voie;
 
 INSERT INTO omop.drug_exposure BY NAME
-SELECT * EXCLUDE (src_table, src_cle) FROM alim.etl.medicament_omop;
+SELECT m.* EXCLUDE (src_table, src_cle) FROM alim.etl.medicament_omop m
+WHERE m.drug_concept_id NOT IN (SELECT concept_id FROM voc.concept WHERE domain_id = 'Device');
+
+INSERT INTO omop.device_exposure BY NAME
+SELECT drug_exposure_id AS device_exposure_id, person_id, drug_concept_id AS device_concept_id,
+       drug_exposure_start_date AS device_exposure_start_date, drug_exposure_start_datetime AS device_exposure_start_datetime,
+       drug_exposure_end_date AS device_exposure_end_date, drug_exposure_end_datetime AS device_exposure_end_datetime,
+       drug_type_concept_id AS device_type_concept_id, quantity, visit_occurrence_id,
+       drug_source_value AS device_source_value, drug_source_concept_id AS device_source_concept_id
+FROM alim.etl.medicament_omop
+WHERE drug_concept_id IN (SELECT concept_id FROM voc.concept WHERE domain_id = 'Device');
