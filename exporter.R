@@ -17,6 +17,7 @@ labevents|tout|MEASUREMENT
 prescriptions|tout|DRUG_EXPOSURE
 pharmacy|2 colonnes|DRUG_EXPOSURE (sig)
 emar|lignes du thème|DRUG_EXPOSURE
+emar_detail|lignes de l’insuline|DRUG_EXPOSURE (produit, dose)
 chartevents|5 items|MEASUREMENT
 inputevents|lignes du thème|DRUG_EXPOSURE, PROCEDURE_OCCURRENCE
 omr|4 mesures|MEASUREMENT
@@ -24,6 +25,7 @@ d_items|dictionnaire|libellés")
 brutes <- c("patients", "admissions", "icustays", "services", "diagnoses_icd", "d_items", "transfers")
 g <- q(paste(c("SELECT src_table, count(*) FROM (SELECT src_table FROM alim.etl.mesure WHERE src_table <> 'omr' UNION ALL SELECT src_table FROM alim.etl.medicament
                 UNION ALL SELECT 'inputevents' FROM alim.etl.nutrition_omop) GROUP BY 1",
+               "SELECT 'emar_detail', count(*) FROM alim.brut.emar_detail",
                "SELECT 'omr', count(*) FROM alim.brut.omr WHERE result_name IN ('BMI (kg/m2)', 'Weight (Lbs)', 'Height (Inches)', 'Blood Pressure')",
                sprintf("SELECT '%s', count(*) FROM alim.brut.%s", brutes, brutes),
                "SELECT 'pharmacy', count(*) FROM alim.brut.pharmacy WHERE pharmacy_id IN (SELECT pharmacy_id FROM alim.brut.prescriptions)"), collapse = " UNION ALL "))
@@ -64,7 +66,7 @@ SELECT s.visit_occurrence_id AS id, p.person_source_value AS patient, p.person_i
                  AND d.drug_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble IN ('insuline', 'antidiabetique_non_insuline'))) AS prescrit,
        dd.type_diabete AS type, dd.insuline_long_cours AS z794, dd.complications, dd.maladie_cv AS cv, dd.insuffisance_cardiaque AS ic, dd.maladie_renale AS mrc,
        round(dd.dfg_min) AS dfg_min, dd.hba1c_derniere AS a1c, dd.classes, dd.jours_matin_sup126 AS matin126,
-       dd.langue, round(dd.ldl) AS ldl, round(dd.rac) AS rac, round(dd.pas) AS pas, round(dd.pad) AS pad
+       dd.langue, round(dd.ldl) AS ldl, round(dd.rac) AS rac, round(dd.pas) AS pas, round(dd.pad) AS pad, round(dd.fib4, 2) AS fib4
 FROM theme.sejour s
 LEFT JOIN theme.diabete dd USING (visit_occurrence_id)
 JOIN omop.person p USING (person_id)
@@ -95,16 +97,19 @@ frise <- lapply(list(
   a = paste("SELECT d.visit_occurrence_id,", heures("d.drug_exposure_start_datetime"), ",
                     CASE WHEN a.ensemble = 'resucrage' THEN 'resucrage' WHEN d.drug_concept_id IN", ens("antidiabetique_non_insuline"), "THEN 'antidiabétique oral'
                          WHEN a.drug_exposure_id IS NULL THEN 'insuline pour hyperkaliémie'
-                         WHEN d.route_source_value = 'IV' AND d.drug_exposure_end_datetime > d.drug_exposure_start_datetime + INTERVAL 1 MINUTE THEN 'insuline IV continue'
-                         WHEN d.drug_source_value = 'Insulin' THEN 'insuline non typée'
-                         WHEN regexp_matches(c.concept_name, 'glargine|isophane|detemir|degludec') THEN 'insuline basale' ELSE 'insuline rapide' END,
+                         WHEN d.route_source_value = 'IV DRIP' OR (d.route_source_value = 'IV' AND d.drug_exposure_end_datetime > d.drug_exposure_start_datetime + INTERVAL 1 MINUTE) THEN 'insuline IV continue'
+                         WHEN a.classe = 'basale' THEN 'insuline basale' WHEN a.classe = 'mélange' THEN 'insuline mélange'
+                         WHEN a.classe = 'rapide' THEN 'insuline rapide' ELSE 'insuline non typée' END,
                     d.drug_source_value, round(d.quantity, 1), d.dose_unit_source_value
              FROM omop.drug_exposure d JOIN omop.concept c ON c.concept_id = d.drug_concept_id JOIN omop.visit_occurrence v USING (visit_occurrence_id)
              LEFT JOIN theme.administration a USING (drug_exposure_id)
              WHERE d.drug_type_concept_id = 32818 AND (a.drug_exposure_id IS NOT NULL OR d.drug_concept_id IN", ens("antidiabetique_non_insuline"),
             "OR d.drug_concept_id IN", ens("insuline"), ") ORDER BY ALL"),
   p = paste("SELECT d.visit_occurrence_id,", heures("d.drug_exposure_start_datetime"), ",", heures("d.drug_exposure_end_datetime"), ",
-                    CASE WHEN d.drug_concept_id IN", ens("insuline"), "THEN 'insuline'
+                    CASE WHEN d.drug_concept_id IN", ens("insuline_rapide"), "AND d.drug_concept_id IN", ens("insuline_basale"), "THEN 'insuline mélange'
+                         WHEN d.drug_concept_id IN", ens("insuline_basale"), "THEN 'insuline basale'
+                         WHEN d.drug_concept_id IN", ens("insuline_rapide"), "THEN 'insuline rapide'
+                         WHEN d.drug_concept_id IN", ens("insuline"), "THEN 'insuline non typée'
                          WHEN d.drug_concept_id IN", ens("antidiabetique_non_insuline"), "THEN 'antidiabétique oral' ELSE 'protocole hypoglycémie' END,
                     d.drug_source_value, d.sig
              FROM omop.drug_exposure d JOIN omop.visit_occurrence v USING (visit_occurrence_id)
@@ -225,8 +230,9 @@ donnees <- list(
          AND value_as_number IS NULL) AS gl_vide,
       (SELECT count(*) FROM theme.glycemie) AS gl, (SELECT count(*) FILTER (WHERE origine = 'capillaire') FROM theme.glycemie) AS gl_cap,
       (SELECT count(*) FROM theme.glycemie_hors_sejour) AS gl_hors,
-      (SELECT count(*) FROM omop.drug_exposure d JOIN theme.ensemble e ON e.concept_id = d.drug_concept_id AND e.ensemble IN ('insuline', 'resucrage')
-         WHERE d.drug_type_concept_id = 32818) AS adm_omop,
+      (SELECT count(*) FROM omop.drug_exposure d WHERE d.drug_type_concept_id = 32818
+         AND (d.drug_concept_id IN (SELECT concept_id FROM theme.ensemble WHERE ensemble IN ('insuline', 'resucrage'))
+              OR (d.drug_concept_id = 0 AND d.drug_source_value = 'Insulin'))) AS adm_omop,
       (SELECT count(*) FROM theme.administration) AS adm, (SELECT count(*) FILTER (WHERE ensemble = 'insuline') FROM theme.administration) AS adm_ins,
       (SELECT count(DISTINCT visit_occurrence_id) FROM theme.glycemie WHERE v >= 250) AS hyper_att, (SELECT count(*) FROM theme.hyperglycemie_majeure) AS hyper,
       (SELECT count(*) FROM theme.sejour WHERE sup250) AS hyper_sej,

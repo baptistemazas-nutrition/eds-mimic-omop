@@ -35,20 +35,20 @@ f1 <- ggplot() + coord_fixed(xlim = c(0, 15.9), ylim = c(-7.6, 0), expand = FALS
   annotate("rect", xmin = 3.15, xmax = 12.8, ymin = -2.3, ymax = -0.4, fill = "#F1F2F5") +
   annotate("text", x = 3.3, y = -0.6, label = "Zone d'alimentation · identifiante, jamais diffusée", hjust = 0, size = 7 / .pt, fontface = "bold", colour = encre) +
   fleche(2.6, 1.47, 3.3, 1.47, "E", -0.27) +
-  boite(3.35, 0.82, 7.1, 2.12, "#9AA1AD", "brut", "13 tables copiées\ntelles quelles") +
+  boite(3.35, 0.82, 7.1, 2.12, "#9AA1AD", "brut", sprintf("%d tables copiées\ntelles quelles", k[["gardees"]])) +
   fleche(7.15, 1.47, 8.8, 1.47, "T : transformer") +
   boite(8.85, 0.82, 12.6, 2.12, "#009E73", "etl", "concepts standard, format\nOMOP, pseudonymes HMAC") +
   fleche(8, 2.32, 8, 2.83, "L : seules les données\npseudonymisées entrent", 0.15, -0.2) +
   annotate("rect", xmin = 3.15, xmax = 12.8, ymin = -7.5, ymax = -2.86, fill = NA, colour = "#D6D9E1", linewidth = 0.3) +
   annotate("text", x = 3.3, y = -3.06, label = "Zone de recherche · pseudonymisée, celle qu'on interroge", hjust = 0, size = 7 / .pt, fontface = "bold", colour = encre) +
-  boite(3.35, 3.35, 7.95, 6.3, "#009E73", "Transformation et alignement", sprintf("OMOP CDM 5.4, 10 tables\n%s lignes\nAthena : CIM → SNOMED,\nNDC → RxNorm\n%d termes locaux revus :\n%d alignés, %d écartés, %d regroupés", nombre(sum(as.numeric(D$omop[, 2]))), sum(al), sum(al[c("valide", "repris_ohdsi", "ambigu")]), sum(al[c("ecarte", "non_aligne")]), al[["regroupement_local"]]), 2) +
+  boite(3.35, 3.35, 7.95, 6.3, "#009E73", "Transformation et alignement", sprintf("OMOP CDM 5.4, 10 tables\n%s lignes\nAthena : CIM → SNOMED,\nNDC → RxNorm\n%d termes locaux revus :\n%d alignés, %d sans concept,\n%d services regroupés", nombre(sum(as.numeric(D$omop[, 2]))), sum(al), sum(al[c("valide", "repris_ohdsi", "ambigu")]), sum(al[c("ecarte", "non_aligne")]), al[["regroupement_local"]]), 2) +
   fleche(8, 4.8, 8.36, 4.8) +
-  boite(8.4, 3.35, 12.6, 6.3, "#E0567A", "Couche diabète", sprintf("9 tables calculées en SQL\nsur les concepts standard\n13 ensembles de concepts\n%s séjours\n%s glycémies\n%s administrations", nombre(th[["séjours"]]), nombre(th[["glycémies"]]), nombre(th[["administrations"]])), 3) +
+  boite(8.4, 3.35, 12.6, 6.3, "#E0567A", "Couche diabète", sprintf("9 tables calculées en SQL\nsur les concepts standard\n%d ensembles de concepts\n%s séjours\n%s glycémies\n%s administrations", nrow(D$ensembles), nombre(th[["séjours"]]), nombre(th[["glycémies"]]), nombre(th[["administrations"]])), 3) +
   boite(3.35, 6.45, 12.6, 7.43, "#14A3B8", sprintf("Qualité : %d contrôles à chaque construction", nrow(D$qualite)), "conformité, complétude, plausibilité (Kahn) ; alignements vérifiés dans Athena", 4) +
   fleche(13.05, 2.9, 13.35, 2.9) +
   boite(13.4, 1.35, 15.88, 4.05, "#0F1D3A", "Interrogation", "13 indicateurs\nde suivi\nun explorateur\ncodes sources ou\nconcepts standard", 5) +
   fleche(14.64, 4.08, 14.64, 4.57, "export", 0.12, -0.18) +
-  boite(13.4, 4.6, 15.88, 7.43, "#B06A00", "Le site", "page web statique\nexporter.R → JSON\nGitHub Pages\neffectifs de 1 ou 2\nmasqués", 6)
+  boite(13.4, 4.6, 15.88, 7.43, "#B06A00", "Le site", "page web statique\nexporter.R → JSON\nGitHub Pages\neffectifs de 1 à 4\nmasqués", 6)
 ggsave(file.path(sorties, "figure_1_architecture.png"), f1, width = 15.9, height = 7.6, units = "cm", dpi = 600, bg = "white")
 
 # Figure 2 : insuline après une hyperglycémie majeure, et distribution des glycémies ----
@@ -71,7 +71,7 @@ fa <- ggplot(a, aes(y = y)) +
   scale_x_continuous(breaks = seq(0, 100, 25), labels = function(x) paste(x, "%"), expand = c(0, 0)) +
   scale_y_reverse(breaks = a$y, labels = a$nom, expand = expansion(add = c(0.6, 0.4))) +
   coord_cartesian(xlim = c(0, 100), clip = "off") +
-  labs(x = "Séjours avec insuline dans les 6 h (IC à 95 %)", y = NULL, title = "Moins d'insuline quand le diabète\nn'est pas connu") +
+  labs(x = "Séjours avec insuline rapide dans les 6 h (IC à 95 %)", y = NULL, title = "Moins d'insuline quand le diabète\nn'est pas connu") +
   theme(axis.line.y = element_blank(), axis.ticks.y = element_blank(), plot.margin = margin(4, 52, 4, 4))
 d <- dbGetQuery(con, "SELECT least(floor(v / 10) * 10, 400) / 100 AS x, CASE WHEN reanimation THEN 'En réanimation' ELSE 'Hors réanimation' END AS lieu, count(*) AS n
                       FROM theme.glycemie GROUP BY ALL ORDER BY ALL")
