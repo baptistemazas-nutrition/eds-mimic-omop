@@ -3,10 +3,8 @@ biologie,50931,"Glucose (Blood, Chemistry)",LOINC,2345-7,3004501,Glucose [Mass/v
 biologie,50809,"Glucose (Blood, Blood Gas)",LOINC,2339-0,3000483,Glucose [Mass/volume] in Blood,exacte,valide,"Analyseur des gaz du sang : sang total, code LOINC distinct du sérum"
 biologie,50852,"% Hemoglobin A1c (Blood, Chemistry)",LOINC,4548-4,3004410,Hemoglobin A1c/Hemoglobin.total in Blood,exacte,valide,HbA1c exprimée en pourcentage
 biologie,51478,"Glucose (Urine, Hematology)",LOINC,5792-7,,Glucose [Mass/volume] in Urine by Test strip,exacte,ambigu,"Bandelette ou dosage ? Valeurs par paliers (100, 300, 1000 mg/dL) : bandelette retenue"
-biologie,51484,"Ketone (Urine, Hematology)",LOINC,5797-6,3023539,Ketones [Mass/volume] in Urine by Test strip,exacte,repris_ohdsi,"Hors thème : repris de l'ETL OHDSI officiel (gcpt_meas_lab_loinc), même concept"
 biologie,50912,"Creatinine (Blood, Chemistry)",LOINC,2160-0,3016723,Creatinine [Mass/volume] in Serum or Plasma,exacte,valide,"Fonction rénale : contre-indication de la metformine, risque d'hypoglycémie"
 biologie,50971,"Potassium (Blood, Chemistry)",LOINC,2823-3,,Potassium [Moles/volume] in Serum or Plasma,exacte,valide,Surveillance de l'insuline intraveineuse (hypokaliémie)
-biologie,50882,"Bicarbonate (Blood, Chemistry)",LOINC,1963-8,3016293,Bicarbonate [Moles/volume] in Serum or Plasma,plus_etroite,repris_ohdsi,"Hors thème : repris de l'ETL OHDSI officiel (gcpt_meas_lab_loinc), même concept. Le laboratoire dose le CO2 total ; LOINC distingue bicarbonate (1963-8) et CO2 total (2028-9)"
 biologie,50868,"Anion Gap (Blood, Chemistry)",LOINC,33037-3,,Anion gap in Serum or Plasma by calculation,exacte,valide,Trou anionique calculé : repère d'acidocétose
 biologie,50842,"Glucose, Ascites",,,,,,non_aligne,"Hors thème : glucose d'un liquide de ponction, sans lien avec l'équilibre glycémique"
 biologie,51053,"Glucose, Pleural",,,,,,non_aligne,"Hors thème : glucose d'un liquide de ponction, sans lien avec l'équilibre glycémique"
