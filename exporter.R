@@ -180,7 +180,7 @@ requetes <- lapply(sort(Sys.glob("requetes/*.sql"), method = "radix"), function(
 services <- read.csv("alignements/services.csv", na.strings = character())
 cdm <- q("SELECT cdm_release_date::VARCHAR, vocabulary_version FROM omop.cdm_source")
 omop <- c("person", "observation_period", "visit_occurrence", "visit_detail", "death", "condition_occurrence", "observation", "measurement",
-          "drug_exposure", "procedure_occurrence")
+          "drug_exposure", "device_exposure", "procedure_occurrence")
 riah <- readLines("outils/rabbit-in-a-hat/correspondances.tsv", encoding = "UTF-8")
 donnees <- list(
   meta = list(construit = cdm[[1]], vocabulaire = cdm[[2]], concepts = q("SELECT count(*) FROM omop.concept")[[1]], services = setNames(Map(c, services$libelle_source, services$famille), services$code_source)),

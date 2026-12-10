@@ -36,7 +36,7 @@ for (t in c("concept", "concept_relationship", "concept_ancestor", "vocabulary",
 for (f in etapes[-1]) executer(f)
 
 tables <- c("person", "observation_period", "visit_occurrence", "visit_detail", "death", "condition_occurrence", "observation", "measurement",
-            "drug_exposure", "procedure_occurrence", "concept", "concept_ancestor", "concept_relationship", "source_to_concept_map", "cdm_source")
+            "drug_exposure", "device_exposure", "procedure_occurrence", "concept", "concept_ancestor", "concept_relationship", "source_to_concept_map", "cdm_source")
 dir.create(file.path(sorties, "parquet"), showWarnings = FALSE)
 for (t in tables) dbExecute(con, sprintf("COPY omop.%s TO '%s/parquet/%s.parquet'", t, sorties, t))
 dbExecute(con, sprintf("COPY qualite.controles TO '%s/qualite.csv'", sorties))

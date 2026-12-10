@@ -41,7 +41,7 @@ f1 <- ggplot() + coord_fixed(xlim = c(0, 15.9), ylim = c(-7.6, 0), expand = FALS
   fleche(8, 2.32, 8, 2.83, "L : seules les données\npseudonymisées entrent", 0.15, -0.2) +
   annotate("rect", xmin = 3.15, xmax = 12.8, ymin = -7.5, ymax = -2.86, fill = NA, colour = "#D6D9E1", linewidth = 0.3) +
   annotate("text", x = 3.3, y = -3.06, label = "Zone de recherche · pseudonymisée, celle qu'on interroge", hjust = 0, size = 7 / .pt, fontface = "bold", colour = encre) +
-  boite(3.35, 3.35, 7.95, 6.3, "#009E73", "Transformation et alignement", sprintf("OMOP CDM 5.4, 10 tables\n%s lignes\nAthena : CIM → SNOMED,\nNDC → RxNorm\n%d termes locaux revus :\n%d alignés, %d sans concept,\n%d services regroupés", nombre(sum(as.numeric(D$omop[, 2]))), sum(al), sum(al[c("valide", "repris_ohdsi", "ambigu")], na.rm = TRUE), sum(al[c("ecarte", "non_aligne")], na.rm = TRUE), al[["regroupement_local"]]), 2) +
+  boite(3.35, 3.35, 7.95, 6.3, "#009E73", "Transformation et alignement", sprintf("OMOP CDM 5.4, %d tables\n%s lignes\nAthena : CIM → SNOMED,\nNDC → RxNorm\n%d termes locaux revus :\n%d alignés, %d sans concept,\n%d services regroupés", nrow(D$omop), nombre(sum(as.numeric(D$omop[, 2]))), sum(al), sum(al[c("valide", "repris_ohdsi", "ambigu")], na.rm = TRUE), sum(al[c("ecarte", "non_aligne")], na.rm = TRUE), al[["regroupement_local"]]), 2) +
   fleche(8, 4.8, 8.36, 4.8) +
   boite(8.4, 3.35, 12.6, 6.3, "#E0567A", "Couche diabète", sprintf("9 tables calculées en SQL\nsur les concepts standard\n%d ensembles de concepts\n%s séjours\n%s glycémies\n%s administrations", nrow(D$ensembles), nombre(th[["séjours"]]), nombre(th[["glycémies"]]), nombre(th[["administrations"]])), 3) +
   boite(3.35, 6.45, 12.6, 7.43, "#14A3B8", sprintf("Qualité : %d contrôles à chaque construction", nrow(D$qualite)), "conformité, complétude, plausibilité (Kahn) ; alignements vérifiés dans Athena", 4) +
@@ -126,7 +126,7 @@ etapes <- data.frame(
   detail = c(sprintf("%d tables · %s lignes", nrow(V), nombre(sum(V$lignes))),
              sprintf("%d tables + 1 dictionnaire · %s lignes", nrow(garde) - 1, nombre(sum(garde$lignes))),
              sprintf("%s lignes", nombre(sum(garde$gardees))),
-             sprintf("10 tables cliniques · %s lignes", nombre(sum(as.numeric(D$omop[, 2])))),
+             sprintf("%d tables cliniques · %s lignes", nrow(D$omop), nombre(sum(as.numeric(D$omop[, 2])))),
              sprintf("%s séjours · %s glycémies · %s administrations", theme_n[1], nombre(theme_n[2]), nombre(theme_n[3]))),
   n = c(sum(V$lignes), sum(garde$lignes), sum(garde$gardees), sum(as.numeric(D$omop[, 2])), 0),
   couleur = c(encre, "#33456B", bleu, "#009E73", orange), i = 0:4)

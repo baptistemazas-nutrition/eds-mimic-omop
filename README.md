@@ -27,7 +27,7 @@ Les **indicateurs de suivi** forment un arbre : deux axes, la glycémie pendant 
 
 | Script | Ce qu'il fait | Ce qu'il produit |
 | --- | --- | --- |
-| `construire.R` | Construit l'entrepôt en exécutant les fichiers de `sql/` (une demi-minute) | `sorties/entrepot.duckdb`, fiche d'identité, 28 contrôles qualité |
+| `construire.R` | Construit l'entrepôt en exécutant les fichiers de `sql/` (une demi-minute) | `sorties/entrepot.duckdb`, fiche d'identité, 29 contrôles qualité |
 | `requetes.R` | Exécute les requêtes Q1 à Q6 de `requetes/` | `sorties/resultats_requetes.md` |
 | `exporter.R` | Extrait de l'entrepôt les données du site | `docs/donnees.json` et `docs/donnees.js` (le site, même sans serveur) |
 | `figures.R` | Dessine les figures du rapport (ggplot2), à leur taille d'impression (15,9 cm de large) | `sorties/figure_1_architecture.png` (de MIMIC au site, en six étapes), `sorties/figure_2_insuline_glycemies.png` (insuline après 2,5 g/L, avec IC à 95 % ; distribution des glycémies), `sorties/figure_2_volumetrie.png` (volumétrie, pour la diapositive des sources) |
@@ -45,7 +45,7 @@ Les paquets manquants (`duckdb`, `openssl`, `jsonlite`, `ggplot2`, `patchwork`) 
 | `11_sejours.sql` | VISIT_OCCURRENCE (hospitalisations et urgences sans hospitalisation), VISIT_DETAIL (réanimation, services), DEATH |
 | `20_diagnostics.sql` | CIM-9 et CIM-10 vers SNOMED (« Maps to ») ; le domaine du concept standard choisit la table |
 | `21_mesures.sql` | MEASUREMENT : biologie (LOINC), glycémies de réanimation sans les copies du laboratoire, poids, taille, IMC (valeurs impossibles, hors de 10 à 100 kg/m², écartées), pression artérielle |
-| `22_medicaments.sql` | DRUG_EXPOSURE : prescriptions (NDC → RxNorm), administrations d'insuline, d'antidiabétiques et de resucrage ; le produit d'une insuline « Insulin » de l'eMAR est lu dans le code scanné au lit (`emar_detail`) ou l'ordonnance liée, avec sa dose |
+| `22_medicaments.sql` | DRUG_EXPOSURE et DEVICE_EXPOSURE : prescriptions (NDC → RxNorm), administrations d'insuline, d'antidiabétiques et de resucrage ; le produit d'une insuline « Insulin » de l'eMAR est lu dans le code scanné au lit (`emar_detail`) ou l'ordonnance liée, avec sa dose ; une ligne dont le concept standard est un dispositif (produit de contraste, crème) va dans DEVICE_EXPOSURE, car le domaine du concept fixe la table |
 | `23_nutrition.sql` | PROCEDURE_OCCURRENCE : nutrition entérale et parentérale |
 | `24_diagnostics_autres_domaines.sql` | Diagnostics dont le concept standard est une procédure ou une mesure |
 | `25_langue.sql` | OBSERVATION : langue de l'admission (seul indicateur objectif d'une barrière de langue) |
@@ -53,13 +53,13 @@ Les paquets manquants (`duckdb`, `openssl`, `jsonlite`, `ggplot2`, `patchwork`) 
 | `40_vocabulaire.sql` | Sous-ensemble du vocabulaire, SOURCE_TO_CONCEPT_MAP, CDM_SOURCE |
 | `50_theme.sql` | Couche thématique : glycémies, insulines (rapide, basale ou mélange, par la hiérarchie RxNorm), hyperglycémies, hypoglycémies et resucrage, par séjour ; l'insuline d'une hyperkaliémie (libellé, ou bolus intraveineux après une kaliémie ≥ 5,5 mmol/L) est exclue |
 | `51_theme_diabete.sql` | Diabète au long cours : type, HbA1c, complications, traitements, DFG (CKD-EPI 2021), RAC, LDL, pression artérielle |
-| `90_qualite.sql` | 28 contrôles : conformité, complétude, plausibilité (cadre de Kahn) et alignements ; les seuils de complétude sont ceux du Data Quality Dashboard d'OHDSI (au plus 5 % de lignes sans concept standard) |
+| `90_qualite.sql` | 29 contrôles : conformité, complétude, plausibilité (cadre de Kahn) et alignements ; les seuils de complétude sont ceux du Data Quality Dashboard d'OHDSI (au plus 5 % de lignes sans concept standard) |
 
 ## Le dépôt
 
 - `requetes/` : Q1 à Q3, chacune écrite sur les codes sources puis sur les concepts standard (partie 5 de l'onglet Entrepôt) ; Q4 et Q5, les 13 indicateurs de suivi (axe 1 et axe 2), qui redonnent exactement les chiffres du site ; Q6, l'hyperglycémie selon le terrain et la réanimation (figure 2 du rapport).
 - `alignements/` : nos alignements (une ligne par terme source, avec statut et justification ; les termes hors thème repris de l'ETL OHDSI, comme les voies d'administration, gardent le même concept ; `insulines.csv` aligne les 11 produits d'insuline du formulaire sur RxNorm), la traduction française des 936 libellés de diagnostics (`traduction/diagnostics_fr.csv`, faite avec l'aide de Claude pour le dossier patient du site, à relire) et ceux de l'ETL OHDSI de MIMIC-IV (`ohdsi/`).
-- `outils/` : le scan WhiteRabbit des 14 tables (`whiterabbit/ScanReport.xlsx`), la spécification Rabbit-in-a-Hat (`rabbit-in-a-hat/ETL_eds_mimic_omop.pdf` : 22 correspondances de tables, 91 de champs, construite par `Construire.java` à partir de `correspondances.tsv`) et la sélection rejouable des items (`selection_items.sql` : tous les candidats des dictionnaires de MIMIC, leurs valeurs, gardés ou écartés avec la raison ; partie 1 de l'onglet Entrepôt).
+- `outils/` : le scan WhiteRabbit des 14 tables (`whiterabbit/ScanReport.xlsx`), la spécification Rabbit-in-a-Hat (`rabbit-in-a-hat/ETL_eds_mimic_omop.pdf` : 23 correspondances de tables, 97 de champs, construite par `Construire.java` à partir de `correspondances.tsv`) et la sélection rejouable des items (`selection_items.sql` : tous les candidats des dictionnaires de MIMIC, leurs valeurs, gardés ou écartés avec la raison ; partie 1 de l'onglet Entrepôt).
 - `docs/` : le site, publié tel quel par GitHub Pages ; il s'ouvre aussi sans connexion, en double-cliquant sur `docs/index.html`. `docs/fiches/` : les cinq fiches pratiques (hypoglycémie, hyperglycémie, dépistage, suivi du diabète, prise en charge du diabète de type 2 avec l'algorithme de l'époque), en HTML et en PDF.
 - `sorties/` : créé par les scripts, jamais versionné. `alimentation.duckdb` garde les identifiants MIMIC : **ne pas diffuser**.
 
