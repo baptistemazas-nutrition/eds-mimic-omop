@@ -1052,11 +1052,11 @@ function conclusion() {
       `Hypoglycémies de niveau 2 resucrées dans l'heure&nbsp;: ${eff(somme(S, s => s.severes_resucrees))} sur ${somme(S, s => s.severes)}, alors qu'un protocole était prévu dans ${eff(sev.filter(s => s.protocole).length)} des ${sev.length} séjours.`,
       `Insuline rapide dans les 6 h d'une glycémie ≥ 2,5 g/L&nbsp;: ${taux(s250, s => s.insuline_6h)}.`,
       `${eff(crit.length)} séjours avec une glycémie du matin ≥ 1,26 g/L ou une HbA1c ≥ 6,5 % restent sans traitement, dont ${eff(crit.filter(s => !estDiabetique(s)).length)} sans diabète connu&nbsp;: un diabète méconnu possible, à confirmer par une HbA1c.`,
-      `HbA1c récente dans ${taux(dia, s => s.hba1c)} des séjours de diabétiques&nbsp;; statine chez ${eff(PL.filter(s => aClasse(s, "statine")).length)} des ${PL.length} diabétiques au LDL ≥ 0,70 g/L.`])
+      `HbA1c récente dans ${taux(dia, s => s.hba1c)} des séjours de diabétiques&nbsp;; ${petit(PL.length) ? `statine&nbsp;: moins de ${SEUIL} diabétiques au LDL ≥ 0,70 g/L, effectif masqué` : `statine chez ${eff(PL.filter(s => aClasse(s, "statine")).length)} des ${PL.length} diabétiques au LDL ≥ 0,70 g/L`}.`])
     + bloc("Limites et suite", "Ce que les données ne voient pas", C.clair, [
       "Hors réanimation, ni glycémie capillaire ni resucrage oral dans MIMIC&nbsp;: un trou de données, pas un défaut de soin.",
-      "Des alignements faits par un seul clinicien, à relire de façon croisée&nbsp;; des données américaines (un entrepôt français partirait du PMSI et des codes CIP et UCD).",
-      "Critères et seuils fixés par un diabétologue et confrontés aux recommandations (ADA, HAS, KDIGO)&nbsp;; à l'hôpital, ils se définiraient avec les équipes, et chaque séjour signalé serait relu avant tout retour au service.",
+      "Des alignements faits par trois cliniciens, à relire de façon indépendante&nbsp;; des données américaines (un entrepôt français partirait du PMSI et des codes CIP et UCD).",
+      "Critères et seuils fixés par les trois cliniciens de l'équipe et confrontés aux recommandations (ADA, HAS, KDIGO)&nbsp;; à l'hôpital, ils se définiraient avec les équipes, et chaque séjour signalé serait relu avant tout retour au service.",
       "Suite&nbsp;: les outils d'OHDSI (Achilles, Data Quality Dashboard, ATLAS), d'autres bases OMOP et, avec les équipes, des alertes en temps réel dans le dossier patient."]);
   const k = Object.fromEntries(D.qualite.map(x => [x[1], x[2]])), pc = v => `${fr.format(v)}&nbsp;%`;
   $("#cours").innerHTML = bloc("Cours d'A.-S. Jannot · 30 novembre et 2 décembre", "Protéger les patients", C.orange, [
@@ -1323,7 +1323,7 @@ const TH = { ensemble: ["Ensembles de concepts", "13 notions du diabète (glycé
   patient: ["Patients", "Une ligne par patient&nbsp;: IMC (médiane des mesures de consultation), obésité codée, diabète codé.", ["PERSON", "MEASUREMENT", "CONDITION_OCCURRENCE"], ["sejour"], ["diabete"]],
   diabete: ["Diabète", "Par séjour&nbsp;: type (hiérarchie SNOMED), complications et maladies cardiovasculaires (codes CIM), classes de traitement (ATC), HbA1c de l'année, DFG (CKD-EPI 2021), albuminurie, LDL, pression artérielle, glycémie du matin.", ["CONDITION_OCCURRENCE", "DRUG_EXPOSURE", "MEASUREMENT", "PERSON", "OBSERVATION", "PROCEDURE_OCCURRENCE"], ["sejour", "glycemie"], ["hypo", "depistage", "diabete"]] };
 const TH_METHODE = {
-  ensemble: ["On part de 19 codes choisis par le clinicien dans les vocabulaires standard&nbsp;: SNOMED «&nbsp;Diabetes mellitus&nbsp;» (73211009), ATC A10A (insulines) et A10B (autres antidiabétiques), LOINC des glycémies (2345-7 sérum, 2339-0 sang, 41653-7 capillaire), de l'HbA1c (4548-4), de l'IMC, du poids, de la taille et du potassium, RxNorm du glucose et du glucagon.",
+  ensemble: ["On part de 19 codes choisis par les cliniciens dans les vocabulaires standard&nbsp;: SNOMED «&nbsp;Diabetes mellitus&nbsp;» (73211009), ATC A10A (insulines) et A10B (autres antidiabétiques), LOINC des glycémies (2345-7 sérum, 2339-0 sang, 41653-7 capillaire), de l'HbA1c (4548-4), de l'IMC, du poids, de la taille et du potassium, RxNorm du glucose et du glucagon.",
     "CONCEPT_ANCESTOR ajoute tous leurs descendants&nbsp;: un diabète de type 2 avec néphropathie descend de «&nbsp;Diabetes mellitus&nbsp;», l'insuline glargine de la classe A10A.",
     "Une ligne par couple (notion, concept)&nbsp;: toutes les autres tables s'y réfèrent, jamais à un code source."],
   glycemie: ["Les mesures dont le concept appartient à l'ensemble «&nbsp;glycémie&nbsp;» (sérum, sang total, capillaire).", "Seulement celles d'une hospitalisation (les urgences seules et la ville vont dans «&nbsp;Glycémies hors séjour&nbsp;»), entre 10 et 1&nbsp;500&nbsp;mg/dL.", "Pour chacune&nbsp;: capillaire ou laboratoire, en réanimation ou non au moment du prélèvement (VISIT_DETAIL), et le service."],
@@ -1476,7 +1476,7 @@ function requetes() {
     + carteQ("Hypoglycémies et hyperglycémies", "Quelles glycémies&nbsp;?", [fr.format(v("q2_glycemies", "Sources")), "mesures, 5 items dans 2 tables"], [fr.format(v("q2_glycemies", "OMOP")), "mesures, 3 concepts LOINC"],
       `Sans l'entrepôt, <b>${fr.format(doublons)} glycémies</b> recopiées du laboratoire vers la réanimation compteraient deux fois.`)
     + carteQ("Qualité et sécurité du traitement", "Qui reçoit de l'insuline&nbsp;?", [v("q3_insuline", "texte"), "patients, mots «&nbsp;insulin&nbsp;», «&nbsp;humalog&nbsp;»"], [v("q3_insuline", "ATC"), "patients, classe ATC A10A"],
-      "Même effectif ici, mais la recherche de texte dépend des noms de marque&nbsp;; la classe ATC prend toutes les insulines, sur toute base OMOP.");
+      `Le texte trouve <b>${v("q3_insuline", "texte") - v("q3_insuline", "ATC")} patients de plus</b>, dont la seule ordonnance «&nbsp;Insulin&nbsp;» ne précise pas le produit, mais ramène aussi pompe et seringue et dépend des noms de marque&nbsp;; la classe ATC prend toutes les insulines, sur toute base OMOP.`);
 }
 
 function services() {
@@ -1518,12 +1518,13 @@ function apropos() {
 const PAGES = { accueil, indicateurs, explorer, services, carte, conclusion, apropos };
 const ALIAS = { demarche: "carte", glycemie: "indicateurs", diabete: "indicateurs", revoir: "indicateurs", audit: "indicateurs", dossier: "indicateurs" };
 const ETAPES = [["accueil", null, "Introduction · le diabète à l'hôpital"], ["accueil", "a-usages", "Introduction · à quoi sert l'entrepôt"],
-  ["carte", null, "L'entrepôt · le schéma"], ["carte/1", null, "1 · Les sources"], ["carte/2", null, "2 · Transformation et alignement"],
-  ["carte/3", null, "3 · La couche diabète"], ["carte/4", null, "4 · La qualité"], ["carte/5", null, "5 · L'interrogation"],
-  ["indicateurs/hypo", "ind-tete", "Sécurité · les hypoglycémies de niveau 2"], ["indicateurs/hypo/qui", "qui", "Sécurité · qui appeler, et le suivi"],
-  ["indicateurs/hypo/qui/Pa37bdc49024d7de0/2", null, "Sécurité · le séjour d'un patient"], ["indicateurs/hyper", "ind-tete", "Qualité · les hyperglycémies"],
-  ["indicateurs/depistage", "ind-tete", "Dépistage · le diabète méconnu"], ["indicateurs/diabete", "ind-tete", "Suivi · le diabète au long cours"],
-  ["explorer/recherche", null, "Recherche · interroger l'entrepôt"], ["conclusion", null, "Conclusion"]];
+  ["carte/1", null, "1 · Les sources"], ["carte", null, "L'entrepôt · le schéma et la zone d'alimentation"],
+  ["carte/2", null, "2 · Transformation et alignement"], ["carte/3", null, "3 · La couche diabète"], ["carte/4", null, "4 · La qualité"],
+  ["carte/5", null, "5 · L'interrogation"], ["indicateurs/hypo", "ind-tete", "Sécurité · les hypoglycémies de niveau 2"],
+  ["indicateurs/hyper", "ind-tete", "Qualité · les hyperglycémies"], ["indicateurs/depistage", "ind-tete", "Dépistage · le diabète méconnu"],
+  ["indicateurs/diabete", "ind-tete", "Suivi · le diabète au long cours"], ["indicateurs/hypo/qui", "qui", "Le site · qui appeler, et le suivi"],
+  ["indicateurs/hypo/qui/Pa37bdc49024d7de0/2", null, "Le site · le séjour d'un patient"], ["explorer/recherche", null, "Recherche · l'explorateur"],
+  ["conclusion", null, "Conclusion"]];
 let etape = 0, ancreAttente = null, debutPresentation = 0, chrono, pageAvant = null;
 const presente = () => document.body.classList.contains("projection");
 
