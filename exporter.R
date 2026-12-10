@@ -101,7 +101,7 @@ frise <- lapply(list(
                          WHEN a.classe = 'basale' THEN 'insuline basale' WHEN a.classe = 'mélange' THEN 'insuline mélange'
                          WHEN a.classe = 'rapide' THEN 'insuline rapide' ELSE 'insuline non typée' END,
                     d.drug_source_value, round(d.quantity, 1), d.dose_unit_source_value
-             FROM omop.drug_exposure d JOIN omop.concept c ON c.concept_id = d.drug_concept_id JOIN omop.visit_occurrence v USING (visit_occurrence_id)
+             FROM omop.drug_exposure d JOIN omop.concept c ON c.concept_id = d.drug_concept_id AND d.drug_concept_id <> 0 JOIN omop.visit_occurrence v USING (visit_occurrence_id)
              LEFT JOIN theme.administration a USING (drug_exposure_id)
              WHERE d.drug_type_concept_id = 32818 AND (a.drug_exposure_id IS NOT NULL OR d.drug_concept_id IN", ens("antidiabetique_non_insuline"),
             "OR d.drug_concept_id IN", ens("insuline"), ") ORDER BY ALL"),
@@ -123,9 +123,9 @@ frise <- lapply(list(
              FROM omop.procedure_occurrence x JOIN omop.visit_occurrence v USING (visit_occurrence_id) ORDER BY ALL"),
   d = "SELECT o.visit_occurrence_id, coalesce(f.libelle_fr, c.concept_name), o.condition_source_value, o.condition_status_concept_id = 32902,
               s.vocabulary_id = 'ICD9CM'
-       FROM omop.condition_occurrence o LEFT JOIN omop.concept c ON c.concept_id = o.condition_concept_id
+       FROM omop.condition_occurrence o LEFT JOIN omop.concept c ON c.concept_id = o.condition_concept_id AND o.condition_concept_id <> 0
        LEFT JOIN 'alignements/traduction/diagnostics_fr.csv' f ON f.concept_id = o.condition_concept_id
-       LEFT JOIN omop.concept s ON s.concept_id = o.condition_source_concept_id
+       LEFT JOIN omop.concept s ON s.concept_id = o.condition_source_concept_id AND o.condition_source_concept_id <> 0
        ORDER BY 1, o.condition_status_concept_id, o.condition_occurrence_id",
   h = paste("SELECT v.visit_occurrence_id, round((epoch(m.measurement_datetime) - epoch(v.visit_start_datetime)) / 86400), m.value_as_number
              FROM omop.measurement m JOIN omop.visit_occurrence v USING (person_id)
@@ -161,14 +161,12 @@ table1 <- list(colonnes = names(groupes), lignes = unname(Map(function(nom, e) {
   list(nom, genre, if (genre == "pct") lapply(x, function(v) c(sum(v), length(v))) else x)
 }, names(variables), variables)))
 
-# Requêtes Q1 à Q5 ----
+# Requêtes q1 à q4 ----
 titres <- tableau(row.names = 1, "
-q1_diabete|Qui est diabétique ?|Une requête en CIM-10 seule perd les patients codés en CIM-9 ; le concept standard les retrouve tous.
-q2_glycemies|Quelles glycémies ?|Les sources comptent deux fois les glycémies recopiées du laboratoire vers la réanimation ; l'entrepôt les dédoublonne.
-q3_insuline|Qui reçoit de l'insuline ?|Une seule classe ATC remplace la liste des libellés et des marques, sans en oublier.
-q4_axe1_glycemie|Axe 1 : la glycémie pendant le séjour|Les six indicateurs de l'hypoglycémie et de l'hyperglycémie, numérateur et dénominateur, comme sur le site.
-q5_axe2_diabete|Axe 2 : repérer et suivre le diabète|Les sept indicateurs du dépistage et du suivi du diabète, numérateur et dénominateur, comme sur le site.
-q6_hyperglycemie_terrain|Hyperglycémie selon le terrain et le lieu|Glycémies ≥ 2 et ≥ 2,5 g/L, puis insuline rapide dans les 6 h, selon le terrain et la réanimation (figure 2 du rapport).")
+q1_axe1_glycemie|Axe 1 : la glycémie pendant le séjour|Les six indicateurs de l'hypoglycémie et de l'hyperglycémie, numérateur et dénominateur, comme sur le site.
+q2_axe2_diabete|Axe 2 : repérer et suivre le diabète|Les sept indicateurs du dépistage et du suivi du diabète, numérateur et dénominateur, comme sur le site.
+q3_codes_mimic|Le même indicateur, sur les codes de MIMIC|Un indicateur par famille, calculé sur les codes et libellés de MIMIC puis sur l'entrepôt : ce que la standardisation change.
+q4_hyperglycemie_terrain|Hyperglycémie selon le terrain et le lieu|Glycémies ≥ 2 et ≥ 2,5 g/L, puis insuline rapide dans les 6 h, selon le terrain et la réanimation (figure 3 du rapport).")
 requetes <- lapply(sort(Sys.glob("requetes/*.sql"), method = "radix"), function(f) {
   id <- sub(".sql", "", basename(f), fixed = TRUE)
   s <- paste0(readLines(f, encoding = "UTF-8"), "\n", collapse = "")

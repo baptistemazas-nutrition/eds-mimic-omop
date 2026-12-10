@@ -10,7 +10,7 @@ theme_set(theme_minimal(base_size = 9, base_family = "Arial") + theme(
   axis.text = element_text(colour = encre, size = 8), axis.title = element_text(colour = gris, size = 8), plot.title.position = "plot",
   plot.title = element_text(colour = encre, size = 9.5, lineheight = 1.1, margin = margin(b = 8)), plot.tag = element_text(face = "bold", size = 10)))
 
-# Figure 1 : de MIMIC au site, en six étapes ----
+# Figure 1 : architecture de l'entrepôt, des sources au site ----
 D <- jsonlite::fromJSON("docs/donnees.json")
 V <- setNames(type.convert(as.data.frame(D$volumetrie), as.is = TRUE), c("module", "table", "lignes", "colonnes", "patients", "statut", "gardees", "cible"))
 al <- table(D$alignes[, 9])
@@ -26,33 +26,81 @@ boite <- function(x0, y0, x1, y1, c, titre, texte, n = NULL, fond = "white") lis
 fleche <- function(x0, y0, x1, y1, txt = NULL, dx = 0, dy = 0.12, ...) list(
   annotate("segment", x = x0, y = -y0, xend = x1, yend = -y1, colour = "#4A5263", linewidth = 0.4, arrow = arrow(length = unit(1.3, "mm"), type = "closed"), ...),
   if (!is.null(txt)) annotate("text", x = (x0 + x1) / 2 + dx, y = -(y0 + y1) / 2 + dy, label = txt, hjust = if (dx) 0 else 0.5, vjust = 0, size = 6.5 / .pt, colour = "#4A5263", lineheight = 1))
+ex <- intersect(c("outputevents", "procedures_icd", "microbiologyevents"), V$table)
 f1 <- ggplot() + coord_fixed(xlim = c(0, 15.9), ylim = c(-7.6, 0), expand = FALSE) + theme_void() +
-  boite(0, 0.3, 2.55, 3.3, "#6C7BD9", "Sources", sprintf("MIMIC-IV demo 2.2\n%d tables\n%s M de lignes\n100 patients\n275 séjours\n%d tables retenues\nscan WhiteRabbit", nrow(V), format(round(sum(V$lignes) / 1e6, 1), decimal.mark = ","), k[["gardees"]]), 1) +
-  fleche(1.27, 3.32, 1.27, 3.78, linetype = "22") +
-  boite(0, 3.8, 2.55, 6.1, "#8A93A1", "Écarté", sprintf("%d tables\norigine ethnique\n(RGPD, article 9)\nlignes hors thème", k[["ecartees"]])) +
-  annotate("rect", xmin = 2.95, xmax = 13, ymin = -7.56, ymax = -0.04, fill = NA, colour = "#8A93A1", linewidth = 0.35, linetype = "22") +
-  annotate("text", x = 3.1, y = -0.2, label = "DuckDB · 16 fichiers SQL lancés par construire.R, en moins d'une minute", hjust = 0, size = 6.5 / .pt, colour = "#4A5263", fontface = "italic") +
-  annotate("rect", xmin = 3.15, xmax = 12.8, ymin = -2.3, ymax = -0.4, fill = "#F1F2F5") +
-  annotate("text", x = 3.3, y = -0.6, label = "Zone d'alimentation · identifiante, jamais diffusée", hjust = 0, size = 7 / .pt, fontface = "bold", colour = encre) +
-  fleche(2.6, 1.47, 3.3, 1.47, "E", -0.27) +
-  boite(3.35, 0.82, 7.1, 2.12, "#9AA1AD", "brut", sprintf("%d tables copiées\ntelles quelles", k[["gardees"]])) +
-  fleche(7.15, 1.47, 8.8, 1.47, "T : transformer") +
-  boite(8.85, 0.82, 12.6, 2.12, "#009E73", "etl", "concepts standard, format\nOMOP, pseudonymes HMAC") +
-  fleche(8, 2.32, 8, 2.83, "L : seules les données\npseudonymisées entrent", 0.15, -0.2) +
-  annotate("rect", xmin = 3.15, xmax = 12.8, ymin = -7.5, ymax = -2.86, fill = NA, colour = "#D6D9E1", linewidth = 0.3) +
-  annotate("text", x = 3.3, y = -3.06, label = "Zone de recherche · pseudonymisée, celle qu'on interroge", hjust = 0, size = 7 / .pt, fontface = "bold", colour = encre) +
-  boite(3.35, 3.35, 7.95, 6.3, "#009E73", "Transformation et alignement", sprintf("OMOP CDM 5.4, %d tables\n%s lignes\nAthena : CIM → SNOMED,\nNDC → RxNorm\n%d termes locaux revus :\n%d alignés, %d sans concept,\n%d services regroupés", nrow(D$omop), nombre(sum(as.numeric(D$omop[, 2]))), sum(al), sum(al[c("valide", "repris_ohdsi", "ambigu")], na.rm = TRUE), sum(al[c("ecarte", "non_aligne")], na.rm = TRUE), al[["regroupement_local"]]), 2) +
-  fleche(8, 4.8, 8.36, 4.8) +
-  boite(8.4, 3.35, 12.6, 6.3, "#E0567A", "Couche diabète", sprintf("9 tables calculées en SQL\nsur les concepts standard\n%d ensembles de concepts\n%s séjours\n%s glycémies\n%s administrations", nrow(D$ensembles), nombre(th[["séjours"]]), nombre(th[["glycémies"]]), nombre(th[["administrations"]])), 3) +
-  boite(3.35, 6.45, 12.6, 7.43, "#14A3B8", sprintf("Qualité : %d contrôles à chaque construction", nrow(D$qualite)), "conformité, complétude, plausibilité (Kahn) ; alignements vérifiés dans Athena", 4) +
-  fleche(13.05, 2.9, 13.35, 2.9) +
-  boite(13.4, 1.35, 15.88, 4.05, "#0F1D3A", "Interrogation", "13 indicateurs\nde suivi\nun explorateur\ncodes sources ou\nconcepts standard", 5) +
-  fleche(14.64, 4.08, 14.64, 4.57, "export", 0.12, -0.18) +
-  boite(13.4, 4.6, 15.88, 7.43, "#B06A00", "Le site", "page web statique\nexporter.R → JSON\nGitHub Pages\neffectifs de 1 à 4\nmasqués", 6)
+  boite(0, 0.25, 2.6, 3.65, "#6C7BD9", "Sources", sprintf("MIMIC-IV demo 2.2\n%d tables\n%s M de lignes\n100 patients\n275 séjours\nscan WhiteRabbit :\n%d tables retenues", nrow(V), format(round(sum(V$lignes) / 1e6, 1), decimal.mark = ","), k[["gardees"]]), 1) +
+  fleche(1.3, 3.67, 1.3, 4.33, linetype = "22") +
+  boite(0, 4.35, 2.6, 7.45, "#8A93A1", "Écarté", sprintf("%d tables, dont :\n%s\norigine ethnique\n(RGPD, article 9)", k[["ecartees"]], paste(ex, collapse = "\n"))) +
+  annotate("rect", xmin = 2.95, xmax = 13.1, ymin = -7.56, ymax = -0.04, fill = NA, colour = "#8A93A1", linewidth = 0.35, linetype = "22") +
+  annotate("text", x = 3.1, y = -0.22, label = "DuckDB · construire.R lance 16 fichiers SQL, en moins d'une minute", hjust = 0, size = 6.5 / .pt, colour = "#4A5263", fontface = "italic") +
+  annotate("rect", xmin = 3.15, xmax = 6.62, ymin = -5.75, ymax = -0.42, fill = "#F1F2F5") +
+  annotate("text", x = 3.3, y = -0.62, label = "Zone d'alimentation", hjust = 0, size = 7 / .pt, fontface = "bold", colour = encre) +
+  annotate("text", x = 3.3, y = -0.9, label = "identifiante, jamais diffusée", hjust = 0, size = 6.5 / .pt, colour = "#4A5263") +
+  fleche(2.65, 1.85, 3.25, 1.85, "E", -0.2, 0.1) +
+  boite(3.3, 1.2, 6.47, 2.5, "#9AA1AD", "brut", sprintf("%d tables copiées\ntelles quelles", k[["gardees"]])) +
+  fleche(4.88, 2.52, 4.88, 2.93, "T", 0.12, -0.12) +
+  boite(3.3, 2.95, 6.47, 5.6, "#009E73", "Transformation", sprintf("format OMOP CDM 5.4\nconcepts standard\n(CIM → SNOMED,\nNDC → RxNorm)\n%d termes locaux revus\npseudonymes HMAC", sum(al)), 2) +
+  fleche(6.64, 3.2, 7.1, 3.2, "L", 0, 0.1) +
+  annotate("rect", xmin = 7.12, xmax = 12.93, ymin = -5.75, ymax = -0.42, fill = NA, colour = "#D6D9E1", linewidth = 0.3) +
+  annotate("text", x = 7.27, y = -0.62, label = "Zone de recherche", hjust = 0, size = 7 / .pt, fontface = "bold", colour = encre) +
+  annotate("text", x = 7.27, y = -0.9, label = "pseudonymisée, celle qu'on interroge", hjust = 0, size = 6.5 / .pt, colour = "#4A5263") +
+  boite(7.27, 1.2, 9.55, 3.4, "#0072B2", "OMOP CDM 5.4", sprintf("%d tables\n%s lignes\n%s concepts", nrow(D$omop), nombre(sum(as.numeric(D$omop[, 2]))), nombre(D$meta$concepts))) +
+  fleche(9.58, 2.3, 9.9, 2.3) +
+  boite(9.93, 1.2, 12.78, 3.4, "#E0567A", "Couche diabète", sprintf("9 tables\n%d ensembles\nde concepts\n%s glycémies\n%s administrations", nrow(D$ensembles), nombre(th[["glycémies"]]), nombre(th[["administrations"]])), 3) +
+  fleche(11.35, 3.42, 11.35, 3.78) +
+  boite(7.27, 3.8, 12.78, 5.6, "#0F1D3A", "Interrogation en SQL", "13 indicateurs de suivi, un explorateur\nrequêtes q1 et q2 : mêmes chiffres que le site\nq3 : quatre indicateurs sur les codes de MIMIC", 5) +
+  boite(3.3, 5.95, 12.78, 7.42, "#14A3B8", sprintf("Qualité : %d contrôles à chaque construction", nrow(D$qualite)), "conformité, complétude, plausibilité (Kahn), y compris face à la source\npuis le Data Quality Dashboard d'OHDSI", 4) +
+  fleche(13.12, 4.7, 13.42, 4.7) +
+  boite(13.45, 1.2, 15.88, 6.4, "#B06A00", "Le site", "page web statique\nexporter.R → JSON\nGitHub Pages\neffectifs de 1 à 4\nmasqués\nindicateurs, patients,\nexplorateur", 6)
 ggsave(file.path(sorties, "figure_1_architecture.png"), f1, width = 15.9, height = 7.6, units = "cm", dpi = 600, bg = "white")
 
-# Figure 2 : insuline après une hyperglycémie majeure, et distribution des glycémies ----
-q4 <- dbGetQuery(con, paste(readLines("requetes/q6_hyperglycemie_terrain.sql", encoding = "UTF-8"), collapse = "\n"))
+# Figure 2 : les 13 indicateurs de suivi, en arbre ----
+fam <- data.frame(
+  x0 = c(0, 4.02, 8.06, 12.08), x1 = c(3.82, 7.84, 11.88, 15.9), axe = c(1, 1, 2, 2),
+  nom = c("Hypoglycémie", "Hyperglycémie", "Dépistage", "Suivi du diabète"),
+  couleur = c("#D55E00", "#E69F00", "#8E4B80", "#0072B2"), fonce = c("#A2470A", "#8A5A00", "#6E2F63", "#00578A"),
+  question = c("Les hypoglycémies de niveau 2\nsont-elles prises en charge ?", "Les hyperglycémies majeures\nsont-elles traitées à temps ?",
+               "Un diabète méconnu\nest-il repéré ?", "Les diabétiques ont-ils\nle suivi recommandé ?"))
+ind <- data.frame(f = c(1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4), lib = c(
+  "Protocole de resucrage prévu", "Hypoglycémie de niveau 2\n(< 0,54 g/L)", "Resucrée dans l'heure", "Recontrôlée dans l'heure",
+  "Glycémie ≥ 2,5 g/L\n(hyperglycémie majeure)", "Insuline rapide\ndans les 6 heures",
+  "Glycémie du matin ≥ 1,26 g/L\nou HbA1c ≥ 6,5 %", "Sans traitement\nantidiabétique", "HbA1c dosée",
+  "HbA1c récente\n(séjour ou 3 mois avant)", "HbA1c au-dessus de la cible\n(7 %, 8 % après 75 ans)", "Complication codée", "Statine si LDL ≥ 0,70 g/L"),
+  parmi = c("séjours sous insuline", "séjours avec glycémie", "ces hypoglycémies", "ces hypoglycémies",
+            "séjours avec glycémie", "ces séjours",
+            "séjours sans diabète\ndocumenté", "ces séjours", "séjours non traités",
+            "séjours\nde diabétiques", "diabétiques avec\nune HbA1c dans l'année", "patients diabétiques", "diabétiques\nau LDL ≥ 0,70 g/L"))
+ind$k <- ave(ind$f, ind$f, FUN = seq_along)
+n_l <- function(x) 1 + lengths(regmatches(x, gregexpr("\n", x)))
+ind$lignes <- n_l(ind$lib)
+ind$y <- 2.25 + ave(ind$lignes + n_l(ind$parmi) + 0.2, ind$f, FUN = function(h) cumsum(c(0, head(h, -1)))) * 0.27
+bas <- max(ind$y + 0.75 + (ind$lignes + n_l(ind$parmi)) * 0.27) + 0.15
+axes <- data.frame(x0 = c(0, 8.06), x1 = c(7.84, 15.9), titre = c("Axe 1 · La glycémie pendant le séjour", "Axe 2 · Les standards de prise en charge du diabète"),
+                   sous = c("sécurité et qualité des soins, séjour par séjour", "repérer le diabète, puis le suivre selon les recommandations"))
+f2 <- ggplot() + coord_fixed(xlim = c(0, 15.9), ylim = c(-bas, 0), expand = FALSE) + theme_void() +
+  annotate("segment", x = c(7.95, 3.92, 3.92, 11.98, 11.98), xend = c(7.95, 3.92, 3.92, 11.98, 11.98), y = -c(0.5, 0.68, 1.48, 0.68, 1.48),
+           yend = -c(0.68, 0.84, 1.62, 0.84, 1.62), colour = clair, linewidth = 0.35) +
+  annotate("segment", x = 3.92, xend = 11.98, y = -0.68, yend = -0.68, colour = clair, linewidth = 0.35) +
+  annotate("segment", x = c(1.91, 10), xend = c(5.93, 13.99), y = -1.62, yend = -1.62, colour = clair, linewidth = 0.35) +
+  annotate("segment", x = c(1.91, 5.93, 10, 13.99), xend = c(1.91, 5.93, 10, 13.99), y = -1.62, yend = -1.74, colour = clair, linewidth = 0.35) +
+  annotate("label", x = 7.95, y = -0.25, label = "13 indicateurs de suivi", size = 8.5 / .pt, fontface = "bold", colour = "white", fill = encre,
+           linewidth = 0, label.r = unit(6, "pt"), label.padding = unit(3.2, "pt")) +
+  annotate("rect", xmin = axes$x0, xmax = axes$x1, ymin = -1.48, ymax = -0.84, fill = "#F1F3F7", colour = NA) +
+  annotate("text", x = (axes$x0 + axes$x1) / 2, y = -1.04, label = axes$titre, size = 8 / .pt, fontface = "bold", colour = encre) +
+  annotate("text", x = (axes$x0 + axes$x1) / 2, y = -1.3, label = axes$sous, size = 7 / .pt, colour = gris) +
+  annotate("rect", xmin = fam$x0, xmax = fam$x1, ymin = -bas, ymax = -1.74, fill = "white", colour = "#D6D9E1", linewidth = 0.3) +
+  annotate("rect", xmin = fam$x0, xmax = fam$x1, ymin = -1.86, ymax = -1.74, fill = fam$couleur) +
+  annotate("text", x = fam$x0 + 0.14, y = -2.04, label = fam$nom, hjust = 0, vjust = 1, size = 8 / .pt, fontface = "bold", colour = fam$fonce) +
+  annotate("text", x = fam$x0 + 0.14, y = -2.34, label = fam$question, hjust = 0, vjust = 1, size = 7 / .pt, fontface = "italic", colour = gris, lineheight = 0.95) +
+  annotate("point", x = fam$x0[ind$f] + 0.27, y = -ind$y - 0.86, size = 3.1, colour = fam$couleur[ind$f]) +
+  annotate("text", x = fam$x0[ind$f] + 0.27, y = -ind$y - 0.86, label = ind$k, size = 6.5 / .pt, fontface = "bold", colour = "white") +
+  annotate("text", x = fam$x0[ind$f] + 0.5, y = -ind$y - 0.75, label = ind$lib, hjust = 0, vjust = 1, size = 7 / .pt, colour = encre, lineheight = 0.95) +
+  annotate("text", x = fam$x0[ind$f] + 0.5, y = -ind$y - 0.75 - ind$lignes * 0.27, label = paste(ifelse(startsWith(ind$parmi, "ces"), "parmi", "parmi les"), ind$parmi), hjust = 0, vjust = 1,
+           size = 6.5 / .pt, colour = "#6B7280", fontface = "italic", lineheight = 0.95)
+ggsave(file.path(sorties, "figure_2_indicateurs.png"), f2, width = 15.9, height = bas, units = "cm", dpi = 600, bg = "white")
+
+# Figure 3 : insuline après une hyperglycémie majeure, et distribution des glycémies ----
+q4 <- dbGetQuery(con, paste(readLines("requetes/q4_hyperglycemie_terrain.sql", encoding = "UTF-8"), collapse = "\n"))
 a <- data.frame(nom = c("Diabète documenté", "Diabète non connu", "Avec réanimation", "Sans réanimation"),
                 groupe = c("diabète documenté", "pas de diabète connu", "séjour avec réanimation", "séjour sans réanimation"),
                 y = c(1, 2, 3.6, 4.6), couleur = c("#4A5263", orange, encre, bleu))
@@ -93,7 +141,7 @@ fb <- ggplot(d, aes(x, p, colour = lieu)) +
   coord_cartesian(clip = "off") + theme(plot.margin = margin(4, 30, 4, 4)) +
   labs(x = "Glycémie (g/L)", y = "Glycémies (% du groupe)",
        title = sprintf("%.0f %% des glycémies de réanimation\natteignent 2,5 g/L, %.0f %% ailleurs", sup[1], sup[2]))
-ggsave(file.path(sorties, "figure_2_insuline_glycemies.png"), fa + fb + plot_layout(widths = c(1, 1)) + plot_annotation(tag_levels = "a"),
+ggsave(file.path(sorties, "figure_3_insuline_glycemies.png"), fa + fb + plot_layout(widths = c(1, 1)) + plot_annotation(tag_levels = "a"),
        width = 15.9, height = 6.4, units = "cm", dpi = 600, bg = "white")
 
 # Volumétrie des tables sources et minimisation (diapositive des sources) ----
@@ -141,4 +189,4 @@ fm <- ggplot(etapes) +
   theme_void(base_size = 9, base_family = "Arial") + theme(plot.title = element_text(colour = encre, size = 9.5, margin = margin(b = 8)))
 ggsave(file.path(sorties, "figure_2_volumetrie.png"), fv + fm + plot_layout(widths = c(1.25, 1)), width = 10, height = 5.63, dpi = 300, bg = "white")
 dbDisconnect(con)
-cat("Figures :", file.path(sorties, c("figure_1_architecture.png", "figure_2_insuline_glycemies.png", "figure_2_volumetrie.png")), "\n")
+cat("Figures :", file.path(sorties, c("figure_1_architecture.png", "figure_2_indicateurs.png", "figure_3_insuline_glycemies.png", "figure_2_volumetrie.png")), "\n")
