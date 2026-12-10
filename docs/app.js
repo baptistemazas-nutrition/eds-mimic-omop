@@ -1151,35 +1151,31 @@ const PARTIES_E = { 1: ["Sources", "14 tables de MIMIC-IV sur 31"], 2: ["Transfo
 let partieE = 0, carteFaite = false;
 
 function scene() {
-  const V = D.volumetrie, gardees = V.filter(v => v[5] !== "écartée" && v[5] !== "dictionnaire").length, om = somme(D.omop, o => o[1]), n = Object.fromEntries(D.couche);
-  const chips = l => `<span class="n-chips">${l.map(x => `<i>${x}</i>`).join("")}</span>`;
+  const V = D.volumetrie, gardees = V.filter(v => v[5] !== "écartée" && v[5] !== "dictionnaire").length, n = Object.fromEntries(D.couche);
   const noeud = (k, corps) => `<button type="button" class="e-noeud n${k}" data-e="${k}" style="--c:var(--e${k});--d:${k * 110}ms">
     <span class="n-tete"><span class="n-num">${k}</span><span class="n-titre">${PARTIES_E[k][0]}</span></span>${corps}<span class="n-entrer">Entrer →</span></button>`;
-  const flux = (txt, v, l, cls = "") => `<div class="e-flux${v ? " v" : ""}${l ? " etl" : ""} ${cls}"><i></i>${l ? `<b class="etl-l">${l}</b>` : ""}${txt ? `<span>${txt}</span>` : ""}</div>`;
+  const flux = (v, cls = "") => `<div class="e-flux${v ? " v" : ""} ${cls}"><i></i></div>`;
   $("#e-scene").innerHTML = `<div class="e-pipe">
-    ${noeud(1, `<span class="n-big"><b>${gardees}</b> tables sur ${V.length}</span><span class="n-sous">MIMIC-IV demo · 100 patients · 275 hospitalisations</span><span class="n-sous">retenues après le scan WhiteRabbit&nbsp;; ${V.filter(v => v[5] === "écartée").length} écartées, dont <code>outputevents</code> et <code>microbiologyevents</code></span>`)}
-    ${flux("extraction", false, "E", "e-in")}
+    ${noeud(1, `<span class="n-big"><b>${gardees}</b> tables retenues</span><span class="n-sous">MIMIC-IV demo 2.2, après le scan WhiteRabbit</span>`)}
+    ${flux(false, "e-in")}
     <div class="e-moteur">
-      <div class="mo-tete">DuckDB <small><code>construire.R</code> lance 16 fichiers SQL, en moins d'une minute</small></div>
+      <div class="mo-tete">DuckDB <small><code>construire.R</code> enchaîne 16 fichiers SQL</small></div>
       <div class="m-alim"><div class="m-z-tete">${ICONE.cadenas}<b>Zone d'alimentation</b><code>alimentation.duckdb</code><small>identifiante, jamais diffusée</small></div>
-        <div class="m-alim-g"><div class="m-b"><code>brut</code><span>14 tables de MIMIC, copiées telles quelles</span></div>
-          ${flux("transformation", false, "T")}
-          ${noeud(2, `<span class="n-sous">format OMOP, concepts standard, pseudonymes</span>${chips(["SNOMED", "LOINC", "RxNorm", "UCUM"])}`)}</div></div>
-      ${flux("chargement&nbsp;: seules les données pseudonymisées entrent", true, "L")}
+        <div class="m-alim-g un">${noeud(2, `<span class="n-big"><b>${D.alignes.length}</b> termes locaux revus par l'équipe</span><span class="n-sous">format OMOP CDM 5.4 · pseudonymes HMAC</span>`)}</div></div>
+      ${flux(true)}
       <div class="m-rech"><div class="m-rech-tete">${ICONE.loupe}<b>Zone de recherche</b><code>entrepot.duckdb</code><small>pseudonymisée, celle qu'on interroge</small></div>
-        <div class="m-rech-g">
-          <div class="m-b m-omop"><code>omop</code><b>${D.omop.length} tables OMOP</b><span>${fr.format(om)} lignes</span><span>${fr.format(D.meta.concepts)} concepts</span></div>
-          ${flux("SQL sur les concepts")}
-          ${noeud(3, `<span class="n-big"><b>${D.couche.length - 1}</b> tables</span><span class="n-sous">${n.ensembles} notions du diabète</span>`)}
+        <div class="m-rech-g trois">
+          ${noeud(3, `<span class="n-big"><b>${D.couche.length - 1}</b> tables</span><span class="n-sous">${n.ensembles} ensembles de concepts, base des 13 indicateurs</span>`)}
+          ${flux(false)}
+          ${noeud(4, `<span class="n-big"><b>${D.qualite.length}</b> contrôles</span><span class="n-sous">à chaque construction&nbsp;: conformité, complétude, plausibilité (Kahn), y compris face à la source&nbsp;; puis le Data Quality Dashboard d'OHDSI</span>`)}
+          ${flux(false)}
+          ${noeud(5, `<span class="n-big"><b>13</b> indicateurs de suivi</span><span class="n-sous">et un explorateur, en SQL</span>`)}
         </div>
-        ${noeud(4, `<span class="n-big"><b>${D.qualite.length}</b> contrôles à chaque construction</span><span class="n-sous">conformité, complétude, plausibilité, y compris face à la source&nbsp;; puis le Data Quality Dashboard d'OHDSI</span>`)}
-        ${flux("requêtes SQL", true, null, "m-q")}
-        ${noeud(5, `<span class="n-big"><b>13</b> indicateurs de suivi et un explorateur</span><span class="n-sous">sur les concepts standard&nbsp;; quatre, aussi sur les codes de MIMIC, pour comparer</span>`)}
       </div>
     </div>
-    ${flux("export", false, null, "vers6")}
+    ${flux(false, "vers6")}
     <div class="e-fin">
-      ${noeud(6, `<span class="n-big"><b>1</b> site statique</span><span class="n-sous">sans serveur, effectifs de ${MASQUE} masqués</span>`)}
+      ${noeud(6, `<span class="n-big"><b>Îlot</b></span><span class="n-sous">page web statique (GitHub Pages)</span>`)}
     </div>
   </div>`;
   $("#e-scene").querySelectorAll(".e-noeud").forEach(b => b.onclick = () => entrer(+b.dataset.e, b));
