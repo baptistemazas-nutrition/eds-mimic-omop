@@ -30,7 +30,7 @@ Les **indicateurs de suivi** forment un arbre : deux axes, la glycémie pendant 
 | `construire.R` | Construit l'entrepôt en exécutant les fichiers de `sql/` (une demi-minute) | `sorties/entrepot.duckdb`, fiche d'identité, 29 contrôles qualité |
 | `requetes.R` | Exécute les requêtes q1 à q4 de `requetes/` | `sorties/resultats_requetes.md` |
 | `exporter.R` | Extrait de l'entrepôt les données du site | `docs/donnees.json` et `docs/donnees.js` (le site, même sans serveur) |
-| `figures.R` | Dessine les figures du rapport (ggplot2), à leur taille d'impression (15,9 cm de large) | `sorties/figure_1_architecture.png` (architecture de l'entrepôt, des sources au site), `sorties/figure_2_indicateurs.png` (l'arbre des 13 indicateurs), `sorties/figure_3_insuline_glycemies.png` (insuline après 2,5 g/L, avec IC à 95 % ; distribution des glycémies), `sorties/figure_2_volumetrie.png` (volumétrie, pour la diapositive des sources) |
+| `figures.R` | Dessine les figures du rapport (ggplot2), à leur taille d'impression (15,9 cm de large) | `sorties/figure_1_architecture.png` (architecture de l'entrepôt, des sources au site), `sorties/figure_2_indicateurs.png` (l'arbre des 13 indicateurs), `sorties/figure_3_resultats.png` (les résultats des 13 indicateurs), `sorties/figure_insuline_glycemies.png` (insuline après 2,5 g/L, avec IC à 95 % ; distribution des glycémies, pour les diapositives), `sorties/figure_2_volumetrie.png` (volumétrie, pour la diapositive des sources) |
 
 Les paquets manquants (`duckdb`, `openssl`, `jsonlite`, `ggplot2`, `patchwork`) s'installent au premier lancement. La clé de pseudonymisation (32 octets aléatoires) est lue dans la variable d'environnement `CLE_PSEUDO` ; à défaut, elle est créée au premier lancement dans `sorties/.cle`, hors du dépôt Git : gardez-la à part, avec un accès restreint. **Toute la logique est en SQL**, exécutée par DuckDB : R ne fait que l'orchestrer.
 
@@ -53,7 +53,7 @@ Les paquets manquants (`duckdb`, `openssl`, `jsonlite`, `ggplot2`, `patchwork`) 
 | `40_vocabulaire.sql` | Sous-ensemble du vocabulaire, SOURCE_TO_CONCEPT_MAP, CDM_SOURCE |
 | `50_theme.sql` | Couche thématique : glycémies, insulines (rapide, basale ou mélange, par la hiérarchie RxNorm), hyperglycémies, hypoglycémies et resucrage, par séjour ; l'insuline d'une hyperkaliémie (libellé, ou bolus intraveineux après une kaliémie ≥ 5,5 mmol/L) est exclue |
 | `51_theme_diabete.sql` | Diabète au long cours : type, HbA1c, complications, traitements, DFG (CKD-EPI 2021), RAC, LDL, pression artérielle |
-| `90_qualite.sql` | 29 contrôles : conformité, complétude, plausibilité (cadre de Kahn) et alignements ; les seuils de complétude sont ceux du Data Quality Dashboard d'OHDSI (au plus 5 % de lignes sans concept standard). Le Data Quality Dashboard lui-même (version 2.9.1), lancé ensuite sur l'entrepôt, fait passer 1 193 de ses 1 205 contrôles applicables (12 échecs expliqués dans le rapport, annexe 3, et sur le site, étape 4) |
+| `90_qualite.sql` | 29 contrôles : conformité, complétude, plausibilité (cadre de Kahn) et alignements ; les seuils de complétude sont ceux du Data Quality Dashboard d'OHDSI (au plus 5 % de lignes sans concept standard). Le Data Quality Dashboard lui-même (version 2.9.1), lancé ensuite sur l'entrepôt, fait passer 1 193 de ses 1 205 contrôles applicables (12 échecs expliqués dans les résultats du rapport et sur le site, étape 4) |
 
 ## Le dépôt
 

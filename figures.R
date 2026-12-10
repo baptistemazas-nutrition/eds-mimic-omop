@@ -14,45 +14,37 @@ theme_set(theme_minimal(base_size = 9, base_family = "Arial") + theme(
 D <- jsonlite::fromJSON("docs/donnees.json")
 V <- setNames(type.convert(as.data.frame(D$volumetrie), as.is = TRUE), c("module", "table", "lignes", "colonnes", "patients", "statut", "gardees", "cible"))
 al <- table(D$alignes[, 9])
-th <- setNames(as.numeric(D$theme[, 2]), D$theme[, 1])
-k <- c(gardees = sum(V$statut != "écartée" & V$statut != "dictionnaire"), ecartees = sum(V$statut == "écartée"))
-boite <- function(x0, y0, x1, y1, c, titre, texte, n = NULL, fond = "white") list(
-  annotate("rect", xmin = x0, xmax = x1, ymin = -y1, ymax = -y0, fill = fond, colour = "#D6D9E1", linewidth = 0.3),
-  annotate("rect", xmin = x0, xmax = x1, ymin = -y0 - 0.12, ymax = -y0, fill = c),
-  if (!is.null(n)) annotate("point", x = x0 + 0.27, y = -y0 - 0.43, size = 4.2, colour = c),
-  if (!is.null(n)) annotate("text", x = x0 + 0.27, y = -y0 - 0.43, label = n, size = 6.5 / .pt, colour = "white", fontface = "bold"),
-  annotate("text", x = x0 + if (is.null(n)) 0.15 else 0.52, y = -y0 - 0.43, label = titre, hjust = 0, size = 8 / .pt, fontface = "bold", colour = encre),
-  annotate("text", x = x0 + 0.15, y = -y0 - 0.7, label = texte, hjust = 0, vjust = 1, size = 7 / .pt, colour = "#4A5263", lineheight = 1))
-fleche <- function(x0, y0, x1, y1, txt = NULL, dx = 0, dy = 0.12, ...) list(
-  annotate("segment", x = x0, y = -y0, xend = x1, yend = -y1, colour = "#4A5263", linewidth = 0.4, arrow = arrow(length = unit(1.3, "mm"), type = "closed"), ...),
-  if (!is.null(txt)) annotate("text", x = (x0 + x1) / 2 + dx, y = -(y0 + y1) / 2 + dy, label = txt, hjust = if (dx) 0 else 0.5, vjust = 0, size = 6.5 / .pt, colour = "#4A5263", lineheight = 1))
-ex <- intersect(c("outputevents", "procedures_icd", "microbiologyevents"), V$table)
-f1 <- ggplot() + coord_fixed(xlim = c(0, 15.9), ylim = c(-7.6, 0), expand = FALSE) + theme_void() +
-  boite(0, 0.25, 2.6, 3.65, "#6C7BD9", "Sources", sprintf("MIMIC-IV demo 2.2\n%d tables\n%s M de lignes\n100 patients\n275 séjours\nscan WhiteRabbit :\n%d tables retenues", nrow(V), format(round(sum(V$lignes) / 1e6, 1), decimal.mark = ","), k[["gardees"]]), 1) +
-  fleche(1.3, 3.67, 1.3, 4.33, linetype = "22") +
-  boite(0, 4.35, 2.6, 7.45, "#8A93A1", "Écarté", sprintf("%d tables, dont :\n%s\norigine ethnique\n(RGPD, article 9)", k[["ecartees"]], paste(ex, collapse = "\n"))) +
-  annotate("rect", xmin = 2.95, xmax = 13.1, ymin = -7.56, ymax = -0.04, fill = NA, colour = "#8A93A1", linewidth = 0.35, linetype = "22") +
-  annotate("text", x = 3.1, y = -0.22, label = "DuckDB · construire.R enchaîne 16 fichiers SQL", hjust = 0, size = 6.5 / .pt, colour = "#4A5263", fontface = "italic") +
-  annotate("rect", xmin = 3.15, xmax = 6.62, ymin = -5.75, ymax = -0.42, fill = "#F1F2F5") +
-  annotate("text", x = 3.3, y = -0.62, label = "Zone d’alimentation", hjust = 0, size = 7 / .pt, fontface = "bold", colour = encre) +
-  annotate("text", x = 3.3, y = -0.9, label = "identifiante, jamais diffusée", hjust = 0, size = 6.5 / .pt, colour = "#4A5263") +
-  fleche(2.65, 1.85, 3.25, 1.85, "E", -0.2, 0.1) +
-  boite(3.3, 1.2, 6.47, 2.5, "#9AA1AD", "brut", sprintf("%d tables copiées\ntelles quelles", k[["gardees"]])) +
-  fleche(4.88, 2.52, 4.88, 2.93, "T", 0.12, -0.12) +
-  boite(3.3, 2.95, 6.47, 5.6, "#009E73", "Transformation", sprintf("format OMOP CDM 5.4\nconcepts standard\n(CIM → SNOMED,\nNDC → RxNorm)\n%d termes locaux revus\npseudonymes HMAC", sum(al)), 2) +
-  fleche(6.64, 3.2, 7.1, 3.2, "L", 0, 0.1) +
-  annotate("rect", xmin = 7.12, xmax = 12.93, ymin = -5.75, ymax = -0.42, fill = NA, colour = "#D6D9E1", linewidth = 0.3) +
-  annotate("text", x = 7.27, y = -0.62, label = "Zone de recherche", hjust = 0, size = 7 / .pt, fontface = "bold", colour = encre) +
-  annotate("text", x = 7.27, y = -0.9, label = "pseudonymisée, celle qu’on interroge", hjust = 0, size = 6.5 / .pt, colour = "#4A5263") +
-  boite(7.27, 1.2, 9.55, 3.4, "#0072B2", "OMOP CDM 5.4", sprintf("%d tables\n%s lignes\n%s concepts", nrow(D$omop), nombre(sum(as.numeric(D$omop[, 2]))), nombre(D$meta$concepts))) +
-  fleche(9.58, 2.3, 9.9, 2.3) +
-  boite(9.93, 1.2, 12.78, 3.4, "#E0567A", "Couche diabète", sprintf("9 tables\n%d ensembles\nde concepts\n%s glycémies\n%s administrations", nrow(D$ensembles), nombre(th[["glycémies"]]), nombre(th[["administrations"]])), 3) +
-  fleche(11.35, 3.42, 11.35, 3.78) +
-  boite(7.27, 3.8, 12.78, 5.6, "#0F1D3A", "Interrogation en SQL", "13 indicateurs de suivi, un explorateur\nrequêtes q1 et q2 : mêmes chiffres que le site\nq3 : quatre indicateurs sur les codes de MIMIC", 5) +
-  boite(3.3, 5.95, 12.78, 7.42, "#14A3B8", sprintf("Qualité : %d contrôles à chaque construction", nrow(D$qualite)), "conformité, complétude, plausibilité (Kahn), y compris face à la source\npuis le Data Quality Dashboard d’OHDSI", 4) +
-  fleche(13.12, 4.7, 13.42, 4.7) +
-  boite(13.45, 1.2, 15.88, 6.4, "#B06A00", "Le site", "page web statique\nexporter.R → JSON\nGitHub Pages\neffectifs de 1 à 4\nmasqués\nindicateurs, patients,\nexplorateur", 6)
-ggsave(file.path(sorties, "figure_1_architecture.png"), f1, width = 15.9, height = 7.6, units = "cm", dpi = 600, bg = "white")
+haut <- 1.24; bas <- 4.16
+etape <- function(x0, x1, c, n, titre, texte) list(
+  annotate("rect", xmin = x0, xmax = x1, ymin = -bas, ymax = -haut, fill = "white", colour = "#D6D9E1", linewidth = 0.3),
+  annotate("rect", xmin = x0, xmax = x1, ymin = -haut - 0.12, ymax = -haut, fill = c),
+  annotate("point", x = x0 + 0.24, y = -haut - 0.42, size = 3.9, colour = c),
+  annotate("text", x = x0 + 0.24, y = -haut - 0.42, label = n, size = 6.5 / .pt, colour = "white", fontface = "bold"),
+  annotate("text", x = x0 + 0.46, y = -haut - 0.42, label = titre, hjust = 0, size = 7.2 / .pt, fontface = "bold", colour = encre),
+  annotate("text", x = x0 + 0.11, y = -haut - 0.7, label = texte, hjust = 0, vjust = 1, size = 7 / .pt, colour = "#4A5263", lineheight = 1.05))
+fleche <- function(x0, x1) annotate("segment", x = x0 + 0.02, y = -(haut + bas) / 2, xend = x1 - 0.02, yend = -(haut + bas) / 2, colour = "#4A5263", linewidth = 0.4, arrow = arrow(length = unit(1.2, "mm"), type = "closed"))
+zone <- function(x0, x1, nom, sous, fond) list(
+  annotate("rect", xmin = x0, xmax = x1, ymin = -bas - 0.1, ymax = -0.33, fill = fond, colour = "#C9CED8", linewidth = 0.3),
+  annotate("text", x = x0 + 0.09, y = -0.41, label = nom, hjust = 0, vjust = 1, size = 7 / .pt, fontface = "bold", colour = encre),
+  annotate("text", x = x0 + 0.09, y = -0.67, label = sous, hjust = 0, vjust = 1, size = 6.5 / .pt, colour = "#4A5263", lineheight = 1))
+xe <- c(0.02, 2.32, 2.615, 5.125, 5.42, 7.83, 8.125, 11.045, 11.34, 13.43, 13.725, 15.88)
+f1 <- ggplot() + coord_fixed(xlim = c(0, 15.9), ylim = c(-bas - 0.24, 0), expand = FALSE) + theme_void() +
+  annotate("rect", xmin = 2.47, xmax = 13.575, ymin = -bas - 0.2, ymax = -0.03, fill = NA, colour = "#8A93A1", linewidth = 0.35, linetype = "22") +
+  annotate("text", x = 2.57, y = -0.18, label = "DuckDB · construire.R enchaîne 16 fichiers SQL", hjust = 0, size = 6.5 / .pt, colour = "#4A5263", fontface = "italic") +
+  zone(2.54, 5.2, "Zone d’alimentation", "identifiante,\njamais diffusée", "#F1F2F5") +
+  zone(5.345, 13.505, "Zone de recherche", "pseudonymisée, celle qu’on interroge", "white") +
+  etape(xe[1], xe[2], "#6C7BD9", 1, "Sources", sprintf("MIMIC-IV demo 2.2\nscan WhiteRabbit :\n%d tables retenues", sum(V$statut != "écartée" & V$statut != "dictionnaire"))) +
+  fleche(xe[2], xe[3]) +
+  etape(xe[3], xe[4], "#009E73", 2, "Transformation", sprintf("format OMOP\nCDM 5.4\n%d termes locaux\nrevus par l’équipe\npseudonymes HMAC", sum(al))) +
+  fleche(xe[4], xe[5]) +
+  etape(xe[5], xe[6], "#E0567A", 3, "Couche diabète", sprintf("9 tables\n%d ensembles de\nconcepts, base des\n13 indicateurs", nrow(D$ensembles))) +
+  fleche(xe[6], xe[7]) +
+  etape(xe[7], xe[8], "#14A3B8", 4, "Qualité", sprintf("%d contrôles à chaque\nconstruction : conformité,\ncomplétude, plausibilité\n(Kahn), y compris face\nà la source ; puis le\nData Quality Dashboard\nd’OHDSI", nrow(D$qualite))) +
+  fleche(xe[8], xe[9]) +
+  etape(xe[9], xe[10], "#0F1D3A", 5, "Interrogation", "en SQL :\n13 indicateurs\nde suivi et\nun explorateur") +
+  fleche(xe[10], xe[11]) +
+  etape(xe[11], xe[12], "#B06A00", 6, "Le site Îlot", "page web statique\n(GitHub Pages)")
+ggsave(file.path(sorties, "figure_1_architecture.png"), f1, width = 15.9, height = bas + 0.24, units = "cm", dpi = 600, bg = "white")
 
 # Figure 2 : les 13 indicateurs de suivi, en arbre ----
 fam <- data.frame(
