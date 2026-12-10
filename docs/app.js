@@ -1287,7 +1287,7 @@ function voies() {
   const V = [["Automatique", "Les correspondances d'Athena", "e2-nuit", "Codes internationaux&nbsp;: «&nbsp;Maps to&nbsp;» existe déjà.",
       [[`${fr.format(q["% diagnostics avec concept standard"])}&nbsp;%`, "diagnostics CIM → SNOMED"], [`${fr.format(Math.round(1000 * via / n) / 10)}&nbsp;%`, "prescriptions NDC → RxNorm"]]],
     ["À la main", "Nos alignements", "e2", "Les codes propres à MIMIC du thème, vérifiés dans Athena.", [[D.alignes.length, "termes examinés un à un"], [q["Termes alignés"], "alignés"]]],
-    ["Réutilisée", "La table OHDSI de MIMIC-IV", "e2-clair", "Le reste de la biologie, déjà aligné sur LOINC par la communauté.", [[`${fr.format(itok)} sur ${fr.format(it)}`, "analyses"], [`${fr.format(q["% lignes de biologie avec concept standard"])}&nbsp;%`, "des résultats"]]]];
+    ["Réutilisée", "La table OHDSI de MIMIC-IV", "e2-clair", "Le reste de la biologie, déjà aligné sur LOINC par la communauté.", [[`${fr.format(itok)} sur ${fr.format(it)}`, "analyses alignées, toutes voies"], [`${fr.format(q["% lignes de biologie avec concept standard"])}&nbsp;%`, "des résultats, toutes voies"]]]];
   $("#voies").innerHTML = V.map(([sur, titre, c, quoi, ch], i) => `<button type="button" class="voie3 v-${c}${voieOuverte === i + 1 ? " ouverte" : ""}" data-v="${i + 1}" style="--c:var(--${c})">
       <span class="v-tete"><span class="v-num">${i + 1}</span>${sur}</span><b class="v-titre">${titre}</b><span class="v-quoi">${quoi}</span>
       <span class="v-ch">${ch.map(([x, l]) => `<span><b>${x}</b>${l}</span>`).join("")}</span><span class="v-voir">${voieOuverte === i + 1 ? "Fermer ↑" : "Voir le détail ↓"}</span></button>`).join('<span class="v-puis">puis</span>')
@@ -1313,7 +1313,7 @@ const DOM_EX = [["Condition", "CONDITION_OCCURRENCE", "401.9", "hypertension ess
   ["Procedure", "PROCEDURE_OCCURRENCE", "Z23", "vaccination (CIM-10)", "SNOMED Active or passive immunization", "un acte"],
   ["Episode", "non chargé", "C91.11", "leucémie lymphoïde chronique en rémission", "OMOP Remission", "l'état d'une maladie dans le temps, pour la cancérologie&nbsp;: 4 lignes, hors thème"]];
 const TH_COL = ["CONCEPT", "PERSON", "VISIT_OCCURRENCE", "VISIT_DETAIL", "CONDITION_OCCURRENCE", "OBSERVATION", "MEASUREMENT", "DRUG_EXPOSURE", "PROCEDURE_OCCURRENCE"];
-const TH = { ensemble: ["Ensembles de concepts", "13 notions du diabète (glycémie, HbA1c, insuline, resucrage, antidiabétiques, diabète, obésité, potassium, IMC…), chacune avec tous ses concepts descendants.", ["CONCEPT"], [], ["hypo", "hyper", "depistage", "diabete"]],
+const TH = { ensemble: ["Ensembles de concepts", "15 notions du diabète (glycémie, HbA1c, insuline, resucrage, antidiabétiques, diabète, obésité, potassium, IMC…), chacune avec tous ses concepts descendants.", ["CONCEPT"], [], ["hypo", "hyper", "depistage", "diabete"]],
   glycemie: ["Glycémies", "Chaque glycémie d'une hospitalisation (laboratoire, capillaire, gaz du sang), avec le service et la réanimation au moment du prélèvement.", ["MEASUREMENT", "VISIT_OCCURRENCE", "VISIT_DETAIL"], ["ensemble"], ["hypo", "hyper", "depistage"]],
   administration: ["Administrations", "Insulines et resucrages réellement donnés&nbsp;; les insulines données pour une hyperkaliémie sont écartées.", ["DRUG_EXPOSURE", "MEASUREMENT"], ["ensemble"], ["hypo", "hyper"]],
   hypoglycemie: ["Hypoglycémies", "Chaque glycémie sous 0,70&nbsp;g/L, avec ou sans resucrage (de 15&nbsp;min avant à 1&nbsp;h après) et glycémie de contrôle dans l'heure.", [], ["glycemie", "administration"], ["hypo"]],

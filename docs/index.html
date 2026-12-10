@@ -215,7 +215,7 @@
         <i class="etl-fl"></i>
         <div class="etl-c"><div class="etl-t"><span class="etl-l">L</span><b>Charger</b></div><p>Les lignes transformées, pseudonymisées, sont écrites dans les tables OMOP de la zone de recherche&nbsp;: les identifiants n'y entrent jamais.</p><small><code>INSERT INTO omop.…</code> → <code>entrepot.duckdb</code></small></div>
       </div>
-      <p class="note etl-qui"><b>Qui fait quoi&nbsp;?</b> Le script R <code>construire.R</code>, lancé depuis RStudio, lit les 16 fichiers SQL dans l'ordre de leur numéro, et DuckDB les exécute, en moins d'une minute. Rabbit-in-a-Hat a servi à concevoir ces règles, pas à les exécuter.</p>
+      <p class="note etl-qui"><b>Qui fait quoi&nbsp;?</b> Le script R <code>construire.R</code>, lancé depuis RStudio, lit les 16 fichiers SQL dans l'ordre de leur numéro, et DuckDB les exécute, en moins d'une minute. Rabbit-in-a-Hat documente ces règles, sans les exécuter.</p>
       <details class="etl-fichiers"><summary>Les 16 fichiers SQL, dans l'ordre</summary>
         <ol class="f16">
           <li><code>00</code><span><b>Tables OMOP 5.4</b>, vides (script d'OHDSI)</span></li>
