@@ -21,7 +21,7 @@ c(categorie, controle, valeur, attendu, minimum, maximum) AS (VALUES
         SELECT 'Condition' AS domaine, condition_concept_id AS i FROM omop.condition_occurrence UNION ALL SELECT 'Procedure', procedure_concept_id FROM omop.procedure_occurrence
         UNION ALL SELECT 'Drug', drug_concept_id FROM omop.drug_exposure UNION ALL SELECT 'Device', device_concept_id FROM omop.device_exposure
         UNION ALL SELECT 'Measurement', measurement_concept_id FROM omop.measurement UNION ALL SELECT 'Observation', observation_concept_id FROM omop.observation
-      ) x JOIN omop.concept c ON c.concept_id = x.i WHERE c.domain_id <> x.domaine), '= 0', 0, 0),
+      ) x JOIN omop.concept c ON c.concept_id = x.i WHERE x.i <> 0 AND c.domain_id <> x.domaine), '= 0', 0, 0),
     ('Complétude', '% diagnostics avec concept standard', 100 * (SELECT avg((condition_concept_id <> 0)::INT) FROM omop.condition_occurrence), '≥ 95 %', 95, NULL),
     ('Complétude', '% lignes de biologie avec concept standard', 100 * (SELECT avg((measurement_concept_id <> 0)::INT) FROM omop.measurement WHERE measurement_type_concept_id = 32856), '≥ 95 %', 95, NULL),
     ('Complétude', '% mesures avec unité alignée sur UCUM', 100 * (SELECT avg((unit_concept_id <> 0)::INT) FROM omop.measurement WHERE trim(unit_source_value) NOT IN ('', 'N/A')), '≥ 95 %', 95, NULL),

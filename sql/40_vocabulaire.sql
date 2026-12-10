@@ -5,20 +5,21 @@ SELECT DISTINCT id FROM (
     UNION ALL SELECT unnest([visit_detail_concept_id, visit_detail_type_concept_id]) FROM omop.visit_detail
     UNION ALL SELECT unnest([condition_concept_id, condition_source_concept_id, condition_type_concept_id, condition_status_concept_id]) FROM omop.condition_occurrence
     UNION ALL SELECT unnest([observation_concept_id, observation_source_concept_id, observation_type_concept_id]) FROM omop.observation
-    UNION ALL SELECT unnest([measurement_concept_id, unit_concept_id, measurement_type_concept_id]) FROM omop.measurement
+    UNION ALL SELECT unnest([measurement_concept_id, measurement_source_concept_id, unit_concept_id, measurement_type_concept_id]) FROM omop.measurement
     UNION ALL SELECT unnest([drug_concept_id, drug_source_concept_id, drug_type_concept_id, route_concept_id]) FROM omop.drug_exposure
     UNION ALL SELECT unnest([device_concept_id, device_source_concept_id, device_type_concept_id]) FROM omop.device_exposure
-    UNION ALL SELECT unnest([procedure_concept_id, procedure_type_concept_id]) FROM omop.procedure_occurrence
+    UNION ALL SELECT unnest([procedure_concept_id, procedure_source_concept_id, procedure_type_concept_id]) FROM omop.procedure_occurrence
     UNION ALL SELECT death_type_concept_id FROM omop.death
     UNION ALL SELECT period_type_concept_id FROM omop.observation_period
     UNION ALL SELECT concept_id_cible FROM alim.etl.alignement_resolu
     UNION ALL SELECT concept_id FROM voc.concept WHERE vocabulary_id || '|' || concept_code IN ('SNOMED|73211009', 'SNOMED|414916001', 'ATC|A10A', 'ATC|A10B', 'ATC|A10')
 )
-WHERE id IS NOT NULL AND id <> 0;
+WHERE id IS NOT NULL;
 
 CREATE TEMP TABLE garder AS
 SELECT id FROM utilises
-UNION SELECT ancestor_concept_id FROM voc.concept_ancestor WHERE descendant_concept_id IN (SELECT id FROM utilises);
+UNION SELECT ancestor_concept_id FROM voc.concept_ancestor WHERE descendant_concept_id IN (SELECT id FROM utilises)
+UNION SELECT 756265;
 
 INSERT INTO omop.concept SELECT * FROM voc.concept WHERE concept_id IN (SELECT id FROM garder);
 INSERT INTO omop.concept_ancestor SELECT * FROM voc.concept_ancestor WHERE descendant_concept_id IN (SELECT id FROM utilises);
