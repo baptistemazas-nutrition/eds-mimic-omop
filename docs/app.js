@@ -521,10 +521,10 @@ function frise(s) {
 const dernierSejour = () => Object.values(S.reduce((a, s) => { if (!a[s.patient] || a[s.patient].rang < s.rang) a[s.patient] = s; return a; }, {}));
 const estDiabetique = s => s.terrain !== "pas de diabète connu";
 
-const FAITS = [["1 sur 6", "patients hospitalisés est diabétique", "17,9 % en 2018, audit NaDIA, Angleterre et pays de Galles (Dhatariya, Clinical Medicine 2020)"],
-  ["16 %", "de mortalité hospitalière quand l'hyperglycémie est méconnue", "contre 3 % si le diabète est connu (Umpierrez, J Clin Endocrinol Metab 2002)"],
-  ["+ 2,5 jours", "d'hospitalisation pour chaque jour avec une glycémie ≤ 0,50 g/L", "et un odds ratio de décès de 1,85 (Turchin, Diabetes Care 2009)"],
-  ["31 %", "des patients diabétiques hospitalisés ont au moins une erreur médicamenteuse", "audit national NaDIA 2017, Angleterre et pays de Galles"]];
+const FAITS = [["1 sur 6", "patients hospitalisés est diabétique", "Audit NaDIA · Dhatariya, Clin Med 2020"],
+  ["+&#8239;2,5<span class=\"u\">&nbsp;jours</span>", "d'hospitalisation pour chaque jour avec une glycémie ≤ 0,50 g/L", "Turchin, Diabetes Care 2009"],
+  ["16<span class=\"u\">&nbsp;%</span>", "de mortalité hospitalière quand l'hyperglycémie est méconnue", "Umpierrez, J Clin Endocrinol Metab 2002"],
+  ["31<span class=\"u\">&nbsp;%</span>", "des patients diabétiques hospitalisés ont au moins une erreur médicamenteuse", "Audit NaDIA 2017, NHS Digital"]];
 const ICONES = { bouclier: '<path d="M12 3 19 6v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6Z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
   cible: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   loupe: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="M8 10.5h5M10.5 8v5"/>',
@@ -533,12 +533,14 @@ const ICONES = { bouclier: '<path d="M12 3 19 6v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7
   fiole: '<path d="M9.5 3.5h5M10.5 3.5V9l-5.6 9.4A1.6 1.6 0 0 0 6.3 21h11.4a1.6 1.6 0 0 0 1.4-2.6L13.5 9V3.5"/><path d="M7.6 15.5h8.8"/>' };
 
 function accueil() {
-  const th = Object.fromEntries(D.theme), avec = S.filter(nbKo);
-  $("#chiffres-heros").innerHTML = [[new Set(S.map(s => s.patient)).size, "patients"], [S.length, "séjours"], [th["glycémies"], "glycémies"], [avec.length, "séjours avec un indicateur à revoir"]]
+  $("#chiffres-heros").innerHTML = [[new Set(S.map(s => s.patient)).size, "patients"], [S.length, "séjours"], [13, "indicateurs"]]
     .map(([n, l]) => `<div><b>${fr.format(n)}</b><span>${l}</span></div>`).join("");
   $("#statut-heros").innerHTML = [`<i class="pastille"></i>Entrepôt construit le ${new Date(D.meta.construit).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`,
-    `${D.qualite.length} contrôles de qualité à chaque construction`, `Patients pseudonymisés · effectifs de ${MASQUE} masqués`].map(t => `<span>${t}</span>`).join("");
-  $("#pourquoi").innerHTML = FAITS.map(([v, l, src]) => `<div class="fait"><b>${v}</b><span>${l}</span><small>${src}</small></div>`).join("");
+    `${D.qualite.length} contrôles de qualité à chaque construction`, "Patients pseudonymisés"].map(t => `<span>${t}</span>`).join("");
+  $("#pourquoi").innerHTML = FAITS.map(([v, l, src], i) => `<figure class="fait" style="--i:${i}"><b>${v}</b><figcaption>${l}</figcaption><small>${src}</small></figure>`).join("");
+  const recit = $("#a-pourquoi");
+  if (!("IntersectionObserver" in window)) recit.classList.add("vu");
+  else new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { recit.classList.add("vu"); o.disconnect(); } }), { threshold: .35 }).observe(recit);
   const [rea, hors] = [D.hypo.find(h => h[0]), D.hypo.find(h => !h[0])], pers = S.filter(s => s.sup250), dia = S.filter(estDiabetique);
   const top = D.services.filter(([c, n, sg, , n200]) => c && n && !petit(sg) && !petit(n200)).sort((a, b) => b[4] / b[1] - a[4] / a[1])[0];
   const d70 = S.filter(s => s.age >= 70 && s.terrain === "diabète documenté"), patients = l => new Set(l.map(s => s.patient)).size;
@@ -547,18 +549,14 @@ function accueil() {
     <div class="usage-tete"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[icone]}</svg></span><span class="surtitre">${type}</span></div>
     <b class="usage-q">${question}</b><div class="usage-chiffre"><strong>${val}</strong><span>${det}</span></div><span class="aller">${ou} →</span></a>`;
   $("#usages").innerHTML = [
-    usage("#indicateurs/hypo", "orange", "bouclier", "Sécurité", "Les hypoglycémies de niveau 2 sont-elles resucrées et recontrôlées&nbsp;?", eff(rea[2] + hors[2]),
-      `hypoglycémies &lt; 0,54&nbsp;g/L, dont ${eff(rea[5] + hors[5])} resucrées dans l'heure`, "Indicateurs de suivi · hypoglycémie"),
-    usage("#indicateurs/hyper", "ambre", "cible", "Qualité", "Une hyperglycémie majeure est-elle traitée à temps&nbsp;?", pct(pers.filter(s => s.insuline_6h).length, pers.length),
-      `insuline rapide dans les 6&nbsp;h après une glycémie ≥ 2,5&nbsp;g/L (${pers.length} séjours)`, "Indicateurs de suivi · hyperglycémie"),
-    usage("#indicateurs/depistage", "prune", "loupe", "Dépistage", "Quels patients sans diabète connu ne sont pas traités&nbsp;?", eff(inconnus.length),
-      "séjours sans diabète documenté ni traitement, avec un critère de diabète", "Indicateurs de suivi · dépistage"),
-    usage("#indicateurs/diabete", "bleu", "courbe", "Suivi du diabète", "Les patients diabétiques ont-ils leur bilan de suivi&nbsp;?", pct(dia.filter(s => s.hba1c).length, dia.length),
-      "des séjours de diabétiques ont une HbA1c récente", "Indicateurs de suivi · diabète"),
-    usage("#indicateurs/hyper/service", "vert", "hopital", "Organisation", "Quels services prioriser pour améliorer la qualité des soins&nbsp;?", top ? pct(top[4], top[1]) : "—",
-      top ? `des glycémies ≥ 2&nbsp;g/L en ${(D.meta.services[top[0]]?.[0] ?? top[0]).toLowerCase()}, le taux le plus élevé` : "", "Indicateurs de suivi · par service"),
-    usage("#explorer/recherche", "rose", "fiole", "Recherche", "Après 70 ans, des diabétiques reçoivent-ils encore un sulfamide hypoglycémiant&nbsp;?",
-      eff(patients(d70.filter(s => aClasse(s, "sulfamide")))), `patients sur ${patients(d70)} diabétiques de 70 ans et plus`, "Explorer · interroger l'entrepôt")].join("");
+    usage("#indicateurs/hypo", "orange", "bouclier", "Sécurité", "Les hypoglycémies sont-elles resucrées&nbsp;?", eff(rea[2] + hors[2]), "hypoglycémies de niveau 2", "Indicateurs"),
+    usage("#indicateurs/hyper", "ambre", "cible", "Qualité", "L'hyperglycémie est-elle traitée à temps&nbsp;?", pct(pers.filter(s => s.insuline_6h).length, pers.length), "insuline rapide en 6&nbsp;h", "Indicateurs"),
+    usage("#indicateurs/depistage", "prune", "loupe", "Dépistage", "Quels diabètes passent inaperçus&nbsp;?", eff(inconnus.length), "séjours à explorer", "Indicateurs"),
+    usage("#indicateurs/diabete", "bleu", "courbe", "Suivi du diabète", "Le bilan de suivi est-il fait&nbsp;?", pct(dia.filter(s => s.hba1c).length, dia.length), "avec une HbA1c récente", "Indicateurs"),
+    usage("#indicateurs/hyper/service", "vert", "hopital", "Organisation", "Quels services prioriser&nbsp;?", top ? pct(top[4], top[1]) : "—",
+      top ? `glycémies ≥ 2&nbsp;g/L en ${(D.meta.services[top[0]]?.[0] ?? top[0]).toLowerCase()}` : "", "Par service"),
+    usage("#explorer/recherche", "rose", "fiole", "Recherche", "Des sulfamides après 70 ans&nbsp;?",
+      eff(patients(d70.filter(s => aClasse(s, "sulfamide")))), `patients sur ${patients(d70)}`, "Explorer")].join("");
 }
 
 const COMPLICATIONS = { rein: "Rein (néphropathie)", oeil: "Œil (rétinopathie)", neuro: "Nerfs (neuropathie)", vasculaire: "Vaisseaux (artériopathie)",
@@ -1152,8 +1150,20 @@ let partieE = 0, carteFaite = false;
 
 function scene() {
   const V = D.volumetrie, gardees = V.filter(v => v[5] !== "écartée" && v[5] !== "dictionnaire").length, n = Object.fromEntries(D.couche);
-  const noeud = (k, corps) => `<button type="button" class="e-noeud n${k}" data-e="${k}" style="--c:var(--e${k});--d:${k * 110}ms">
-    <span class="n-tete"><span class="n-num">${k}</span><span class="n-titre">${PARTIES_E[k][0]}</span></span>${corps}<span class="n-entrer">Entrer →</span></button>`;
+  const noeud = (k, corps, titre = PARTIES_E[k][0], cls = "") => `<button type="button" class="e-noeud n${k}${cls}" data-e="${k}" style="--c:var(--e${k});--d:${k * 110}ms">
+    <span class="n-tete"><span class="n-num">${k}</span><span class="n-titre">${titre}</span></span>${corps}<span class="n-entrer">Entrer →</span></button>`;
+  const LIN = { 1: [`<b>${gardees}</b> tables retenues`, "MIMIC-IV demo 2.2, scan WhiteRabbit"],
+    2: [`<b>${D.alignes.length}</b> termes locaux revus`, "OMOP CDM 5.4 · pseudonymes HMAC", "Transformation"],
+    3: [`<b>${D.couche.length - 1}</b> tables`, `${n.ensembles} ensembles de concepts, base des 13 indicateurs`],
+    4: [`<b>${D.qualite.length}</b> contrôles`, "à chaque construction, puis le Data Quality Dashboard d'OHDSI"],
+    5: [`<b>13</b> indicateurs`, "et un explorateur, en SQL"], 6: [`<b>Îlot</b>`, "page web statique (GitHub Pages)"] };
+  const lin = `<div class="e-lin">
+    <div class="l-cadre"><span class="mo-tete">DuckDB <small><code>construire.R</code> enchaîne 16 fichiers SQL</small></span></div>
+    <div class="l-zone l-alim"><div class="l-z-tete">${ICONE.cadenas}<b>Zone d'alimentation</b><small>identifiante, jamais diffusée</small></div></div>
+    <div class="l-zone l-rech"><div class="l-z-tete">${ICONE.loupe}<b>Zone de recherche</b><small>pseudonymisée, celle qu'on interroge</small></div></div>
+    ${Object.entries(LIN).map(([k, [big, sous, t]]) => noeud(+k, `<span class="n-big">${big}</span><span class="n-sous">${sous}</span>`, t, ` c${k}`)).join("")}
+    ${[1, 2, 3, 4, 5].map(i => `<div class="e-flux f${i}"><i></i></div>`).join("")}
+  </div>`;
   const flux = (v, cls = "") => `<div class="e-flux${v ? " v" : ""} ${cls}"><i></i></div>`;
   $("#e-scene").innerHTML = `<div class="e-pipe">
     ${noeud(1, `<span class="n-big"><b>${gardees}</b> tables retenues</span><span class="n-sous">MIMIC-IV demo 2.2, après le scan WhiteRabbit</span>`)}
@@ -1177,7 +1187,7 @@ function scene() {
     <div class="e-fin">
       ${noeud(6, `<span class="n-big"><b>Îlot</b></span><span class="n-sous">page web statique (GitHub Pages)</span>`)}
     </div>
-  </div>`;
+  </div>${lin}`;
   $("#e-scene").querySelectorAll(".e-noeud").forEach(b => b.onclick = () => entrer(+b.dataset.e, b));
   caler(); document.fonts?.ready.then(caler);
 }
