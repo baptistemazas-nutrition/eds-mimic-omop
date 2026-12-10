@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261210-v6">
+<link rel="stylesheet" href="style.css?v=20261210-v7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317305c'/%3E%3Cpath d='M20 8.5 30 14.25V25.75L20 31.5 10 25.75V14.25Z' fill='none' stroke='%238cc8ef' stroke-width='2'/%3E%3Cg fill='%23e3f0fa'%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='30' cy='14.25' r='3'/%3E%3Ccircle cx='30' cy='25.75' r='3'/%3E%3Ccircle cx='20' cy='31.5' r='3'/%3E%3Ccircle cx='10' cy='25.75' r='3'/%3E%3Ccircle cx='10' cy='14.25' r='3'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.5' fill='%23ff7a45'/%3E%3C/svg%3E">
 <script src="lib/vega.min.js"></script>
 <script src="lib/vega-lite.min.js"></script>
@@ -86,6 +86,7 @@
     <div class="casc-tete"><h3 class="ind-liste" id="ind-liste"></h3><p class="casc-lecture" id="casc-lecture"></p></div>
     <div class="casc" id="phares"></div>
     <p class="casc-leg" id="casc-legende"></p>
+    <div class="carte std-vs" id="ind-std"></div>
     <div class="carte qui" id="qui" hidden>
       <div class="qui-entete" id="qui-entete"></div>
       <div id="qui-corps"></div>
@@ -194,9 +195,9 @@
 
 <section id="carte" hidden>
   <div class="entete" id="e-entete">
-    <span class="surtitre">L'entrepôt · comment il est construit</span>
+    <span class="surtitre">L'entrepôt · son architecture, des sources au site</span>
     <h1>Des données de soins à un entrepôt interrogeable</h1>
-    <p class="chapeau" id="e-chapeau">On transforme avant de charger dans la zone de recherche, pour que les identifiants n'y entrent jamais&nbsp;: c'est un ETL. Cliquez sur une étape pour le détail.</p>
+    <p class="chapeau" id="e-chapeau">On transforme avant de charger dans la zone de recherche, pour que les identifiants n'y entrent jamais&nbsp;: c'est un ETL. Dans cette zone, on calcule la couche diabète, on contrôle la qualité, puis on interroge&nbsp;; le site n'en reçoit que l'export. Cliquez sur une étape pour le détail.</p>
   </div>
   <div class="e-scene" id="e-scene"></div>
   <div class="e-detail" id="e-detail" hidden>
@@ -241,18 +242,15 @@
       <div class="carte bloc-m detail-couche" id="detail-couche"></div>
     </div>
     <div class="e-partie" data-e="4" hidden>
-      <div class="e-tete" style="--c:var(--e4)"><span class="n-num">4</span><div><h2>Qualité&nbsp;: <span id="n-controles"></span> contrôles à chaque construction</h2><p>Le cadre de Kahn (eGEMs, 2016), repris par OHDSI&nbsp;: conformité, complétude, plausibilité, plus nos alignements.</p></div></div>
+      <div class="e-tete" style="--c:var(--e4)"><span class="n-num">4</span><div><h2>Qualité&nbsp;: <span id="n-controles"></span> contrôles à chaque construction</h2><p>Le cadre de Kahn (eGEMs, 2016), repris par OHDSI&nbsp;: conformité, complétude, plausibilité, plus nos alignements, calculés dans la zone de recherche et confrontés à la source restée dans la zone d'alimentation. Puis une contre-épreuve&nbsp;: le Data Quality Dashboard d'OHDSI.</p></div></div>
       <div id="qualite"></div>
     </div>
     <div class="e-partie" data-e="5" hidden>
-      <div class="e-tete" style="--c:var(--e5)"><span class="n-num">5</span><div><h2>Interrogation&nbsp;: les indicateurs de suivi et l'explorateur</h2><p>Deux façons d'interroger l'entrepôt, toutes deux écrites sur les concepts standard&nbsp;: des indicateurs définis par les cliniciens de l'équipe, et un explorateur pour composer sa propre question. Puis la preuve de ce que la standardisation change.</p></div></div>
+      <div class="e-tete" style="--c:var(--e5)"><span class="n-num">5</span><div><h2>Interrogation&nbsp;: les indicateurs de suivi et l'explorateur</h2><p>Deux façons d'interroger la zone de recherche, toutes deux écrites sur les concepts standard&nbsp;: des indicateurs définis par les cliniciens de l'équipe, et un explorateur pour composer sa propre question. Puis les requêtes SQL, qui redonnent les chiffres du site.</p></div></div>
       <h3 class="e-h3"><span>a</span>Les deux portes de l'entrepôt</h3>
       <div class="grille g2" id="interro"></div>
-      <h3 class="e-h3"><span>b</span>Ce que les concepts standard changent&nbsp;: trois questions, posées deux fois</h3>
-      <div class="grille g3" id="requetes"></div>
-      <p class="petit e-masque">Chaque question est écrite sur les codes de MIMIC, puis sur les concepts standard d'OMOP. Les résultats agrégés diffusés masquent les effectifs de 1 à 4.</p>
-      <h3 class="e-h3"><span>c</span>Les 13 indicateurs, chacun écrit en SQL&nbsp;: les mêmes chiffres que le site</h3>
-      <p class="note e-aide">Deux requêtes sur la couche diabète, <code>q4_axe1_glycemie.sql</code> et <code>q5_axe2_diabete.sql</code>, recalculent chaque indicateur pour tout l'hôpital&nbsp;; le site, lui, le calcule dans le navigateur. Les deux doivent concorder. Une troisième, <code>q6</code>, donne la figure 2 du rapport.</p>
+      <h3 class="e-h3"><span>b</span>Les 13 indicateurs, chacun écrit en SQL&nbsp;: les mêmes chiffres que le site</h3>
+      <p class="note e-aide">Deux requêtes sur la couche diabète, <code>q1_axe1_glycemie.sql</code> et <code>q2_axe2_diabete.sql</code>, recalculent chaque indicateur pour tout l'hôpital&nbsp;; le site, lui, le calcule dans le navigateur. Les deux doivent concorder. La troisième, <code>q3_codes_mimic.sql</code>, calcule un indicateur par famille sur les codes de MIMIC (encadré de chaque famille d'indicateurs)&nbsp;; la quatrième, <code>q4</code>, donne la figure 3 du rapport.</p>
       <div class="carte" id="ind-sql"></div>
     </div>
     <div class="e-partie" data-e="6" hidden>
@@ -319,7 +317,7 @@
   <button id="s-suiv" aria-label="Étape suivante">→</button>
   <i class="s-prog"><em id="s-prog"></em></i>
 </div>
-<script src="donnees.js?v=20261210-v6"></script>
-<script src="app.js?v=20261210-v6"></script>
+<script src="donnees.js?v=20261210-v7"></script>
+<script src="app.js?v=20261210-v7"></script>
 </body>
 </html>

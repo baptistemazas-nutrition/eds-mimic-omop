@@ -104,6 +104,7 @@ function phares(maillons, racines = [], constats = [], prudence = "") {
   $("#ind-constats").innerHTML = `<p class="k-t">Constats clés</p><ul>${constats.map(c => `<li>${c}</li>`).join("")}</ul>${prudence ? `<p class="k-p">${prudence}</p>` : ""}`;
   $("#ind-liste").textContent = `Les ${EN_MOTS[maillons.length]} indicateurs${casc ? ", en cascade" : ""}`;
   $("#casc-lecture").innerHTML = LECTURE[volet];
+  codesMimic();
   $("#casc-legende").innerHTML = [liens.some(x => x && !x.meme) && '<span><i class="lg-zoom"></i>se calcule parmi les cas de l\'indicateur au-dessus</span>',
     liens.some(x => x?.meme) && '<span><i class="lg-meme"></i>même base que la ligne au-dessus</span>',
     maillons.some(m => mesure(m.a, m.b).masque) && `<span><i class="lg-masque"></i>«&nbsp;&lt;&nbsp;${SEUIL}&nbsp;»&nbsp;: effectif de ${MASQUE}, masqué</span>`,
@@ -660,6 +661,19 @@ function vDiabete() {
   document.querySelectorAll("#v-diabete .barre-h[data-q]").forEach(b => b.onclick = () => ouvrirQui(b.dataset.q));
 }
 
+const CODES_MIMIC = f => { const L = D.requetes.find(r => r.id === "q3_codes_mimic").lignes.filter(l => l[0] === f), v = k => L.find(l => l[3] === k).slice(4, 6).map(Number);
+  return { ind: L[0][1], parmi: L[0][2], src: v("codes de MIMIC"), std: v("entrepôt") }; };
+const EXPL_MIMIC = {
+  hypo: c => `Sur les tables de MIMIC, cinq items de deux tables, rattachés au séjour par son identifiant&nbsp;: une glycémie du laboratoire recopiée en réanimation compte deux fois, une analyse sans identifiant de séjour est perdue. L'entrepôt garde une mesure par glycémie, sous trois concepts LOINC, et la rattache au séjour par l'heure.`,
+  hyper: c => `Le libellé «&nbsp;insulin&nbsp;» ne distingue pas la basale de la rapide, ni l'insuline donnée contre une hyperkaliémie&nbsp;: ${c.src[0] - c.std[0]} séjours passeraient pour traités. L'entrepôt type chaque insuline par la hiérarchie de RxNorm et écarte celle de l'hyperkaliémie&nbsp;: seule compte l'insuline rapide donnée pour la glycémie.`,
+  depistage: c => `En CIM-10 seule, un diabète codé en CIM-9 (avant octobre 2015) n'est pas vu&nbsp;: ${c.src[0] - c.std[0]} séjours de diabétiques seraient signalés comme des diabètes méconnus. Le concept standard «&nbsp;Diabetes mellitus&nbsp;» réunit les deux classifications.`,
+  diabete: c => `En CIM-10 seule, le suivi perd ${c.std[1] - c.src[1]} séjours de diabétiques codés en CIM-9&nbsp;: le dénominateur change, et avec lui le pourcentage. Le concept standard «&nbsp;Diabetes mellitus&nbsp;» réunit les deux classifications.` };
+function codesMimic() {
+  const c = CODES_MIMIC(VOLETS[volet][0]), duo = (k, t, [a, b]) => `<div class="${k}"><span>${t}</span><b>${a}<small>&nbsp;/&nbsp;${b}</small></b><small>${pct(a, b)} des ${c.parmi}</small></div>`;
+  $("#ind-std").innerHTML = `<span class="surtitre">Codes de MIMIC ou concepts standard&nbsp;?</span><h4>${c.ind}, calculé deux fois</h4>
+    <div class="req3-duo">${duo("src", "Sur les codes de MIMIC", c.src)}${duo("std", "Sur l'entrepôt", c.std)}</div><p>${EXPL_MIMIC[volet](c)}</p>`;
+}
+
 const VOLETS = {
   hypo: ["Hypoglycémie", "Sécurité", "orange", vHypo, "Les hypoglycémies de niveau 2 sont&#8209;elles prises en charge&nbsp;?",
     "Sous 0,54&nbsp;g/L (3&nbsp;mmol/L), le cerveau manque de sucre&nbsp;: confusion, convulsions, coma, chute, troubles du rythme cardiaque. On resucre sans attendre, puis on recontrôle la glycémie&nbsp;: l'entrepôt vérifie que les deux sont tracés dans l'heure."],
@@ -1039,16 +1053,16 @@ function alignements() {
 const defiler = (id, comportement = "smooth") => document.getElementById(id)?.scrollIntoView({ behavior: comportement, block: "start" });
 
 function conclusion() {
-  const q = Object.fromEntries(D.requetes.map(r => [r.id, r.lignes])), manque = q.q1_diabete[3][1] - q.q1_diabete[1][1], doublons = q.q2_glycemies[0][1] - q.q2_glycemies[1][1];
+  const cm = f => CODES_MIMIC(f), dep = cm("Dépistage"), sui = cm("Suivi du diabète"), hyp = cm("Hyperglycémie");
   const s250 = S.filter(s => s.sup250);
   const taux = (g, f) => { const k = g.filter(f).length; return petit(k) ? `moins de ${SEUIL} séjours sur ${g.length}` : `${pct(k, g.length)} (${k} sur ${g.length})`; };
   const bloc = (sur, titre, coul, items) => `<div class="carte voie" style="--c:${coul}"><span class="surtitre">${sur}</span><h3>${titre}</h3><ul class="liste">${items.map(i => `<li>${i}</li>`).join("")}</ul></div>`;
   const sev = S.filter(s => s.severes), crit = S.filter(s => popDepistage(s) && critereDepistage(s) && !s.insuline && !s.ado), dia = S.filter(estDiabetique);
   const PL = dernierSejour().filter(s => estDiabetique(s) && ldlHaut(s));
   $("#conclusions").innerHTML = bloc("Méthode", "Ce que la standardisation apporte", C.encre, [
-      `Elle réunit CIM-9 et CIM-10&nbsp;: une requête en CIM-10 seule manque ${manque} patients diabétiques sur ${q.q1_diabete[3][1]}.`,
-      `Elle applique une fois pour toutes le dédoublonnage&nbsp;: ${fr.format(doublons)} glycémies recopiées du laboratoire écartées.`,
-      "Elle rend les requêtes indépendantes des libellés locaux&nbsp;: une classe ATC remplace la liste des insulines, et la requête tourne sur toute base OMOP."])
+      `Elle réunit CIM-9 et CIM-10&nbsp;: en CIM-10 seule, le dépistage signalerait ${dep.src[0] - dep.std[0]} séjours de diabétiques comme des diabètes méconnus, et le suivi perdrait ${sui.std[1] - sui.src[1]} séjours de diabétiques.`,
+      `Elle distingue l'insuline rapide de la basale, que le libellé «&nbsp;insulin&nbsp;» confond&nbsp;: ${hyp.src[0] - hyp.std[0]} séjours passeraient pour traités dans les 6&nbsp;h.`,
+      "Elle applique une fois pour toutes le dédoublonnage des glycémies et le rattachement des analyses au séjour&nbsp;; la même requête tourne sur toute base OMOP."])
     + bloc("Clinique", "Ce que l'entrepôt mesure", C.vert, [
       `Hypoglycémies de niveau 2 resucrées dans l'heure&nbsp;: ${eff(somme(S, s => s.severes_resucrees))} sur ${somme(S, s => s.severes)}, alors qu'un protocole était prévu dans ${eff(sev.filter(s => s.protocole).length)} des ${sev.length} séjours.`,
       `Insuline rapide dans les 6 h d'une glycémie ≥ 2,5 g/L&nbsp;: ${taux(s250, s => s.insuline_6h)}.`,
@@ -1058,21 +1072,21 @@ function conclusion() {
       "Hors réanimation, ni glycémie capillaire ni resucrage oral dans MIMIC&nbsp;: un trou de données, pas un défaut de soin.",
       "Des alignements faits par trois cliniciens, à relire de façon indépendante&nbsp;; des données américaines (un entrepôt français partirait du PMSI et des codes CIP et UCD).",
       "Critères et seuils fixés par les trois cliniciens de l'équipe et confrontés aux recommandations (ADA, HAS, KDIGO)&nbsp;; à l'hôpital, ils se définiraient avec les équipes, et chaque séjour signalé serait relu avant tout retour au service.",
-      "Suite&nbsp;: les outils d'OHDSI (Achilles, Data Quality Dashboard, ATLAS), d'autres bases OMOP et, avec les équipes, des alertes en temps réel dans le dossier patient."]);
+      "Suite&nbsp;: Achilles et ATLAS (OHDSI), d'autres bases OMOP et, avec les équipes, des alertes pendant le séjour, qui relèveraient alors du dispositif médical."]);
   const k = Object.fromEntries(D.qualite.map(x => [x[1], x[2]])), pc = v => `${fr.format(v)}&nbsp;%`;
   $("#cours").innerHTML = bloc("Cours d'A.-S. Jannot · 30 novembre et 2 décembre", "Protéger les patients", C.orange, [
       "<b>HMAC-SHA256</b>&nbsp;: un pseudonyme de 16 caractères, calculé avec une clé aléatoire de 32 octets gardée hors du code et de GitHub. Jamais de hachage simple, pas de pseudonyme tronqué.",
       "<b>Zone d'alimentation</b> identifiante, séparée de la zone de recherche&nbsp;: la correspondance entre patient MIMIC et pseudonyme n'en sort pas.",
       "<b>Minimisation</b>&nbsp;: 14 tables sur 31, et seulement les lignes du thème.",
-      `<b>Petits effectifs masqués</b>&nbsp;: rien ne l'impose ici, MIMIC demo étant public et désidentifié&nbsp;; nous masquons ${MASQUE} pour montrer le principe, un seuil proche de celui d'Achilles (OHDSI), qui supprime par défaut les effectifs de 5 ou moins. Celui du SNDS (1 à 10, et tout total qui les trahirait) viderait presque tous les chiffres par service. Les listes de patients restent visibles&nbsp;: c'est la vue clinique de l'équipe.`,
+      `<b>Petits effectifs masqués</b>&nbsp;: toute diffusion d'agrégats tirés de données de santé masque les petits effectifs, qui pourraient faire reconnaître un patient (moins de 11 patients pour le SNDS&nbsp;; 5 ou moins, par défaut, pour Achilles d'OHDSI). Sur 100 patients, ces seuils videraient presque tous les chiffres par service&nbsp;: Îlot masque ${MASQUE}, ce qui garde le mécanisme sans rendre les tableaux illisibles. Les listes de patients restent visibles&nbsp;: c'est la vue clinique de l'équipe.`,
       "<b>Le code circule, les données restent</b>&nbsp;: le dépôt public reconstruit l'entrepôt sans contenir aucune donnée.",
       "<b>Un code n'est pas un diagnostic sûr</b>&nbsp;: le terrain diabétique s'appuie aussi sur l'HbA1c, au-delà des seuls codes CIM."])
     + bloc("TP de B. Rance · i2b2 et OMOP CDM", "Standardiser sans perdre la source", C.bleu, [
-      `<b>Interroger la hiérarchie, pas un code</b>&nbsp;: le concept Diabetes mellitus et ses descendants retrouvent ${q.q1_diabete[3][1]} patients diabétiques, la CIM-10 seule ${q.q1_diabete[1][1]}.`,
+      `<b>Interroger la hiérarchie, pas un code</b>&nbsp;: avec le concept Diabetes mellitus et ses descendants, le suivi porte sur ${sui.std[1]} séjours de patients diabétiques&nbsp;; en CIM-10 seule, sur ${sui.src[1]}.`,
       "<b>«&nbsp;Maps to&nbsp;»</b>&nbsp;: chaque code source non standard (CIM-9, CIM-10, NDC) rejoint son concept standard (SNOMED, RxNorm)&nbsp;; le domaine de ce concept choisit la table.",
       `<b>La part de concept_id = 0</b>, indicateur clé d'un ETL OMOP, est mesurée à chaque construction&nbsp;: ${pc(k["% diagnostics avec concept standard"])} des diagnostics et ${pc(k["% lignes de biologie avec concept standard"])} de la biologie ont un concept standard.`,
       "<b>Les codes sources restent</b> dans les colonnes <code>…_source_value</code>&nbsp;: on remonte toujours au code d'origine.",
-      "<b>Les outils d'OHDSI</b>&nbsp;: tables créées par le script officiel, vocabulaires d'Athena&nbsp;; ensuite Achilles, Data Quality Dashboard et ATLAS."])
+      "<b>Les outils d'OHDSI</b>&nbsp;: tables créées par le script officiel, vocabulaires d'Athena, contre-épreuve par le Data Quality Dashboard&nbsp;; ensuite Achilles et ATLAS."])
     + bloc("Cadre réglementaire", "Ce qui s'applique ici, et où faire attention", C.encre, [
       "Ni le <b>référentiel «&nbsp;entrepôts&nbsp;» de la CNIL</b> ni l'<b>espace européen des données de santé</b> ne s'appliquent&nbsp;: MIMIC-IV demo est public, désidentifié, sous licence ODbL. L'entrepôt s'inspire de leurs principes, sans prétendre y être conforme.",
       "<b>Déclarer l'entrepôt ne couvre pas les études</b>&nbsp;: chaque recherche a sa propre formalité (MR-004, ou une autorisation).",
@@ -1133,7 +1147,7 @@ function schema() {
 }
 
 const PARTIES_E = { 1: ["Sources", "14 tables de MIMIC-IV sur 31"], 2: ["Transformation et alignement", "vers OMOP et les concepts standard"],
-  3: ["Couche diabète", "les notions du diabète"], 4: ["Qualité", "contrôlée à chaque construction"], 5: ["Interrogation", "indicateurs de suivi et explorer"], 6: ["Le site", "restitution aux soignants"] };
+  3: ["Couche diabète", "les notions du diabète"], 4: ["Qualité", "contrôlée à chaque construction"], 5: ["Interrogation", "indicateurs de suivi et explorateur"], 6: ["Le site", "restitution aux soignants"] };
 let partieE = 0, carteFaite = false;
 
 function scene() {
@@ -1143,7 +1157,7 @@ function scene() {
     <span class="n-tete"><span class="n-num">${k}</span><span class="n-titre">${PARTIES_E[k][0]}</span></span>${corps}<span class="n-entrer">Entrer →</span></button>`;
   const flux = (txt, v, l, cls = "") => `<div class="e-flux${v ? " v" : ""}${l ? " etl" : ""} ${cls}"><i></i>${l ? `<b class="etl-l">${l}</b>` : ""}${txt ? `<span>${txt}</span>` : ""}</div>`;
   $("#e-scene").innerHTML = `<div class="e-pipe">
-    ${noeud(1, `<span class="n-big"><b>${gardees}</b> tables sur ${V.length}</span><span class="n-sous">MIMIC-IV demo · 100 patients · 275 hospitalisations</span>`)}
+    ${noeud(1, `<span class="n-big"><b>${gardees}</b> tables sur ${V.length}</span><span class="n-sous">MIMIC-IV demo · 100 patients · 275 hospitalisations</span><span class="n-sous">retenues après le scan WhiteRabbit&nbsp;; ${V.filter(v => v[5] === "écartée").length} écartées, dont <code>outputevents</code> et <code>microbiologyevents</code></span>`)}
     ${flux("extraction", false, "E", "e-in")}
     <div class="e-moteur">
       <div class="mo-tete">DuckDB <small><code>construire.R</code> lance 16 fichiers SQL, en moins d'une minute</small></div>
@@ -1154,17 +1168,17 @@ function scene() {
       ${flux("chargement&nbsp;: seules les données pseudonymisées entrent", true, "L")}
       <div class="m-rech"><div class="m-rech-tete">${ICONE.loupe}<b>Zone de recherche</b><code>entrepot.duckdb</code><small>pseudonymisée, celle qu'on interroge</small></div>
         <div class="m-rech-g">
-          <div class="m-b m-omop"><code>omop</code><b>${D.omop.length} tables OMOP</b><span>${fr.format(om)} lignes</span></div>
+          <div class="m-b m-omop"><code>omop</code><b>${D.omop.length} tables OMOP</b><span>${fr.format(om)} lignes</span><span>${fr.format(D.meta.concepts)} concepts</span></div>
           ${flux("SQL sur les concepts")}
           ${noeud(3, `<span class="n-big"><b>${D.couche.length - 1}</b> tables</span><span class="n-sous">${n.ensembles} notions du diabète</span>`)}
         </div>
-        ${noeud(4, `<span class="n-big"><b>${D.qualite.length}</b> contrôles à chaque construction</span>`)}
+        ${noeud(4, `<span class="n-big"><b>${D.qualite.length}</b> contrôles à chaque construction</span><span class="n-sous">conformité, complétude, plausibilité, y compris face à la source&nbsp;; puis le Data Quality Dashboard d'OHDSI</span>`)}
+        ${flux("requêtes SQL", true, null, "m-q")}
+        ${noeud(5, `<span class="n-big"><b>13</b> indicateurs de suivi et un explorateur</span><span class="n-sous">sur les concepts standard&nbsp;; quatre, aussi sur les codes de MIMIC, pour comparer</span>`)}
       </div>
     </div>
-    ${flux("requêtes", false, null, "vers5")}
+    ${flux("export", false, null, "vers6")}
     <div class="e-fin">
-      ${noeud(5, `<span class="n-big"><b>13</b> indicateurs et un explorateur</span><span class="n-sous">sur les concepts standard</span>`)}
-      ${flux("export", true)}
       ${noeud(6, `<span class="n-big"><b>1</b> site statique</span><span class="n-sous">sans serveur, effectifs de ${MASQUE} masqués</span>`)}
     </div>
   </div>`;
@@ -1181,8 +1195,13 @@ function caler() {
   const y = m.offsetTop + a.offsetTop + a.offsetHeight / 2;
   p.style.setProperty("--y-alim", `${Math.round(y)}px`);
   p.style.setProperty("--y-n1", `${Math.max(0, Math.round(y - n1.offsetHeight / 2))}px`);
-  const n5 = p.querySelector(".n5"), fl = p.querySelector(".e-flux.vers5"), large = getComputedStyle(p).gridTemplateColumns.split(" ").length > 1;
-  if (n5 && fl) { fl.style.alignSelf = large ? "start" : ""; fl.style.marginTop = large ? `${Math.max(0, Math.round(n5.getBoundingClientRect().top - p.getBoundingClientRect().top + n5.offsetHeight / 2 - fl.offsetHeight / 2))}px` : ""; }
+  const n5 = p.querySelector(".n5"), fl = p.querySelector(".e-flux.vers6"), fin = p.querySelector(".e-fin"), large = getComputedStyle(p).gridTemplateColumns.split(" ").length > 1;
+  if (n5 && fl && fin) {
+    const y5 = n5.getBoundingClientRect().top - p.getBoundingClientRect().top + n5.offsetHeight / 2;
+    fl.style.alignSelf = fin.style.alignSelf = large ? "start" : "";
+    fl.style.marginTop = large ? `${Math.max(0, Math.round(y5 - fl.offsetHeight / 2))}px` : "";
+    fin.style.marginTop = large ? `${Math.max(0, Math.round(y5 - fin.offsetHeight / 2))}px` : "";
+  }
 }
 
 function ndcSvg() {
@@ -1220,7 +1239,7 @@ function entrer(k, el) {
 
 const rejouer = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 function carte(n) {
-  if (!carteFaite) { scene(); sources(); selectionItems(); vocabulaires(); fichiersSql(); outilsOhdsi(); schema(); detailEtl(); voies(); coucheFlux(); qualite(); interrogation(); requetes(); indicateursSql(); architecture(); carteFaite = true; }
+  if (!carteFaite) { scene(); sources(); selectionItems(); vocabulaires(); fichiersSql(); outilsOhdsi(); schema(); detailEtl(); voies(); coucheFlux(); qualite(); interrogation(); indicateursSql(); architecture(); carteFaite = true; }
   const k = PARTIES_E[n] ? +n : 0, avant = partieE, sc = $("#e-scene"), de = $("#e-detail");
   partieE = k;
   sc.hidden = !!k; de.hidden = !k; $("#e-entete").hidden = !!k;
@@ -1427,6 +1446,14 @@ const INFO_Q = {
   "Termes vérifiés dans Athena": ["Chaque concept cible a été retrouvé dans la version d'Athena téléchargée.", "Attendu&nbsp;: autant que de termes alignés."],
   "Termes dont le nom Athena diffère du nom attendu": ["Protège d'une erreur de saisie du <code>concept_id</code>&nbsp;: le nom écrit dans nos fichiers doit être celui d'Athena.", "Seuil strict."],
   "Termes alignés sur un concept non standard": ["Une requête OMOP ne lit que les concepts standard&nbsp;: un alignement vers un concept non standard serait invisible.", "Seuil strict."] };
+const DQD = { v: "2.9.1", total: 2384, sansObjet: 1123, nonLances: 56, appl: 1205, ok: 1192, lignes: [["Complétude des ères (3 contrôles)", "DRUG_ERA, CONDITION_ERA", "100 % des patients", "Tables dérivées, non construites : hors du périmètre du projet"], ["Concept standard (5 %)", "DRUG_EXPOSURE.drug_concept_id", "15,4 %", "NDC absent : solutés, rinçages, « Insulin » sans produit ; déjà en alerte dans nos contrôles"], ["Concept standard (5 %)", "MEASUREMENT.unit_concept_id", "14,6 %", "Surtout des résultats sans valeur numérique ou sans unité dans la source"], ["Concept source (10 %)", "DRUG_EXPOSURE.drug_source_concept_id", "25,1 %", "Ordonnances sans NDC et administrations de l’eMAR"], ["Concept source (10 %)", "MEASUREMENT.measurement_source_concept_id", "100 %", "Codes locaux de MIMIC (itemid), sans concept dans les vocabulaires OMOP"], ["Concept source (10 %)", "PROCEDURE_OCCURRENCE.procedure_source_concept_id", "92,3 %", "Idem pour les actes de réanimation (nutrition)"], ["Valeurs sources non alignées (10 %, 2 contrôles)", "drug_source_value, measurement_source_value", "10,2 et 10,8 % des valeurs distinctes", "Libellés rares laissés au concept 0"], ["Valeur basse plausible", "DRUG_EXPOSURE.quantity", "2,4 % (475 lignes)", "Doses nulles : 415 ordonnances et 47 administrations d’insuline à 0 unité ; sans effet sur l’indicateur d’hyperglycémie (43 séjours dans les deux cas)"], ["Unité plausible", "MCHC", "43,7 %", "Unité « % » de MIMIC, numériquement égale aux g/dL attendus"], ["Unité plausible", "Cellules épithéliales urinaires", "100 %", "Unité « cellules par champ » absente de la liste du DQD"]] };
+function dqdCarte() {
+  return `<div class="carte dqd"><span class="surtitre">Contre-épreuve · le Data Quality Dashboard d'OHDSI (version ${DQD.v}), lancé sur l'entrepôt</span>
+    <h3>${fr.format(DQD.ok)} de ses ${fr.format(DQD.appl)} contrôles applicables passent (${fr.format(Math.round(1000 * DQD.ok / DQD.appl) / 10)}&nbsp;%)</h3>
+    <p class="note">Sur ${fr.format(DQD.total)} contrôles, ${fr.format(DQD.sansObjet)} sont sans objet (tables vides) et ${DQD.nonLances} n'ont pu tourner (contrôles de dates, qui demandent l'extension ICU de DuckDB). Il a d'abord révélé un défaut de notre ETL, corrigé depuis&nbsp;: le vocabulaire réduit omettait le concept 0 et des concepts sources. Les ${DQD.appl - DQD.ok} échecs restants, expliqués&nbsp;:</p>
+    <div class="tableau"><table class="dqd-t"><thead><tr><th>Contrôle (seuil)</th><th>Table et champ</th><th>En échec</th><th>Explication</th></tr></thead><tbody>${DQD.lignes.map(l => `<tr>${l.map((x, i) => `<td${i ? "" : ' class="b"'}>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+}
+
 function qualite() {
   const Q = D.qualite, n = s => Q.filter(x => x[4] === s).length;
   const icone = st => st === "OK" ? '<i class="q-ok">✓</i>' : st === "ALERTE" ? '<i class="q-alerte">!</i>' : '<i class="q-info">i</i>';
@@ -1438,7 +1465,7 @@ function qualite() {
   $("#n-controles").textContent = Q.length;
   $("#qualite").innerHTML = `<div class="q2-bilan"><span><b>${n("OK")}</b> conformes</span><span class="${n("ALERTE") ? "alerte" : ""}"><b>${n("ALERTE")}</b> alerte</span><span><b>${n("information")}</b> pour information</span></div>
     <div class="q2-g">${Object.entries(CATEGORIES).map(([cat, question]) => `<div class="q2-cat"><div class="q2-tete"><b>${cat}</b><span>${question}</span></div>${Q.filter(x => x[0] === cat).map(ligne).join("")}</div>`).join("")}</div>
-    <p class="petit q2-note">Un «&nbsp;?&nbsp;» ouvre l'explication&nbsp;: la valeur attendue, d'où vient le seuil, et pourquoi on n'atteint pas 100&nbsp;% le cas échéant. Ces contrôles vérifient la forme (la «&nbsp;vérification&nbsp;» de Kahn)&nbsp;: un concept existe, est standard, porte le bon nom. Ils ne prouvent pas qu'un alignement est juste&nbsp;: la justesse se vérifie par la relecture, par les valeurs de chaque concept, et par la même question posée sur les codes sources et sur les concepts standard (étape 5).</p>`;
+    <p class="petit q2-note">Un «&nbsp;?&nbsp;» ouvre l'explication&nbsp;: la valeur attendue, d'où vient le seuil, et pourquoi on n'atteint pas 100&nbsp;% le cas échéant. Ces contrôles vérifient la forme (la «&nbsp;vérification&nbsp;» de Kahn)&nbsp;: un concept existe, est standard, porte le bon nom. Ils ne prouvent pas qu'un alignement est juste&nbsp;: la justesse se vérifie par la relecture, par les valeurs de chaque concept, et par le même indicateur calculé sur les codes de MIMIC et sur l'entrepôt (encadré de chaque famille d'indicateurs).</p>` + dqdCarte();
 }
 
 function interrogation() {
@@ -1471,21 +1498,6 @@ function architecture() {
   $("#archi").innerHTML = `<div class="archi-ch">${B.map(([f, t, d], i) => `${i ? '<i class="archi-fl" aria-hidden="true"></i>' : ""}<div class="archi-b"><code>${f}</code><b>${t}</b><span>${d}</span></div>`).join("")}</div>
     <div class="archi-g">${C6.map(([t, d]) => `<div><b>${t}</b><span>${d}</span></div>`).join("")}</div>
     <p class="petit">Reproduire&nbsp;: <code>Rscript construire.R</code> (l'entrepôt), puis <code>Rscript exporter.R</code> (les données du site)&nbsp;; GitHub Pages publie le dossier <code>docs/</code> à chaque dépôt.</p>`;
-}
-
-function requetes() {
-  const R = Object.fromEntries(D.requetes.map(r => [r.id, r])), v = (id, motif, col = 1) => (R[id].lignes.find(l => String(l[0]).includes(motif)) || [])[col];
-  const doublons = v("q2_glycemies", "Sources") - v("q2_glycemies", "OMOP"), manques = v("q1_diabete", "énumérés") - v("q1_diabete", "CIM-10 seuls");
-  const carteQ = (usage, question, src, std, phrase) => `<div class="carte req3"><span class="surtitre">${usage}</span><h3>${question}</h3>
-    <div class="req3-duo"><div class="src"><span>Codes sources</span><b>${src[0]}</b><small>${src[1]}</small></div><div class="std"><span>Concepts standard</span><b>${std[0]}</b><small>${std[1]}</small></div></div>
-    <p class="req3-phrase">${phrase}</p></div>`;
-  $("#requetes").innerHTML =
-    carteQ("Dépistage et suivi du diabète", "Qui est diabétique&nbsp;?", [v("q1_diabete", "CIM-10 seuls"), "patients, en CIM-10 seule"], [v("q1_diabete", "Concept"), "patients, «&nbsp;Diabetes mellitus&nbsp;» et ses descendants"],
-      `La CIM-10 seule perd <b>${manques} patients sur ${v("q1_diabete", "énumérés")}</b>&nbsp;: ceux codés en CIM-9, avant octobre 2015.`)
-    + carteQ("Hypoglycémies et hyperglycémies", "Quelles glycémies&nbsp;?", [fr.format(v("q2_glycemies", "Sources")), "mesures, 5 items dans 2 tables"], [fr.format(v("q2_glycemies", "OMOP")), "mesures, 3 concepts LOINC"],
-      `Sans l'entrepôt, <b>${fr.format(doublons)} glycémies</b> recopiées du laboratoire vers la réanimation compteraient deux fois.`)
-    + carteQ("Qualité et sécurité du traitement", "Qui reçoit de l'insuline&nbsp;?", [v("q3_insuline", "texte"), "patients, mots «&nbsp;insulin&nbsp;», «&nbsp;humalog&nbsp;»"], [v("q3_insuline", "ATC"), "patients, classe ATC A10A"],
-      `Le texte trouve <b>${v("q3_insuline", "texte") - v("q3_insuline", "ATC")} patients de plus</b>, dont la seule ordonnance «&nbsp;Insulin&nbsp;» ne précise pas le produit, mais ramène aussi pompe et seringue et dépend des noms de marque&nbsp;; la classe ATC prend toutes les insulines, sur toute base OMOP.`);
 }
 
 function services() {
@@ -1606,13 +1618,13 @@ function selectionItems() {
 }
 
 function indicateursSql() {
-  const R = Object.fromEntries(D.requetes.map(r => [r.id, r])), lignes = [...R.q4_axe1_glycemie.lignes, ...R.q5_axe2_diabete.lignes];
+  const R = Object.fromEntries(D.requetes.map(r => [r.id, r])), lignes = [...R.q1_axe1_glycemie.lignes, ...R.q2_axe2_diabete.lignes];
   const site = ["hypo", "hyper", "depistage", "diabete"].flatMap(v => INDICATEURS[v].map(i => [i.num(S), i.den(S)]));
   const ok = lignes.map((l, i) => +l[3] === site[i][0] && +l[4] === site[i][1]), n = ok.filter(Boolean).length;
   $("#ind-sql").innerHTML = `<p class="ind-sql-bilan ${n === lignes.length ? "ok" : "ko"}"><b>${n} sur ${lignes.length}</b> indicateurs donnent exactement le même résultat en SQL et sur le site.</p>
     <table class="ind-sql-t"><thead><tr><th>Famille</th><th>Indicateur</th><th>Parmi</th><th class="num">Requête SQL</th><th class="num">Site</th><th></th></tr></thead><tbody>${lignes.map(([fam, ind, parmi, a, b], i) =>
       `<tr><td>${fam}</td><td><b>${ind}</b></td><td class="petit">${parmi}</td><td class="num">${eff(+a)} / ${eff(+b)}</td><td class="num">${eff(site[i][0])} / ${eff(site[i][1])}</td><td>${ok[i] ? "✓" : "✗"}</td></tr>`).join("")}</tbody></table>
-    ${["q4_axe1_glycemie", "q5_axe2_diabete", "q6_hyperglycemie_terrain"].map(id => `<details class="sql-code"><summary><code>requetes/${id}.sql</code> · ${R[id].titre}</summary><pre>${coloreSql(R[id].sql)}</pre></details>`).join("")}`;
+    ${["q1_axe1_glycemie", "q2_axe2_diabete", "q3_codes_mimic", "q4_hyperglycemie_terrain"].map(id => `<details class="sql-code"><summary><code>requetes/${id}.sql</code> · ${R[id].titre}</summary><pre>${coloreSql(R[id].sql)}</pre></details>`).join("")}`;
 }
 
 const PAGES = { accueil, indicateurs, explorer, services, carte, conclusion, apropos };
