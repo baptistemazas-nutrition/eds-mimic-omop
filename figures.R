@@ -32,9 +32,9 @@ f1 <- ggplot() + coord_fixed(xlim = c(0, 15.9), ylim = c(-7.6, 0), expand = FALS
   fleche(1.3, 3.67, 1.3, 4.33, linetype = "22") +
   boite(0, 4.35, 2.6, 7.45, "#8A93A1", "Écarté", sprintf("%d tables, dont :\n%s\norigine ethnique\n(RGPD, article 9)", k[["ecartees"]], paste(ex, collapse = "\n"))) +
   annotate("rect", xmin = 2.95, xmax = 13.1, ymin = -7.56, ymax = -0.04, fill = NA, colour = "#8A93A1", linewidth = 0.35, linetype = "22") +
-  annotate("text", x = 3.1, y = -0.22, label = "DuckDB · construire.R lance 16 fichiers SQL, en moins d'une minute", hjust = 0, size = 6.5 / .pt, colour = "#4A5263", fontface = "italic") +
+  annotate("text", x = 3.1, y = -0.22, label = "DuckDB · construire.R enchaîne 16 fichiers SQL", hjust = 0, size = 6.5 / .pt, colour = "#4A5263", fontface = "italic") +
   annotate("rect", xmin = 3.15, xmax = 6.62, ymin = -5.75, ymax = -0.42, fill = "#F1F2F5") +
-  annotate("text", x = 3.3, y = -0.62, label = "Zone d'alimentation", hjust = 0, size = 7 / .pt, fontface = "bold", colour = encre) +
+  annotate("text", x = 3.3, y = -0.62, label = "Zone d’alimentation", hjust = 0, size = 7 / .pt, fontface = "bold", colour = encre) +
   annotate("text", x = 3.3, y = -0.9, label = "identifiante, jamais diffusée", hjust = 0, size = 6.5 / .pt, colour = "#4A5263") +
   fleche(2.65, 1.85, 3.25, 1.85, "E", -0.2, 0.1) +
   boite(3.3, 1.2, 6.47, 2.5, "#9AA1AD", "brut", sprintf("%d tables copiées\ntelles quelles", k[["gardees"]])) +
@@ -43,13 +43,13 @@ f1 <- ggplot() + coord_fixed(xlim = c(0, 15.9), ylim = c(-7.6, 0), expand = FALS
   fleche(6.64, 3.2, 7.1, 3.2, "L", 0, 0.1) +
   annotate("rect", xmin = 7.12, xmax = 12.93, ymin = -5.75, ymax = -0.42, fill = NA, colour = "#D6D9E1", linewidth = 0.3) +
   annotate("text", x = 7.27, y = -0.62, label = "Zone de recherche", hjust = 0, size = 7 / .pt, fontface = "bold", colour = encre) +
-  annotate("text", x = 7.27, y = -0.9, label = "pseudonymisée, celle qu'on interroge", hjust = 0, size = 6.5 / .pt, colour = "#4A5263") +
+  annotate("text", x = 7.27, y = -0.9, label = "pseudonymisée, celle qu’on interroge", hjust = 0, size = 6.5 / .pt, colour = "#4A5263") +
   boite(7.27, 1.2, 9.55, 3.4, "#0072B2", "OMOP CDM 5.4", sprintf("%d tables\n%s lignes\n%s concepts", nrow(D$omop), nombre(sum(as.numeric(D$omop[, 2]))), nombre(D$meta$concepts))) +
   fleche(9.58, 2.3, 9.9, 2.3) +
   boite(9.93, 1.2, 12.78, 3.4, "#E0567A", "Couche diabète", sprintf("9 tables\n%d ensembles\nde concepts\n%s glycémies\n%s administrations", nrow(D$ensembles), nombre(th[["glycémies"]]), nombre(th[["administrations"]])), 3) +
   fleche(11.35, 3.42, 11.35, 3.78) +
   boite(7.27, 3.8, 12.78, 5.6, "#0F1D3A", "Interrogation en SQL", "13 indicateurs de suivi, un explorateur\nrequêtes q1 et q2 : mêmes chiffres que le site\nq3 : quatre indicateurs sur les codes de MIMIC", 5) +
-  boite(3.3, 5.95, 12.78, 7.42, "#14A3B8", sprintf("Qualité : %d contrôles à chaque construction", nrow(D$qualite)), "conformité, complétude, plausibilité (Kahn), y compris face à la source\npuis le Data Quality Dashboard d'OHDSI", 4) +
+  boite(3.3, 5.95, 12.78, 7.42, "#14A3B8", sprintf("Qualité : %d contrôles à chaque construction", nrow(D$qualite)), "conformité, complétude, plausibilité (Kahn), y compris face à la source\npuis le Data Quality Dashboard d’OHDSI", 4) +
   fleche(13.12, 4.7, 13.42, 4.7) +
   boite(13.45, 1.2, 15.88, 6.4, "#B06A00", "Le site", "page web statique\nexporter.R → JSON\nGitHub Pages\neffectifs de 1 à 4\nmasqués\nindicateurs, patients,\nexplorateur", 6)
 ggsave(file.path(sorties, "figure_1_architecture.png"), f1, width = 15.9, height = 7.6, units = "cm", dpi = 600, bg = "white")
@@ -62,14 +62,14 @@ fam <- data.frame(
   question = c("Les hypoglycémies de niveau 2\nsont-elles prises en charge ?", "Les hyperglycémies majeures\nsont-elles traitées à temps ?",
                "Un diabète méconnu\nest-il repéré ?", "Les diabétiques ont-ils\nle suivi recommandé ?"))
 ind <- data.frame(f = c(1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4), lib = c(
-  "Protocole de resucrage prévu", "Hypoglycémie de niveau 2\n(< 0,54 g/L)", "Resucrée dans l'heure", "Recontrôlée dans l'heure",
+  "Protocole de resucrage prévu", "Hypoglycémie de niveau 2\n(< 0,54 g/L)", "Resucrée dans l’heure", "Recontrôlée dans l’heure",
   "Glycémie ≥ 2,5 g/L\n(hyperglycémie majeure)", "Insuline rapide\ndans les 6 heures",
   "Glycémie du matin ≥ 1,26 g/L\nou HbA1c ≥ 6,5 %", "Sans traitement\nantidiabétique", "HbA1c dosée",
   "HbA1c récente\n(séjour ou 3 mois avant)", "HbA1c au-dessus de la cible\n(7 %, 8 % après 75 ans)", "Complication codée", "Statine si LDL ≥ 0,70 g/L"),
   parmi = c("séjours sous insuline", "séjours avec glycémie", "ces hypoglycémies", "ces hypoglycémies",
             "séjours avec glycémie", "ces séjours",
             "séjours sans diabète\ndocumenté", "ces séjours", "séjours non traités",
-            "séjours\nde diabétiques", "diabétiques avec\nune HbA1c dans l'année", "patients diabétiques", "diabétiques\nau LDL ≥ 0,70 g/L"))
+            "séjours\nde diabétiques", "diabétiques avec\nune HbA1c dans l’année", "patients diabétiques", "diabétiques\nau LDL ≥ 0,70 g/L"))
 ind$k <- ave(ind$f, ind$f, FUN = seq_along)
 n_l <- function(x) 1 + lengths(regmatches(x, gregexpr("\n", x)))
 ind$lignes <- n_l(ind$lib)
@@ -115,7 +115,7 @@ micro <- vapply(seq_along(S), function(i) any(c("oeil", "rein", "neuro", "autre"
 macro <- vapply(seq_along(S), function(i) "vasculaire" %in% kc[[pat[i]]] || w("cv")[i] || w("ic")[i], TRUE)
 sta <- vapply(cls, function(x) "statine" %in% x, TRUE)
 res <- data.frame(f = c(1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4), lib = c(
-  "Protocole de resucrage prévu", "Hypoglycémie de niveau 2", "Resucrée dans l'heure", "Recontrôlée dans l'heure",
+  "Protocole de resucrage prévu", "Hypoglycémie de niveau 2", "Resucrée dans l’heure", "Recontrôlée dans l’heure",
   "Hyperglycémie majeure", "Insuline rapide dans les 6 h",
   "Critère de diabète", "Sans traitement", "HbA1c dosée",
   "HbA1c récente", "HbA1c au-dessus de la cible", "Complication codée", "Statine si LDL ≥ 0,70 g/L"),
@@ -174,7 +174,7 @@ fa <- ggplot(a, aes(y = y)) +
   scale_x_continuous(breaks = seq(0, 100, 25), labels = function(x) paste(x, "%"), expand = c(0, 0)) +
   scale_y_reverse(breaks = a$y, labels = a$nom, expand = expansion(add = c(0.6, 0.4))) +
   coord_cartesian(xlim = c(0, 100), clip = "off") +
-  labs(x = "Séjours avec insuline rapide dans les 6 h (IC à 95 %)", y = NULL, title = "Moins d'insuline quand le diabète\nn'est pas connu") +
+  labs(x = "Séjours avec insuline rapide dans les 6 h (IC à 95 %)", y = NULL, title = "Moins d’insuline quand le diabète\nn’est pas connu") +
   theme(axis.line.y = element_blank(), axis.ticks.y = element_blank(), plot.margin = margin(4, 52, 4, 4))
 d <- dbGetQuery(con, "SELECT least(floor(v / 10) * 10, 400) / 100 AS x, CASE WHEN reanimation THEN 'En réanimation' ELSE 'Hors réanimation' END AS lieu, count(*) AS n
                       FROM theme.glycemie GROUP BY ALL ORDER BY ALL")
