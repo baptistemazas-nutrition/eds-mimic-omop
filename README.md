@@ -28,7 +28,7 @@ Les **indicateurs de suivi** forment un arbre : deux axes, la glycémie pendant 
 | Script | Ce qu'il fait | Ce qu'il produit |
 | --- | --- | --- |
 | `construire.R` | Construit l'entrepôt en exécutant les fichiers de `sql/` (une demi-minute) | `sorties/entrepot.duckdb`, fiche d'identité, 28 contrôles qualité |
-| `requetes.R` | Exécute les requêtes Q1 à Q5 de `requetes/` | `sorties/resultats_requetes.md` |
+| `requetes.R` | Exécute les requêtes Q1 à Q6 de `requetes/` | `sorties/resultats_requetes.md` |
 | `exporter.R` | Extrait de l'entrepôt les données du site | `docs/donnees.json` et `docs/donnees.js` (le site, même sans serveur) |
 | `figures.R` | Dessine les figures du rapport (ggplot2), à leur taille d'impression (15,9 cm de large) | `sorties/figure_1_architecture.png` (de MIMIC au site, en six étapes), `sorties/figure_2_insuline_glycemies.png` (insuline après 2,5 g/L, avec IC à 95 % ; distribution des glycémies), `sorties/figure_2_volumetrie.png` (volumétrie, pour la diapositive des sources) |
 
@@ -57,9 +57,9 @@ Les paquets manquants (`duckdb`, `openssl`, `jsonlite`, `ggplot2`, `patchwork`) 
 
 ## Le dépôt
 
-- `requetes/` : Q1 à Q3, chacune écrite sur les codes sources puis sur les concepts standard (partie 5 de l'onglet Entrepôt) ; Q4 et Q5, questions cliniques posées à la couche diabète pour le rapport.
+- `requetes/` : Q1 à Q3, chacune écrite sur les codes sources puis sur les concepts standard (partie 5 de l'onglet Entrepôt) ; Q4 et Q5, les 13 indicateurs de suivi (axe 1 et axe 2), qui redonnent exactement les chiffres du site ; Q6, l'hyperglycémie selon le terrain et la réanimation (figure 2 du rapport).
 - `alignements/` : nos alignements (une ligne par terme source, avec statut et justification ; les termes hors thème repris de l'ETL OHDSI, comme les voies d'administration, gardent le même concept ; `insulines.csv` aligne les 11 produits d'insuline du formulaire sur RxNorm), la traduction française des 936 libellés de diagnostics (`traduction/diagnostics_fr.csv`, faite avec l'aide de Claude pour le dossier patient du site, à relire) et ceux de l'ETL OHDSI de MIMIC-IV (`ohdsi/`).
-- `outils/` : le scan WhiteRabbit des 14 tables (`whiterabbit/ScanReport.xlsx`) et la spécification Rabbit-in-a-Hat (`rabbit-in-a-hat/ETL_eds_mimic_omop.pdf` : 22 correspondances de tables, 91 de champs).
+- `outils/` : le scan WhiteRabbit des 14 tables (`whiterabbit/ScanReport.xlsx`), la spécification Rabbit-in-a-Hat (`rabbit-in-a-hat/ETL_eds_mimic_omop.pdf` : 22 correspondances de tables, 91 de champs, construite par `Construire.java` à partir de `correspondances.tsv`) et la sélection rejouable des items (`selection_items.sql` : tous les candidats des dictionnaires de MIMIC, leurs valeurs, gardés ou écartés avec la raison ; partie 1 de l'onglet Entrepôt).
 - `docs/` : le site, publié tel quel par GitHub Pages ; il s'ouvre aussi sans connexion, en double-cliquant sur `docs/index.html`. `docs/fiches/` : les cinq fiches pratiques (hypoglycémie, hyperglycémie, dépistage, suivi du diabète, prise en charge du diabète de type 2 avec l'algorithme de l'époque), en HTML et en PDF.
 - `sorties/` : créé par les scripts, jamais versionné. `alimentation.duckdb` garde les identifiants MIMIC : **ne pas diffuser**.
 

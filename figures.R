@@ -52,7 +52,7 @@ f1 <- ggplot() + coord_fixed(xlim = c(0, 15.9), ylim = c(-7.6, 0), expand = FALS
 ggsave(file.path(sorties, "figure_1_architecture.png"), f1, width = 15.9, height = 7.6, units = "cm", dpi = 600, bg = "white")
 
 # Figure 2 : insuline après une hyperglycémie majeure, et distribution des glycémies ----
-q4 <- dbGetQuery(con, paste(readLines("requetes/q4_hyperglycemie.sql", encoding = "UTF-8"), collapse = "\n"))
+q4 <- dbGetQuery(con, paste(readLines("requetes/q6_hyperglycemie_terrain.sql", encoding = "UTF-8"), collapse = "\n"))
 a <- data.frame(nom = c("Diabète documenté", "Diabète non connu", "Avec réanimation", "Sans réanimation"),
                 groupe = c("diabète documenté", "pas de diabète connu", "séjour avec réanimation", "séjour sans réanimation"),
                 y = c(1, 2, 3.6, 4.6), couleur = c("#4A5263", orange, encre, bleu))

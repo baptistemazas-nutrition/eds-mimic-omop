@@ -166,8 +166,9 @@ titres <- tableau(row.names = 1, "
 q1_diabete|Qui est diabétique ?|Une requête en CIM-10 seule perd les patients codés en CIM-9 ; le concept standard les retrouve tous.
 q2_glycemies|Quelles glycémies ?|Les sources comptent deux fois les glycémies recopiées du laboratoire vers la réanimation ; l'entrepôt les dédoublonne.
 q3_insuline|Qui reçoit de l'insuline ?|Une seule classe ATC remplace la liste des libellés et des marques, sans en oublier.
-q4_hyperglycemie|Hyperglycémie et prise en charge|Seuils de 2 g/L (diagnostic du diabète) et 2,5 g/L (hyperglycémie majeure à traiter), par séjour, selon le terrain et le lieu.
-q5_securite|Sécurité du traitement|Hyperglycémie ≥ 2 g/L ou HbA1c ≥ 6,5 % sans traitement ; protocole hypoglycémie prescrit, puis appliqué.")
+q4_axe1_glycemie|Axe 1 : la glycémie pendant le séjour|Les six indicateurs de l'hypoglycémie et de l'hyperglycémie, numérateur et dénominateur, comme sur le site.
+q5_axe2_diabete|Axe 2 : repérer et suivre le diabète|Les sept indicateurs du dépistage et du suivi du diabète, numérateur et dénominateur, comme sur le site.
+q6_hyperglycemie_terrain|Hyperglycémie selon le terrain et le lieu|Glycémies ≥ 2 et ≥ 2,5 g/L, puis insuline rapide dans les 6 h, selon le terrain et la réanimation (figure 2 du rapport).")
 requetes <- lapply(sort(Sys.glob("requetes/*.sql"), method = "radix"), function(f) {
   id <- sub(".sql", "", basename(f), fixed = TRUE)
   s <- paste0(readLines(f, encoding = "UTF-8"), "\n", collapse = "")
@@ -255,6 +256,9 @@ donnees <- list(
   riah = lapply(strsplit(paste0(riah[trimws(riah) != ""], "\t."), "\t"), head, -1),
   alignes = q("SELECT domaine, code_source, libelle_source, vocabulaire_cible, code_cible, concept_id_cible, coalesce(nom_athena, libelle_cible),
                       equivalence, statut, justification FROM alim.etl.alignement_resolu ORDER BY domaine, statut, code_source"),
+  code = lapply(sort(Sys.glob("sql/*.sql"), method = "radix"), function(f) c(basename(f), paste(readLines(f, encoding = "UTF-8"), collapse = "\n"))),
+  selection = q(gsub("{alignements}", normalizePath("alignements", "/"), gsub("{source}", normalizePath(mimic, "/"),
+                paste(readLines("outils/selection_items.sql", encoding = "UTF-8"), collapse = "\n"), fixed = TRUE), fixed = TRUE)),
   auto = list(
     diagnostics = q("SELECT domaine, count(*), count(DISTINCT icd_code), count(*) FILTER (WHERE concept_id = 0) FROM alim.etl.diagnostic GROUP BY 1 ORDER BY 2 DESC, 1"),
     prescriptions = unlist(q("SELECT count(*), count(*) FILTER (WHERE drug_source_concept_id <> 0), count(*) FILTER (WHERE drug_concept_id <> 0),
