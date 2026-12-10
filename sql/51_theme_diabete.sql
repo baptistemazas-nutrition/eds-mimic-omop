@@ -57,12 +57,26 @@ fib4 AS (
     HAVING median(h.v) FILTER (WHERE h.code = '1920-8') < 200 AND median(h.v) FILTER (WHERE h.code = '1742-6') < 200
        AND median(h.v) FILTER (WHERE h.code IN ('777-3', '26515-7')) IS NOT NULL
 ),
+expose AS (
+    SELECT d.visit_occurrence_id, d.drug_exposure_start_datetime AS debut,
+           d.drug_exposure_end_datetime + CASE WHEN e.ensemble = 'corticoide_systemique' THEN INTERVAL 24 HOUR ELSE INTERVAL 0 HOUR END AS fin
+    FROM omop.drug_exposure d
+    JOIN theme.ensemble e ON e.concept_id = d.drug_concept_id AND e.ensemble IN ('solute_glucose', 'corticoide_systemique')
+    JOIN omop.concept c ON c.concept_id = d.drug_concept_id
+    WHERE d.drug_type_concept_id = 32838
+      AND CASE WHEN e.ensemble = 'solute_glucose'
+               THEN d.route_concept_id = 4171047 AND c.concept_name NOT LIKE '%500 MG/ML%' AND NOT regexp_matches(c.concept_name, '^(25|50|100|150) ML ')
+               ELSE d.route_concept_id IN (4171047, 4132161, 4302612, 4167540, 4132711, 4292110) END
+    UNION ALL
+    SELECT visit_occurrence_id, procedure_datetime, procedure_end_datetime FROM omop.procedure_occurrence WHERE procedure_type_concept_id = 32817
+),
+hors_expo AS (
+    SELECT g.* FROM theme.glycemie g
+    WHERE NOT EXISTS (SELECT 1 FROM expose e WHERE e.visit_occurrence_id = g.visit_occurrence_id AND g.t BETWEEN e.debut AND e.fin)
+),
 matin AS (
-    SELECT g.visit_occurrence_id, count(DISTINCT g.t::DATE) AS jours
-    FROM theme.glycemie g
-    WHERE g.origine = 'laboratoire' AND hour(g.t) BETWEEN 4 AND 8 AND g.v >= 126
-      AND NOT EXISTS (SELECT 1 FROM omop.procedure_occurrence p WHERE p.visit_occurrence_id = g.visit_occurrence_id AND p.procedure_type_concept_id = 32817
-                        AND g.t BETWEEN p.procedure_datetime AND p.procedure_end_datetime)
+    SELECT visit_occurrence_id, count(DISTINCT t::DATE) AS jours
+    FROM hors_expo WHERE origine = 'laboratoire' AND hour(t) BETWEEN 4 AND 8 AND v >= 126
     GROUP BY 1
 ),
 code(nom, motif) AS (
@@ -101,6 +115,7 @@ SELECT s.visit_occurrence_id,
        (SELECT arg_max(h.v, (h.t, h.id)) FROM a1c h WHERE h.person_id = s.person_id AND h.t <= s.fin AND h.t >= s.debut - INTERVAL 365 DAY) AS hba1c_derniere,
        list(DISTINCT m.classe ORDER BY m.classe) FILTER (WHERE m.classe IS NOT NULL) AS classes,
        coalesce(any_value(x.jours), 0) AS jours_matin_sup126,
+       EXISTS (SELECT 1 FROM hors_expo h WHERE h.visit_occurrence_id = s.visit_occurrence_id AND h.v >= 200) AS sup200_hors_expo,
        (SELECT arg_max(f.v, f.t) FROM fib4 f WHERE f.person_id = s.person_id AND f.t <= s.fin) AS fib4
 FROM theme.sejour s
 LEFT JOIN sejour_code k USING (visit_occurrence_id)

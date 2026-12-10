@@ -11,7 +11,8 @@ WITH code(ensemble, vocabulaire, code) AS (
            ('potassium', 'LOINC', '2823-3'), ('potassium', 'LOINC', '6298-4'), ('insuline_long_cours', 'SNOMED', '710815001'),
            ('insuline_rapide', 'RxNorm', '86009'), ('insuline_rapide', 'RxNorm', '51428'), ('insuline_rapide', 'RxNorm', '400008'), ('insuline_rapide', 'RxNorm', '253182'),
            ('insuline_basale', 'RxNorm', '274783'), ('insuline_basale', 'RxNorm', '139825'), ('insuline_basale', 'RxNorm', '1670007'), ('insuline_basale', 'RxNorm', '1605101'),
-           ('insuline_basale', 'RxNorm', '314684'), ('insuline_basale', 'RxNorm', '352385')
+           ('insuline_basale', 'RxNorm', '314684'), ('insuline_basale', 'RxNorm', '352385'),
+           ('solute_glucose', 'RxNorm', '4850'), ('corticoide_systemique', 'ATC', 'H02AB')
 )
 SELECT DISTINCT c.ensemble, coalesce(a.descendant_concept_id, x.concept_id) AS concept_id
 FROM code c
