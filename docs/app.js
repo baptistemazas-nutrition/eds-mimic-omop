@@ -1167,8 +1167,8 @@ function ohdsiBio() {
   const [it, itok, nl, nlok] = D.auto.biologie, sansL = L.filter(l => !l.loinc), absents = it - itok - sansL.length, lAbs = nl - nlok - somme(sansL, l => l.n);
   el.innerHTML = `<div class="ob-tete"><span><b>${aligne.length}</b> analyses alignées par la table OHDSI · <b>${fr.format(somme(aligne, l => l.n))}</b> lignes</span>
       <input type="search" id="ob-q" placeholder="Chercher une analyse, un code LOINC…" value="${echapper(obFiltre)}" aria-label="Chercher une analyse"></div>
-    <div class="tableau"><table class="alignes"><thead><tr><th>Analyse de MIMIC</th><th>Concept LOINC</th><th class="num">Lignes</th></tr></thead><tbody>${montre.map(l =>
-      `<tr><td><span class="code">${l.code}</span> ${echapper(l.lib[0] || "")}<br><span class="petit">${echapper(l.lib.slice(1).join(" · "))}</span></td><td>${l.loinc ? `<span class="code">LOINC ${l.loinc}</span><br>${echapper(l.nom)}` : '<span class="petit">concept 0</span>'}</td><td class="num">${fr.format(l.n)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="ob-ls">${montre.map(l => `<div class="ob-l${l.loinc ? "" : " zero"}"><span><code>${l.code}</code> <b>${echapper(l.lib[0] || "")}</b><small>${echapper(l.lib.slice(1).join(" · "))}</small></span><i>table OHDSI</i>
+      <span>${l.loinc ? `<code class="o">LOINC ${l.loinc}</code><small>${echapper(l.nom)}</small>` : "<em>concept 0</em>"}</span><span class="ob-n">${fr.format(l.n)}<small>lignes</small></span></div>`).join("")}</div>
     ${!obTout && !f && vus.length > montre.length ? `<button type="button" class="lien-btn" id="ob-tout" style="margin-top:8px">Afficher les ${vus.length} analyses</button>` : ""}`;
   $("#ob-q").oninput = e => { obFiltre = e.target.value; ohdsiBio(); const i = $("#ob-q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
   $("#ob-tout")?.addEventListener("click", () => { obTout = true; ohdsiBio(); });
@@ -1262,8 +1262,7 @@ function schema() {
       <text x="${W - 22}" y="${yc(j) - 2}" text-anchor="end" font-size="12.5" font-weight="600" fill="${C.encre}" ${police}>${N[c] != null ? fr.format(N[c]) : ""}</text>
       ${VOC_CIBLE[c] ? `<text x="${W - 22}" y="${yc(j) + 12}" text-anchor="end" font-size="11" font-weight="700" fill="#00684c" ${police}>${VOC_CIBLE[c]}</text>` : ""}</g>`).join("")}
     <text x="10" y="16" font-size="12.5" font-weight="700" fill="${C.gris}" ${police}>MIMIC-IV · tables sources</text>
-    <text x="${xc}" y="16" font-size="12.5" font-weight="700" fill="${C.gris}" ${police}>OMOP CDM 5.4 · lignes · vocabulaire standard</text></svg>
-    <p class="petit" style="margin-top:8px">${liens.length} correspondances de tables et ${D.riah.filter(r => r[2]).length} de champs, spécifiées avec Rabbit-in-a-Hat (OHDSI). En pointillé&nbsp;: la fréquence de la pharmacie, rangée avec la prescription.</p>`;
+    <text x="${xc}" y="16" font-size="12.5" font-weight="700" fill="${C.gris}" ${police}>OMOP CDM 5.4 · lignes · vocabulaire standard</text></svg>`;
   $("#schema").querySelectorAll(".noeud").forEach(g => {
     const choisir = () => { selection = g.dataset.t ? { t: g.dataset.t } : { c: g.dataset.c }; schema(); champsTable(true); };
     g.onclick = choisir; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choisir(); } };
@@ -1670,11 +1669,10 @@ function ouvrirSql16(el) {
 }
 
 function etape2() {
-  const sui = CODES_MIMIC("Suivi du diabète");
   $("#omop-fhir").innerHTML = `<div class="of-c of-omop"><div class="of-t"><b>OMOP</b><span>parce que…</span></div><ol>
-      <li><b>Piloter à l'échelle de l'hôpital.</b><span>FHIR le ferait à l'échelle d'un individu.</span></li>
-      <li><b>La standardisation optimise nos données.</b><span>Nos transformations et alignements récupèrent le maximum (CIM-9 et CIM-10 réunies&nbsp;: ${sui.std[1] - sui.src[1]} séjours de diabétiques en plus).</span></li>
-      <li><b>OMOP est un standard ouvert et international&nbsp;: nos requêtes se relanceraient telles quelles dans un autre hôpital.</b></li></ol></div>`;
+      <li><b>Piloter le diabète à l'échelle de l'hôpital.</b><span>FHIR le ferait à l'échelle de l'individu.</span></li>
+      <li><b>La standardisation optimise nos données.</b></li>
+      <li><b>Un standard ouvert et international&nbsp;: nos requêtes se relanceraient dans un autre hôpital.</b></li></ol></div>`;
 }
 
 let wrTable = "diagnoses_icd", wrEtape = 0, wrAuto = true, wrVu = false, wrMinuteur = null, wrObs = null;
@@ -1692,7 +1690,7 @@ const VISITE = [
   ["chartevents", "itemid", ["220621"], () => { const g = D.selection.find(x => x[2] === "220621"), k = (g[6].match(/les (\d+) valeurs sur/) || [])[1]; return `220621, glycémie du sérum&nbsp;: ${fr.format(g[4])} lignes${k ? `, dont ${k} recopient le laboratoire` : ""}`; }, () => "les copies sont écartées"],
   ["emar", "medication", ["Insulin"], () => `«&nbsp;Insulin&nbsp;»&nbsp;: ${fr.format(D.selection.find(x => x[2] === "Insulin")[4])} lignes, sans le produit`, () => "produit lu au lit ou dans l'ordonnance"],
   ["omr", "result_name", ["Weight (Lbs)", "Height (Inches)", "Blood Pressure"], () => `livres, pouces, ${fr.format(Object.fromEntries(scanCol("omr", "result_name")[3])["Blood Pressure"])} tensions «&nbsp;120/80&nbsp;»`, () => "kg et cm&nbsp;; tension coupée en deux"]];
-const planWr = () => { clearTimeout(wrMinuteur); if (wrAuto && wrVu && wrEtape >= 0) wrMinuteur = setTimeout(() => allerWr(wrEtape + 1), 12000); };
+const planWr = () => { clearTimeout(wrMinuteur); if (wrAuto && wrVu && wrEtape >= 0) wrMinuteur = setTimeout(() => allerWr(wrEtape + 1), 10000); };
 function allerWr(i) { wrEtape = (i + VISITE.length) % VISITE.length; wrTable = VISITE[wrEtape][0]; whiteRabbit(); planWr(); }
 function whiteRabbit() {
   const V = Object.fromEntries(D.volumetrie.map(v => [v[1], v])), T = Object.keys(SOURCES), cols = SCAN_COL[wrTable], ici = wrEtape >= 0 && VISITE[wrEtape][0] === wrTable ? VISITE[wrEtape] : null;
@@ -1702,8 +1700,7 @@ function whiteRabbit() {
   const ligne = c => { const h = ici && ici[1] === c[0];
     return `<tr class="${h ? "wf-hl" : ""}"><td><code>${c[0]}</code></td><td>${TYPE_FR[c[4]] ?? c[4]}</td><td><span class="wf-b"><i style="width:${c[1]}%"></i></span><span class="wf-p">${c[1]}&nbsp;%</span></td><td class="num${h && !ici[2].length ? " hl" : ""}">${fr.format(c[2])}</td><td>${val(c)}</td></tr>
       ${h ? `<tr class="wf-note"><td colspan="5"><span class="wn-n">${wrEtape + 1}</span><span class="wn-c">${ici[3]()}</span><i aria-hidden="true"></i><b>${ici[4]()}</b></td></tr>` : ""}`; };
-  $("#wr").innerHTML = `<p class="e2-p">WhiteRabbit, l'outil d'OHDSI, dresse le portrait de chaque colonne des ${T.length} tables&nbsp;: type, part remplie, valeurs distinctes et les plus fréquentes. Six constats ont dicté nos règles.</p>
-    <div class="wr-g">
+  $("#wr").innerHTML = `<div class="wr-g">
       <div class="wr-src"><span class="wr-l">MIMIC · ${T.length} tables</span>${T.map(t => `<button type="button" data-t="${t}" aria-pressed="${t === wrTable}" class="${ici && t === wrTable ? "tour" : ""}"><code>${t}</code><small>${fr.format(V[t][2])}</small></button>`).join("")}</div>
       <div class="wr-lapin" aria-hidden="true"><span class="wr-ico">${icoSrc("lapin")}</span><b>WhiteRabbit</b><span>lit chaque colonne</span><i></i></div>
       <div class="wr-feuille"><div class="wf-tete"><span><code>ScanReport.xlsx</code> · feuille <b>${wrTable}.csv</b> · ${fr.format(V[wrTable][2])} lignes</span>
@@ -1726,11 +1723,11 @@ const verifSql = () => {
     && F.some(t => new RegExp(`alim\\.brut\\.${s.replace(".csv", "")}\\b`, "i").test(t) && mot(t, sf))).length };
 };
 function chaineRiah() {
-  const nt = new Set(D.riah.map(r => `${r[0]}|${r[1]}`)).size, nc = D.riah.filter(r => r[2]).length, v = verifSql();
+  const v = verifSql();
   $("#riah-chaine").innerHTML = `<div class="rc3">
-      <button type="button" class="rc2-b" id="rc3-tsv"><span class="src-i">${icoSrc("liste")}</span><span><b>correspondances.tsv</b><small>nos ${D.riah.length} règles, une par ligne · lire →</small></span></button><i class="rc2-f"></i>
-      <a class="rc2-b rc2-p" href="${GH}outils/rabbit-in-a-hat/Construire.java" target="_blank" rel="noopener"><span class="src-i">${icoSrc("chapeau")}</span><span><b>Construire.java</b><small>trace une flèche par règle, sans toucher aux données · ouvrir →</small></span></a><i class="rc2-f"></i>
-      <span class="rc3-bas"><b>${nt}</b> flèches de tables et <b>${nc}</b> de champs, sur la carte ci-dessous ↓</span></div>`;
+      <button type="button" class="rc2-b" id="rc3-tsv"><span class="src-i">${icoSrc("liste")}</span><span><b>Notre fichier de règles</b><small>de MIMIC à OMOP CDM 5.4 · lire les ${D.riah.length} lignes →</small></span></button><i class="rc2-f"></i>
+      <a class="rc2-b rc2-p" href="${GH}outils/rabbit-in-a-hat/Construire.java" target="_blank" rel="noopener"><span class="src-i">${icoSrc("chapeau")}</span><span><b>Notre programme Java</b><small>trace les flèches entre MIMIC et OMOP dans Rabbit-in-a-Hat · ouvrir →</small></span></a><i class="rc2-f"></i>
+      <span class="rc3-bas">la carte ci-dessous <b>↓</b></span></div>`;
   $("#riah-verif").innerHTML = `<h4 class="rv-t">Comment savoir que les flèches sont justes&nbsp;?</h4><div class="rv3">
       <div><span class="rv-ok">✓</span><span><b>Par construction</b><small>Un nom absent du scan ou d'OMOP arrête le programme&nbsp;: aucune flèche dans le vide.</small></span></div>
       <a href="${GH}outils/rabbit-in-a-hat/ETL_eds_mimic_omop.pdf" target="_blank" rel="noopener"><span class="rv-ok">✓</span><span><b>Dans Rabbit-in-a-Hat</b><small>La spécification s'ouvre dans l'outil et donne le document PDF · PDF →</small></span></a>
@@ -1741,7 +1738,7 @@ function chaineRiah() {
 function ouvrirTsv(el) {
   const G = {};
   D.riah.forEach(r => (G[r[0].replace(".csv", "")] ??= []).push(r));
-  ouvrirTs(`<header class="ts-tete c-e2"><span class="surtitre">Étape 2 · nos règles</span><h2 id="ts-titre"><span class="src-i">${icoSrc("liste")}</span>correspondances.tsv<code>${D.riah.length} lignes</code></h2>
+  ouvrirTs(`<header class="ts-tete c-e2"><span class="surtitre">Étape 2 · nos règles</span><h2 id="ts-titre"><span class="src-i">${icoSrc("liste")}</span>Notre fichier de règles<code>correspondances.tsv · ${D.riah.length} lignes</code></h2>
       <p>Une ligne par flèche&nbsp;: champ de MIMIC, champ d'OMOP et la règle. La première ligne de chaque table est la flèche de table.</p></header>
     ${Object.entries(G).map(([t, L]) => `<section class="ts-sec"><h3><code>${t}</code><small>${SOURCES[t]?.[0] ?? ""}</small></h3><table class="tsv-t"><tbody>${L.map(([, c, fs, fc, l]) =>
       `<tr class="${fs ? "" : "tsv-tb"}"><td>${fs ? `<code>${fs}</code>` : "<em>la table</em>"}</td><td class="tsv-fl">→</td><td><code class="o">${c}${fc ? `.${fc}` : ""}</code></td><td>${echapper(l || "")}</td></tr>`).join("")}</tbody></table></section>`).join("")}`, el);
