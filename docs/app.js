@@ -1228,7 +1228,7 @@ const STATUT_AL = { valide: ["aligné", "bon"], repris_ohdsi: ["aligné (OHDSI)"
   ecarte: ["écarté", "neutre"], regroupement_local: ["regroupé", "info"] };
 const CIBLES = ["PERSON", "DEATH", "VISIT_OCCURRENCE", "OBSERVATION_PERIOD", "VISIT_DETAIL", "CONDITION_OCCURRENCE", "OBSERVATION", "MEASUREMENT", "DRUG_EXPOSURE", "DEVICE_EXPOSURE", "PROCEDURE_OCCURRENCE"];
 const COUL_CIBLE = Object.fromEntries(CIBLES.map(c => [c, C.vert]));
-let selection = { t: "patients" };
+let selection = null;
 const VOCABULAIRE = { patients: "Sexe aligné sur le vocabulaire Gender d'OMOP.", admissions: "Langue alignée sur LOINC&nbsp;; origine (race, ethnie) écartée par minimisation.",
   services: "Services regroupés localement en médecine ou chirurgie&nbsp;: pas de concept standard.", diagnoses_icd: "CIM-9 et CIM-10 → SNOMED par les correspondances d'Athena (section 3).",
   labevents: "Analyses du thème alignées à la main sur LOINC, les autres par la table OHDSI&nbsp;; unités vers UCUM (section 3).", chartevents: "Les 5 items alignés à la main sur LOINC.",
@@ -1247,8 +1247,8 @@ function schema() {
   const liens = [...new Set(D.riah.map(r => `${r[0].replace(".csv", "")}|${r[1].toUpperCase()}`))].map(l => l.split("|"));
   const W = 1000, h = 44, y0 = 30, n = Math.max(ordre.length, CIBLES.length), H = y0 + n * h + 6, xs = 262, xc = 640;
   const ys = i => y0 + i * h * (n / ordre.length) + h / 2, yc = j => y0 + j * h * (n / CIBLES.length) + h / 2;
-  const sel = selection, on = ([s, c]) => sel.t ? s === sel.t : c === sel.c, police = 'font-family="Source Sans 3, system-ui, sans-serif"', mono = 'font-family="SFMono-Regular,Menlo,Consolas,monospace"';
-  $("#schema").innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="sel" role="img" aria-label="Correspondances des tables de MIMIC vers les tables OMOP">
+  const sel = selection || {}, on = ([s, c]) => sel.t ? s === sel.t : c === sel.c, police = 'font-family="Source Sans 3, system-ui, sans-serif"', mono = 'font-family="SFMono-Regular,Menlo,Consolas,monospace"';
+  $("#schema").innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="${selection ? "sel" : ""}" role="img" aria-label="Correspondances des tables de MIMIC vers les tables OMOP">
     ${liens.map(([s, c]) => `<path class="lien ${on([s, c]) ? "on" : ""}" d="M${xs + 6} ${ys(ordre.indexOf(s))} C ${(xs + xc) / 2} ${ys(ordre.indexOf(s))}, ${(xs + xc) / 2} ${yc(CIBLES.indexOf(c))}, ${xc - 6} ${yc(CIBLES.indexOf(c))}"
       fill="none" stroke="${COUL_CIBLE[c]}" stroke-width="${s === "pharmacy" ? 1.6 : 3}" ${s === "pharmacy" ? 'stroke-dasharray="5 4"' : ""}/>`).join("")}
     ${ordre.map((s, i) => `<g class="noeud ${sel.t === s || (sel.c && liens.some(l => l[0] === s && l[1] === sel.c)) ? "on" : ""}" data-t="${s}" tabindex="0" role="button" aria-label="${SOURCES[s][0]}">
@@ -1264,7 +1264,7 @@ function schema() {
     <text x="10" y="16" font-size="12.5" font-weight="700" fill="${C.gris}" ${police}>MIMIC-IV · tables sources</text>
     <text x="${xc}" y="16" font-size="12.5" font-weight="700" fill="${C.gris}" ${police}>OMOP CDM 5.4 · lignes · vocabulaire standard</text></svg>`;
   $("#schema").querySelectorAll(".noeud").forEach(g => {
-    const choisir = () => { selection = g.dataset.t ? { t: g.dataset.t } : { c: g.dataset.c }; schema(); champsTable(true); };
+    const choisir = () => { const meme = selection && (g.dataset.t ? selection.t === g.dataset.t : selection.c === g.dataset.c); selection = meme ? null : g.dataset.t ? { t: g.dataset.t } : { c: g.dataset.c }; schema(); champsTable(!meme); };
     g.onclick = choisir; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choisir(); } };
   });
 }
@@ -1367,14 +1367,16 @@ const lignesSel = () => selection.c ? D.riah.filter(r => r[1].toUpperCase() === 
 
 function champsTable(aller) {
   const sel = selection, groupes = {}, GN = Object.fromEntries(GENRES), z = $("#t-champs");
+  if (!sel) { z.hidden = true; z.innerHTML = ""; return; }
   lignesSel().forEach(([s, c, fs, fc, l]) => { const k = sel.c ? s.replace(".csv", "") : c.toUpperCase(), g = groupes[k] ??= { regle: "", champs: [] }; if (fs) g.champs.push([fs, fc, l]); else g.regle = l; });
   const ligne = (a, b, l) => `<div class="cf-l g-${genre(l)}"><div class="cf-ab"><code>${a}</code><i></i><code>${b}</code><span class="cf-k">${GN[genre(l)]}</span></div>${l ? `<p>${echapper(l)}</p>` : ""}</div>`;
-  z.innerHTML = `<div class="cf-tete"><span class="surtitre">${sel.t ? "Une table de MIMIC et ses flèches" : "Une table d'OMOP et ce qui la remplit"}</span>
+  z.innerHTML = `<button type="button" class="cf-x" aria-label="Fermer le détail">×</button><div class="cf-tete"><span class="surtitre">${sel.t ? "Une table de MIMIC et ses flèches" : "Une table d'OMOP et ce qui la remplit"}</span>
       <h3>${sel.t ? `<code>${sel.t}</code> <span class="cf-fl">→</span> ${Object.keys(groupes).map(c => `<code class="o">${c}</code>`).join(" ")}` : `${Object.keys(groupes).map(x => `<code>${x}</code>`).join(" ")} <span class="cf-fl">→</span> <code class="o">${sel.c}</code>`}</h3>
       <div class="cf-leg">${GENRES.map(([k, t]) => `<span class="g-${k}"><i></i>${t}</span>`).join("")}</div></div>
     ${Object.entries(groupes).map(([k, g]) => `<section class="cf-g"><header>${sel.t ? `<code class="o">${k}</code><span>${CIBLES_FR[k] ?? ""}</span>` : `<code>${k}</code><span>${SOURCES[k]?.[0] ?? ""}</span>`}</header>
       ${g.regle ? `<p class="cf-regle">${echapper(g.regle)}</p>` : ""}<div class="cf-ls">${g.champs.map(([a, b, l]) => ligne(a, b, l)).join("")}</div></section>`).join("")}`;
   z.hidden = false;
+  z.querySelector(".cf-x").onclick = () => { selection = null; schema(); champsTable(); $("#t-schema").scrollIntoView({ behavior: "smooth", block: "start" }); };
   if (aller) { rejouer(z, "entree"); z.scrollIntoView({ behavior: "smooth", block: "start" }); }
 }
 

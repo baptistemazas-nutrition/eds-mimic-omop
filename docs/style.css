@@ -2266,3 +2266,6 @@ button.rc2-b { cursor: pointer; }
 .ob-n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ob-n small { font-weight: 400; }
 @media (max-width: 900px) { .ob-l { grid-template-columns: 1fr; gap: 3px; } .ob-l i { justify-self: start; } .ob-n { text-align: left; } }
+.t-champs { position: relative; }
+.cf-x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--ligne); background: #fff; font-size: 20px; line-height: 1; color: var(--gris); cursor: pointer; }
+.cf-x:hover, .cf-x:focus-visible { border-color: var(--e2); color: var(--e2-fonce); outline: none; }
