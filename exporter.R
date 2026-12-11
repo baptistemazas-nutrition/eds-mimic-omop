@@ -164,7 +164,7 @@ table1 <- list(colonnes = names(groupes), lignes = unname(Map(function(nom, e) {
 # Requêtes q1 à q4 ----
 titres <- tableau(row.names = 1, "
 q1_axe1_glycemie|Axe 1 : la glycémie pendant le séjour|Les six indicateurs de l'hypoglycémie et de l'hyperglycémie, numérateur et dénominateur, comme sur le site.
-q2_axe2_diabete|Axe 2 : repérer et suivre le diabète|Les sept indicateurs du dépistage et du suivi du diabète, numérateur et dénominateur, comme sur le site.
+q2_axe2_diabete|Axe 2 : repérer et suivre le diabète|Les sept indicateurs du dépistage et du suivi du diabète, numérateur et dénominateur, comme sur le site, et le dépistage sans ses exclusions.
 q3_codes_mimic|Le même indicateur, sur les codes de MIMIC|Un indicateur par famille, calculé sur les codes et libellés de MIMIC puis sur l'entrepôt : ce que la standardisation change.
 q4_hyperglycemie_terrain|Hyperglycémie selon le terrain et le lieu|Glycémies ≥ 2 et ≥ 2,5 g/L, puis insuline rapide dans les 6 h, selon le terrain et la réanimation (figure 3 du rapport).")
 requetes <- lapply(sort(Sys.glob("requetes/*.sql"), method = "radix"), function(f) {
