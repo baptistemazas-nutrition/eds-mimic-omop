@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261211-v14">
+<link rel="stylesheet" href="style.css?v=20261211-v15">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317305c'/%3E%3Cpath d='M20 8.5 30 14.25V25.75L20 31.5 10 25.75V14.25Z' fill='none' stroke='%238cc8ef' stroke-width='2'/%3E%3Cg fill='%23e3f0fa'%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='30' cy='14.25' r='3'/%3E%3Ccircle cx='30' cy='25.75' r='3'/%3E%3Ccircle cx='20' cy='31.5' r='3'/%3E%3Ccircle cx='10' cy='25.75' r='3'/%3E%3Ccircle cx='10' cy='14.25' r='3'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.5' fill='%23ff7a45'/%3E%3C/svg%3E">
 <script src="lib/vega.min.js"></script>
 <script src="lib/vega-lite.min.js"></script>
@@ -218,15 +218,13 @@
       <h3 class="e-h3" id="e2-s2"><span>2</span>Profiler la source avec WhiteRabbit</h3>
       <div id="wr"></div>
       <h3 class="e-h3" id="e2-s3"><span>3</span>Écrire les règles avec Rabbit-in-a-Hat</h3>
-      <div id="riah-chaine"></div>
-      <h4 class="e2-h4">Qui va où&nbsp;? <span>cliquez une table</span></h4>
-      <div id="t-schema"><div class="carte schema" id="schema"></div></div>
-      <div class="carte t-champs" id="t-champs" hidden></div>
-      <h3 class="e-h3" id="e2-s4"><span>4</span>Choisir les termes à standardiser</h3>
-      <div id="termes"></div>
-      <h3 class="e-h3" id="e2-s5"><span>5</span>Les aligner sur les vocabulaires standard</h3>
-      <div id="aligner"></div>
-      <div class="carte bloc-m voie-detail" id="voie-detail" hidden></div>
+    <div id="riah-chaine"></div>
+    <div id="t-schema"><div class="carte schema" id="schema"></div></div>
+    <div id="riah-verif"></div>
+    <div class="carte t-champs" id="t-champs" hidden></div>
+    <h3 class="e-h3" id="e2-s4"><span>4</span>Le processus de standardisation et d'alignement</h3>
+    <div id="aligner"></div>
+    <div class="carte bloc-m voie-detail" id="voie-detail" hidden></div>
       </div>
     <div class="e-partie" data-e="3" hidden>
       <div class="e-tete" style="--c:var(--e3)"><span class="n-num">3</span><div><h2>Couche diabète&nbsp;: 9 tables calculées sur OMOP</h2><p>Écrite en SQL sur les concepts standard&nbsp;: chaque notion du diabète est un ensemble de concepts, avec tous ses descendants. Cliquez une table, une source ou un indicateur.</p></div></div>
@@ -316,7 +314,7 @@
   <button id="s-suiv" aria-label="Étape suivante">→</button>
   <i class="s-prog"><em id="s-prog"></em></i>
 </div>
-<script src="donnees.js?v=20261211-v14"></script>
-<script src="app.js?v=20261211-v14"></script>
+<script src="donnees.js?v=20261211-v15"></script>
+<script src="app.js?v=20261211-v15"></script>
 </body>
 </html>

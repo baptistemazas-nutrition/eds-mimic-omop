@@ -1163,10 +1163,9 @@ let obFiltre = "", obTout = false;
 function ohdsiBio() {
   const L = D.ohdsi_bio.map(([code, lib, loinc, nom, n]) => ({ code, lib: (lib || "").split("|"), loinc, nom, n })), aligne = L.filter(l => l.loinc);
   const f = obFiltre.trim().toLowerCase(), vus = L.filter(l => !f || [l.code, ...l.lib, l.loinc ?? "", l.nom ?? ""].join(" ").toLowerCase().includes(f));
-  const montre = obTout || f ? vus : vus.slice(0, 25), el = $("#ohdsi-bio");
+  const montre = obTout || f ? vus : vus.slice(0, 6), el = $("#ohdsi-bio");
   const [it, itok, nl, nlok] = D.auto.biologie, sansL = L.filter(l => !l.loinc), absents = it - itok - sansL.length, lAbs = nl - nlok - somme(sansL, l => l.n);
-  el.innerHTML = `<p class="note">Restent sans concept&nbsp;: ${sansL.length} analyse${sansL.length > 1 ? "s" : ""} de la table sans concept standard (${fr.format(somme(sansL, l => l.n))} lignes) et ${absents} codes absents de la table (${fr.format(lAbs)} lignes)&nbsp;: surtout des indices d'hémolyse, d'ictère et de lipémie (H, I, L) et des tubes mis en attente («&nbsp;Hold&nbsp;»), qui ne sont pas des analyses.</p>
-    <div class="ob-tete"><span><b>${aligne.length}</b> analyses alignées par la table OHDSI · <b>${fr.format(somme(aligne, l => l.n))}</b> lignes</span>
+  el.innerHTML = `<div class="ob-tete"><span><b>${aligne.length}</b> analyses alignées par la table OHDSI · <b>${fr.format(somme(aligne, l => l.n))}</b> lignes</span>
       <input type="search" id="ob-q" placeholder="Chercher une analyse, un code LOINC…" value="${echapper(obFiltre)}" aria-label="Chercher une analyse"></div>
     <div class="tableau"><table class="alignes"><thead><tr><th>Analyse de MIMIC</th><th>Concept LOINC</th><th class="num">Lignes</th></tr></thead><tbody>${montre.map(l =>
       `<tr><td><span class="code">${l.code}</span> ${echapper(l.lib[0] || "")}<br><span class="petit">${echapper(l.lib.slice(1).join(" · "))}</span></td><td>${l.loinc ? `<span class="code">LOINC ${l.loinc}</span><br>${echapper(l.nom)}` : '<span class="petit">concept 0</span>'}</td><td class="num">${fr.format(l.n)}</td></tr>`).join("")}</tbody></table></div>
@@ -1347,7 +1346,7 @@ function entrer(k, el) {
 
 const rejouer = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 function carte(n) {
-  if (!carteFaite) { scene(); sources(); etape2(); whiteRabbit(); chaineRiah(); schema(); champsTable(); termes(); voies(); coucheFlux(); qualite(); interrogation(); indicateursSql(); architecture(); carteFaite = true; }
+  if (!carteFaite) { scene(); sources(); etape2(); whiteRabbit(); chaineRiah(); schema(); champsTable(); voies(); coucheFlux(); qualite(); interrogation(); indicateursSql(); architecture(); carteFaite = true; }
   const k = PARTIES_E[n] ? +n : 0, avant = partieE, sc = $("#e-scene"), de = $("#e-detail");
   partieE = k;
   sc.hidden = !!k; de.hidden = !k; $("#e-entete").hidden = !!k;
@@ -1380,20 +1379,17 @@ function champsTable(aller) {
   if (aller) { rejouer(z, "entree"); z.scrollIntoView({ behavior: "smooth", block: "start" }); }
 }
 
-let voieOuverte = 0;
+let voieOuverte = 0, famille = 0;
 function voies() {
   const q = Object.fromEntries(D.qualite.map(x => [x[1], x[2]])), [n, , , via] = D.auto.prescriptions, A = D.alignes, nb = f => A.filter(f).length;
   const V = [["Automatique", "Athena", "e2-nuit", "Le code existe déjà dans Athena, avec sa relation «&nbsp;Maps to&nbsp;».",
       [[`${fr.format(q["% diagnostics avec concept standard"])}&nbsp;%`, "des diagnostics → SNOMED"], [`${fr.format(Math.round(1000 * via / n) / 10)}&nbsp;%`, "des prescriptions → RxNorm"]]],
-    ["À la main", "Nos alignements", "e2", "Nous choisissons la cible dans Athena&nbsp;; elle est revérifiée à chaque construction.", [[A.length, "termes examinés"], [nb(a => a[8] === "valide"), "alignés par nous"]]],
-    ["Réutilisée", "La table OHDSI de MIMIC-IV", "e2-clair", "Publiée par la communauté&nbsp;; nos alignements passent avant elle.", [[fr.format(D.ohdsi_bio.filter(x => x[2]).length), "analyses de biologie"], [`${fr.format(q["% lignes de biologie avec concept standard"])}&nbsp;%`, "des résultats, toutes voies"]]]];
+    ["À la main", "Nos alignements", "e2", "Nous choisissons la cible dans Athena&nbsp;; elle est revérifiée à chaque construction.", [[nb(a => a[8] !== "repris_ohdsi"), "termes examinés"], [nb(a => a[8] === "valide"), "alignés"]]],
+    ["Réutilisée", "La table OHDSI de MIMIC-IV", "e2-clair", "Publiée par la communauté&nbsp;; nos alignements passent avant elle.", [[fr.format(D.ohdsi_bio.filter(x => x[2]).length), "analyses de biologie"], [nb(a => a[8] === "repris_ohdsi"), "voies d'administration"]]]];
   const carteV = i => { const [sur, titre, c, quoi, ch] = V[i];
     return `<button type="button" class="voie3 v-${c}${voieOuverte === i + 1 ? " ouverte" : ""}" data-v="${i + 1}" style="--c:var(--${c})">
       <span class="v-tete"><span class="v-num">${i + 1}</span>${sur}</span><b class="v-titre">${titre}</b><span class="v-quoi">${quoi}</span>
       <span class="v-ch">${ch.map(([x, l]) => `<span><b>${x}</b>${l}</span>`).join("")}</span><span class="v-voir">${voieOuverte === i + 1 ? "Fermer ↑" : "Voir le détail ↓"}</span></button>`; };
-  const seg = [["valide", "alignés à la main", "s-main"], ["repris_ohdsi", "repris d'OHDSI", "s-ohdsi"], ["regroupement_local", "regroupés localement", "s-local"], ["ecarte", "écartés (RGPD)", "s-ec"], ["non_aligne", "sans concept", "s-zero"]]
-    .map(([k, l, c]) => [nb(a => a[8] === k), l, c]);
-  const large = A.filter(a => a[7] && a[7] !== "exacte"), sans = A.filter(a => a[8] === "non_aligne");
   $("#aligner").innerHTML = `<p class="e2-p"><b>La règle dit où va une colonne&nbsp;; l'alignement, ce que devient chacune de ses valeurs</b> («&nbsp;F&nbsp;» → 8532). Il se fait pendant la transformation, et sa voie dépend du code&nbsp;:</p>
     <div class="aig">
       <div class="aig-depart"><span>Un code de MIMIC</span></div>
@@ -1403,47 +1399,40 @@ function voies() {
           <div class="aig-sous"><div><span class="aig-q2">utile à nos questions</span>${carteV(1)}</div><div><span class="aig-q2">hors du thème</span>${carteV(2)}</div></div></div>
       </div>
       <div class="aig-sinon"><b>Rien ne correspond&nbsp;?</b> Concept 0&nbsp;: le code d'origine reste dans la ligne, rien n'est perdu.</div>
-    </div>
-    <div class="al-bilan carte"><h4>Les ${A.length} termes, à l'arrivée</h4><div class="al-barre">${seg.map(([x, , c]) => `<i class="${c}" style="flex:${x}"></i>`).join("")}</div>
-      <div class="al-leg">${seg.map(([x, l, c]) => `<span><i class="${c}"></i><b>${x}</b> ${l}</span>`).join("")}</div>
-      <h5>Les cas ambigus ou non alignés</h5><div class="al-cas-g">
-      <div><b>Concept plus large <span>${large.length}</span></b><p>Pas de concept exact&nbsp;: on prend le plus proche, plus général.</p>${large.map(a => `<span class="al-t" title="${echapper(`${a[2]} · ${a[9] || ""}`)}"><code>${echapper(a[1])}</code> → ${echapper(a[6] || "")}</span>`).join("")}</div>
-      <div><b>Sans concept <span>${sans.length}</span></b><p>Laissés au concept 0, volontairement.</p><span class="al-t">${sans.filter(a => a[0] === "biologie").map(a => `<code>${echapper(a[2])}</code>`).join(" ")} → liquides de ponction, hors thème</span><span class="al-t"><code>Insulin</code> (eMAR) → produit lu au lit ou dans l'ordonnance</span></div>
-      <div><b>Regroupés localement <span>${nb(a => a[8] === "regroupement_local")}</span></b><p>Aucun concept standard de service&nbsp;: médecine ou chirurgie.</p><span class="al-t">${A.filter(a => a[8] === "regroupement_local").map(a => `<code>${echapper(a[1])}</code>`).join(" ")}</span></div>
-      <div><b>Écartés <span>${nb(a => a[8] === "ecarte")}</span></b><p>L'origine ethnique&nbsp;: inutile à nos questions, donc non chargée (minimisation, RGPD).</p></div></div></div>`;
+    </div>`;
   $("#aligner").querySelectorAll("[data-v]").forEach(b => b.onclick = () => { voieOuverte = voieOuverte === +b.dataset.v ? 0 : +b.dataset.v; voies(); if (voieOuverte) $("#voie-detail").scrollIntoView({ behavior: "smooth", block: "start" }); });
-  const el = $("#voie-detail");
+  detailVoie(true);
+}
+const lignesTermes = L => L.slice().sort((a, b) => (RANG_AL[a[8]] ?? 5) - (RANG_AL[b[8]] ?? 5)).map(([, code, lib, voc, cc, cid, nomc, eq, s, just]) =>
+  `<tr class="${cid ? "oui" : "non"}"><td><code>${echapper(code)}</code>${lib && lib !== code ? `<br><span class="petit">${echapper(lib)}</span>` : ""}</td><td>${cid ? `<code>${echapper(voc || "")} ${echapper(cc || String(cid))}</code><br>${echapper(nomc || "")}${eq && eq !== "exacte" ? ' <span class="petit">(concept plus large)</span>' : ""}` : '<span class="petit">concept 0</span>'}</td>
+  <td><span class="dec ${cid ? "oui" : "non"}">${STATUT_COURT[s] ?? s}</span></td><td>${echapper(just || "")}</td></tr>`).join("");
+function detailVoie(anime) {
+  const el = $("#voie-detail"), A = D.alignes, nb = f => A.filter(f).length;
   el.hidden = !voieOuverte;
   if (voieOuverte === 1) {
-    const d = Object.fromEntries(D.auto.diagnostics.map(([dom, ...k]) => [dom, k])), via = D.auto.prescriptions[3], [, jj, mm, aa] = D.meta.vocabulaire.match(/(\d+)-(\w{3})-(\d{2})/) || [];
-    el.innerHTML = `<h3>1 · Athena&nbsp;: la relation «&nbsp;Maps to&nbsp;» <small>vocabulaires du ${+jj} ${MOIS_EN[mm]} 20${aa}</small></h3>
-      <div class="ath"><div class="ath-t"><span>Code source</span><span></span><span>Concept standard</span><span></span><span>Son domaine</span><span></span><span>Table OMOP</span></div>
-      ${ATH_EX.map(([vs, code, lib, vc, nom, dom, table]) => { const [nl, , z] = dom === "Drug" ? [via] : d[dom] ?? [];
-        return `<div class="ath-l${table ? "" : " zero"}"><span><code>${vs} ${code}</code><small>${lib}</small></span><i>Maps to</i><span><code class="o">${vc}</code><small>${nom}</small></span><b class="ath-fl">→</b><span class="ath-d">${dom}</span><b class="ath-fl">→</b><span>${table ? `<code class="o">${table}</code>` : "<em>non chargé</em>"}<small>${fr.format(nl)} lignes${z ? `, dont ${fr.format(z)} sans concept` : ""}${table ? "" : ", hors thème"}</small></span></div>`; }).join("")}</div>`;
+    el.innerHTML = `<h3>1 · Athena&nbsp;: la relation «&nbsp;Maps to&nbsp;»</h3><div class="ath">${ATH_EX.map(([vs, code, lib, vc, nom, dom, table]) =>
+      `<div class="ath-l${table ? "" : " zero"}"><span><code>${vs} ${code}</code><small>${lib}</small></span><i>Maps to</i><span><code class="o">${vc}</code><small>${nom}</small></span><b class="ath-fl">→</b><span>${table ? `<code class="o">${table}</code>` : "<em>non chargé</em>"}<small>domaine ${dom}</small></span></div>`).join("")}</div>`;
   } else if (voieOuverte === 2) {
-    const ex = A.find(a => a[1] === "50931"), n = nb(a => a[5]), ctl = [["Termes vérifiés dans Athena", n, `sur ${n} termes alignés, retrouvés dans Athena`], ["Termes dont le nom Athena diffère du nom attendu", 0, "nom différent du nom attendu"], ["Termes alignés sur un concept non standard", 0, "concept non standard"]];
-    const voc = Object.entries(A.filter(a => a[5]).reduce((o, a) => { o[a[3]] = (o[a[3]] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]);
-    el.innerHTML = `<h3>2 · Nos alignements&nbsp;: la méthode</h3><ol class="m4">
-      <li><b>Chercher</b><span>le terme dans Athena, par son nom, dans le bon domaine, parmi les concepts standard.</span></li>
-      <li><b>Choisir</b><span>le concept exact&nbsp;; à défaut le plus proche, plus large&nbsp;; sinon aucun (concept 0).</span></li>
-      <li><b>Écrire</b><span>une ligne dans <code>alignements/&lt;domaine&gt;.csv</code>&nbsp;: la cible, l'équivalence, le statut, la justification.</span></li>
-      <li><b>Revérifier</b><span>à chaque construction&nbsp;: <code>02_alignements.sql</code> retrouve chaque cible dans Athena.</span></li></ol>
-      <div class="m-ex"><span class="m-et">Une ligne de <code>biologie.csv</code></span><code>${echapper(ex[1])}</code> <span>${echapper(ex[2])}</span><i aria-hidden="true">→</i><code class="o">${ex[3]} ${ex[4]}</code> <span>${echapper(ex[6])}</span><em>${ex[7]} · ${STATUT_COURT[ex[8]]}</em><small>${echapper(ex[9])}</small></div>
-      <div class="m-ctl">${ctl.map(([nom, attendu, lib]) => { const v = q[nom]; return `<div class="${+v === attendu ? "ok" : "ko"}"><b>${fr.format(v)}</b><span>${lib}</span></div>`; }).join("")}</div>
-      <p class="m-voc">Par vocabulaire&nbsp;: ${voc.map(([v, k]) => `<b>${v}</b> ${k}`).join(" · ")}. Les ${A.length} termes, groupe par groupe&nbsp;: <a href="#" data-e2="4">étape 4 ↑</a></p>`;
-    el.querySelector("[data-e2]").onclick = e => { e.preventDefault(); defiler("e2-s4"); };
+    const M = A.filter(a => a[8] !== "repris_ohdsi"), G = GROUPES_TERMES.map(g => [...g, M.filter(g[2])]), [, , , frq, pert, imp, L] = G[famille];
+    el.innerHTML = `<h3>2 · Nos alignements à la main <small>${M.length} termes&nbsp;: ${nb(a => a[8] === "valide")} alignés, ${nb(a => a[8] === "regroupement_local")} regroupés, ${nb(a => a[8] === "ecarte")} écartés, ${nb(a => a[8] === "non_aligne")} sans concept</small></h3>
+      <div class="fam-g" role="tablist">${G.map(([nom, ic, , , , , LL], i) => `<button type="button" role="tab" aria-selected="${i === famille}" class="fam-c" data-f="${i}"><span class="src-i">${icoSrc(ic)}</span><b>${nom}</b><span class="fam-n">${LL.length}</span></button>`).join("")}</div>
+      <div class="fam-pq"><div><em>Fréquence</em>${frq()}</div><div><em>Pertinence clinique</em>${pert}</div><div><em>Impact sur les requêtes</em>${imp}</div></div>
+      <div class="tableau"><table class="ts-items"><thead><tr><th>Terme de MIMIC</th><th>Concept standard</th><th>Statut</th><th>Justification</th></tr></thead><tbody>${lignesTermes(L)}</tbody></table></div>`;
+    el.querySelectorAll(".fam-c").forEach(b => b.onclick = () => { famille = +b.dataset.f; detailVoie(); });
+  } else if (voieOuverte === 3) {
+    const R = A.filter(a => a[8] === "repris_ohdsi");
+    el.innerHTML = `<h3>3 · La table OHDSI de MIMIC-IV</h3><p class="note">OHDSI publie, avec son ETL de MIMIC-IV, la correspondance de chaque numéro d'analyse avec un concept LOINC (<code>gcpt_meas_lab_loinc_mod</code>)&nbsp;; nous la reprenons pour la biologie hors du thème, nos alignements passant avant.</p><div id="ohdsi-bio"></div>
+      <h4 class="ob-v">Et ${R.length} voies d'administration, reprises de sa table des voies (<code>gcpt_drug_route</code>)</h4><div class="ob-voies">${R.map(a => `<span><code>${echapper(a[1])}</code> → ${echapper(a[6] || "")}</span>`).join("")}</div>`;
+    ohdsiBio();
   }
-  else if (voieOuverte === 3) { el.innerHTML = `<h3>3 · La table OHDSI de MIMIC-IV, analyse par analyse</h3><p class="note">Pour la biologie hors du thème, nous reprenons la correspondance publiée par OHDSI avec son ETL de MIMIC-IV (<code>gcpt_meas_lab_loinc_mod</code>, licence Apache 2.0)&nbsp;: un numéro d'analyse de MIMIC → un concept LOINC. Seuls les concepts standard sont gardés, et nos alignements passent toujours avant.</p><div id="ohdsi-bio"></div>`; ohdsiBio(); }
-  if (voieOuverte) rejouer(el, "entree");
+  if (voieOuverte && anime) rejouer(el, "entree");
 }
 
 const ATH_EX = [["CIM-9", "401.9", "hypertension essentielle", "SNOMED", "Essential hypertension", "Condition", "CONDITION_OCCURRENCE"],
   ["CIM-10", "Z79.4", "insuline au long cours", "SNOMED", "Long-term current use of insulin", "Observation", "OBSERVATION"],
-  ["CIM-10", "Z23", "vaccination", "SNOMED", "Active or passive immunization", "Procedure", "PROCEDURE_OCCURRENCE"],
   ["CIM-10", "R74.0", "transaminases élevées", "SNOMED", "Elevated level of transaminase", "Measurement", "MEASUREMENT"],
-  ["CIM-10", "C91.11", "leucémie lymphoïde chronique en rémission", "OMOP", "Remission", "Episode", ""],
-  ["NDC", "00088222033", "Lantus 100 U/mL, flacon de 10 mL", "RxNorm", "insulin glargine 100 UNT/ML Injectable Solution [Lantus]", "Drug", "DRUG_EXPOSURE"]];
-const MOIS_EN = { JAN: "janvier", FEB: "février", MAR: "mars", APR: "avril", MAY: "mai", JUN: "juin", JUL: "juillet", AUG: "août", SEP: "septembre", OCT: "octobre", NOV: "novembre", DEC: "décembre" };
+  ["CIM-10", "Z23", "vaccination", "SNOMED", "Active or passive immunization", "Procedure", "PROCEDURE_OCCURRENCE"],
+  ["CIM-10", "C91.11", "leucémie lymphoïde chronique en rémission", "OMOP", "Remission", "Episode", ""]];
 const TH_COL = ["CONCEPT", "PERSON", "VISIT_OCCURRENCE", "VISIT_DETAIL", "CONDITION_OCCURRENCE", "OBSERVATION", "MEASUREMENT", "DRUG_EXPOSURE", "PROCEDURE_OCCURRENCE"];
 const TH = { ensemble: ["Ensembles de concepts", "17 notions du diabète (glycémie, HbA1c, insuline, resucrage, antidiabétiques, diabète, obésité, potassium, IMC, et le soluté glucosé et les corticoïdes qui faussent une glycémie…), chacune avec tous ses concepts descendants.", ["CONCEPT"], [], ["hypo", "hyper", "depistage", "diabete"]],
   glycemie: ["Glycémies", "Chaque glycémie d'une hospitalisation (laboratoire, capillaire, gaz du sang), avec le service et la réanimation au moment du prélèvement.", ["MEASUREMENT", "VISIT_OCCURRENCE", "VISIT_DETAIL"], ["ensemble"], ["hypo", "hyper", "depistage"]],
@@ -1688,32 +1677,47 @@ function etape2() {
       <li><b>OMOP est un standard ouvert et international&nbsp;: nos requêtes se relanceraient telles quelles dans un autre hôpital.</b></li></ol></div>`;
 }
 
-let wrTable = "admissions";
+let wrTable = "diagnoses_icd", wrEtape = 0, wrAuto = true, wrVu = false, wrMinuteur = null, wrObs = null;
 const TYPE_FR = { INT: "entier", VARCHAR: "texte", REAL: "décimal", EMPTY: "vide" };
-const CLE_COL = /^(subject_id|hadm_id|stay_id|emar_id|pharmacy_id|poe_id|specimen_id|labevent_id|transfer_id|orderid|linkorderid|caregiver_id|.*provider_id)$/;
-function revele() {
-  const sc = (t, c) => SCAN_COL[t].find(x => x[0] === c), icd = Object.fromEntries(sc("diagnoses_icd", "icd_version")[3]), g = D.selection.find(x => x[2] === "220621");
-  const om = Object.fromEntries(sc("omr", "result_name")[3]), copies = (g[6].match(/les (\d+) valeurs sur/) || [])[1];
-  return [["diagnoses_icd · icd_version", `CIM-9 sur ${fr.format(icd["9"])} lignes, CIM-10 sur ${fr.format(icd["10"])}`, "les deux traduites vers SNOMED"],
-    ["labevents · hadm_id", `vide dans ${100 - sc("labevents", "hadm_id")[1]}&nbsp;% des lignes`, "rattachement au séjour par l'heure"],
-    ["chartevents · 220621", `${fr.format(g[4])} glycémies${copies ? `, dont ${copies} recopient le laboratoire` : ""}`, "les copies sont écartées"],
-    ["emar · medication", `«&nbsp;Insulin&nbsp;» sur ${fr.format(D.selection.find(x => x[2] === "Insulin")[4])} lignes, sans le produit`, "produit lu au lit ou dans l'ordonnance"],
-    ["omr · result_name", `«&nbsp;Weight (Lbs)&nbsp;», «&nbsp;Height (Inches)&nbsp;», ${fr.format(om["Blood Pressure"])} tensions «&nbsp;120/80&nbsp;»`, "kg et cm&nbsp;; tension coupée en deux"]];
-}
+const CLE_LIB = { subject_id: "identifiant du patient", hadm_id: "identifiant du séjour", stay_id: "identifiant du séjour en réanimation", emar_id: "identifiant de l'administration",
+  pharmacy_id: "identifiant de la pharmacie", poe_id: "identifiant de l'ordonnance", specimen_id: "identifiant du prélèvement", labevent_id: "identifiant de l'analyse",
+  transfer_id: "identifiant du mouvement", orderid: "identifiant de la perfusion", linkorderid: "identifiant de la perfusion", caregiver_id: "identifiant du soignant" };
+const cleLib = c => CLE_LIB[c] ?? (/provider_id$/.test(c) ? "identifiant du soignant" : null);
+const SCAN_PLUS = { "labevents.hadm_id": [["(vide)", 28420]], "chartevents.itemid": [["220621", 931]], "emar.medication": [["Insulin", 2867]] };
+const scanCol = (t, c) => SCAN_COL[t].find(x => x[0] === c);
+const VISITE = [
+  ["diagnoses_icd", "icd_version", ["9", "10"], () => { const v = Object.fromEntries(scanCol("diagnoses_icd", "icd_version")[3]); return `CIM-9 sur ${fr.format(v["9"])} lignes, CIM-10 sur ${fr.format(v["10"])}`; }, () => "les deux traduites vers SNOMED"],
+  ["labevents", "hadm_id", ["(vide)"], () => `sans séjour dans ${100 - scanCol("labevents", "hadm_id")[1]}&nbsp;% des lignes`, () => "rattachées au séjour par l'heure"],
+  ["labevents", "itemid", [], () => `${fr.format(scanCol("labevents", "itemid")[2])} analyses distinctes`, () => `${D.alignes.filter(a => a[0] === "biologie" && a[8] === "valide").length} alignées à la main, ${D.ohdsi_bio.filter(x => x[2]).length} par la table d'OHDSI`],
+  ["chartevents", "itemid", ["220621"], () => { const g = D.selection.find(x => x[2] === "220621"), k = (g[6].match(/les (\d+) valeurs sur/) || [])[1]; return `220621, glycémie du sérum&nbsp;: ${fr.format(g[4])} lignes${k ? `, dont ${k} recopient le laboratoire` : ""}`; }, () => "les copies sont écartées"],
+  ["emar", "medication", ["Insulin"], () => `«&nbsp;Insulin&nbsp;»&nbsp;: ${fr.format(D.selection.find(x => x[2] === "Insulin")[4])} lignes, sans le produit`, () => "produit lu au lit ou dans l'ordonnance"],
+  ["omr", "result_name", ["Weight (Lbs)", "Height (Inches)", "Blood Pressure"], () => `livres, pouces, ${fr.format(Object.fromEntries(scanCol("omr", "result_name")[3])["Blood Pressure"])} tensions «&nbsp;120/80&nbsp;»`, () => "kg et cm&nbsp;; tension coupée en deux"]];
+const planWr = () => { clearTimeout(wrMinuteur); if (wrAuto && wrVu && wrEtape >= 0) wrMinuteur = setTimeout(() => allerWr(wrEtape + 1), 12000); };
+function allerWr(i) { wrEtape = (i + VISITE.length) % VISITE.length; wrTable = VISITE[wrEtape][0]; whiteRabbit(); planWr(); }
 function whiteRabbit() {
-  const V = Object.fromEntries(D.volumetrie.map(v => [v[1], v])), T = Object.keys(SOURCES), cols = SCAN_COL[wrTable];
-  const val = ([c, , , vals]) => CLE_COL.test(c) ? '<span class="wf-gris">identifiant</span>' : vals ? vals.map(([x, n]) => `<span class="wf-v">${echapper(x)}<small>${fr.format(n)}</small></span>`).join("") : '<span class="wf-gris">—</span>';
-  $("#wr").innerHTML = `<p class="e2-p">WhiteRabbit, l'outil d'OHDSI, dresse le portrait de chaque colonne des ${T.length} tables.</p>
+  const V = Object.fromEntries(D.volumetrie.map(v => [v[1], v])), T = Object.keys(SOURCES), cols = SCAN_COL[wrTable], ici = wrEtape >= 0 && VISITE[wrEtape][0] === wrTable ? VISITE[wrEtape] : null;
+  const val = c => { const hl = ici && ici[1] === c[0] ? ici[2] : [], L = hl.length && SCAN_PLUS[`${wrTable}.${c[0]}`] || c[3];
+    if (!L) return `<span class="wf-gris">${cleLib(c[0]) ?? "—"}</span>`;
+    return L.map(([x, n]) => `<span class="wf-v${hl.includes(x) ? " hl" : ""}">${echapper(x)}<small>${fr.format(n)}</small></span>`).join(""); };
+  const ligne = c => { const h = ici && ici[1] === c[0];
+    return `<tr class="${h ? "wf-hl" : ""}"><td><code>${c[0]}</code></td><td>${TYPE_FR[c[4]] ?? c[4]}</td><td><span class="wf-b"><i style="width:${c[1]}%"></i></span><span class="wf-p">${c[1]}&nbsp;%</span></td><td class="num${h && !ici[2].length ? " hl" : ""}">${fr.format(c[2])}</td><td>${val(c)}</td></tr>
+      ${h ? `<tr class="wf-note"><td colspan="5"><span class="wn-n">${wrEtape + 1}</span><span class="wn-c">${ici[3]()}</span><i aria-hidden="true"></i><b>${ici[4]()}</b></td></tr>` : ""}`; };
+  $("#wr").innerHTML = `<p class="e2-p">WhiteRabbit, l'outil d'OHDSI, dresse le portrait de chaque colonne des ${T.length} tables&nbsp;: type, part remplie, valeurs distinctes et les plus fréquentes. Six constats ont dicté nos règles.</p>
     <div class="wr-g">
-      <div class="wr-src"><span class="wr-l">MIMIC · ${T.length} tables</span>${T.map(t => `<button type="button" data-t="${t}" aria-pressed="${t === wrTable}"><code>${t}</code><small>${fr.format(V[t][2])}</small></button>`).join("")}</div>
+      <div class="wr-src"><span class="wr-l">MIMIC · ${T.length} tables</span>${T.map(t => `<button type="button" data-t="${t}" aria-pressed="${t === wrTable}" class="${ici && t === wrTable ? "tour" : ""}"><code>${t}</code><small>${fr.format(V[t][2])}</small></button>`).join("")}</div>
       <div class="wr-lapin" aria-hidden="true"><span class="wr-ico">${icoSrc("lapin")}</span><b>WhiteRabbit</b><span>lit chaque colonne</span><i></i></div>
-      <div class="wr-feuille"><div class="wf-tete"><span><code>ScanReport.xlsx</code> · feuille <b>${wrTable}.csv</b></span><span>${fr.format(V[wrTable][2])} lignes · ${cols.length} colonnes</span></div>
-        <div class="wf-defile"><table class="wf-t"><thead><tr><th>Colonne</th><th>Type</th><th>Remplie</th><th class="num">Valeurs distinctes</th><th>Valeurs les plus fréquentes</th></tr></thead><tbody>${cols.map(c =>
-          `<tr><td><code>${c[0]}</code></td><td>${TYPE_FR[c[4]] ?? c[4]}</td><td><span class="wf-b"><i style="width:${c[1]}%"></i></span><span class="wf-p">${c[1]}&nbsp;%</span></td><td class="num">${fr.format(c[2])}</td><td>${val(c)}</td></tr>`).join("")}</tbody></table></div>
-        <div class="wf-onglets"><span>Field Overview</span><span>Table Overview</span><span class="on">${wrTable}.csv</span><span>…</span></div></div></div>
-    <div class="wr-rev"><h4>Ce que le scan a révélé, et la règle qu'il a dictée <a class="lien-gh" href="${GH}outils/whiterabbit/ScanReport.xlsx" target="_blank" rel="noopener">ScanReport.xlsx →</a></h4>
-      <div class="wr-f">${revele().map(([tc, constat, regle]) => `<div><code>${tc}</code><span>${constat}</span><i aria-hidden="true"></i><b>${regle}</b></div>`).join("")}</div></div>`;
-  $("#wr").querySelectorAll(".wr-src button").forEach(b => b.onclick = () => { wrTable = b.dataset.t; whiteRabbit(); });
+      <div class="wr-feuille"><div class="wf-tete"><span><code>ScanReport.xlsx</code> · feuille <b>${wrTable}.csv</b> · ${fr.format(V[wrTable][2])} lignes</span>
+        <span class="wf-ctl"><span class="wf-ctl-t">Constats</span><button type="button" data-d="-1" aria-label="Constat précédent">‹</button>${VISITE.map((_, i) => `<button type="button" class="wf-pt${i === wrEtape ? " on" : ""}" data-i="${i}" aria-label="Constat ${i + 1}">${i + 1}</button>`).join("")}<button type="button" data-d="1" aria-label="Constat suivant">›</button><button type="button" class="wf-lect" aria-label="${wrAuto ? "Mettre en pause" : "Reprendre"}">${wrAuto ? "❚❚" : "▶"}</button></span></div>
+        <div class="wf-defile"><table class="wf-t"><thead><tr><th>Colonne</th><th>Type</th><th>Remplie</th><th class="num">Valeurs distinctes</th><th>Valeurs les plus fréquentes</th></tr></thead><tbody>${cols.map(ligne).join("")}</tbody></table></div>
+        <div class="wf-onglets"><span>Field Overview</span><span>Table Overview</span><span class="on">${wrTable}.csv</span><span>…</span><a class="wf-xlsx" href="${GH}outils/whiterabbit/ScanReport.xlsx" target="_blank" rel="noopener">Ouvrir ScanReport.xlsx →</a></div></div></div>`;
+  const w = $("#wr");
+  w.querySelectorAll(".wr-src button").forEach(b => b.onclick = () => { wrAuto = false; wrEtape = -1; clearTimeout(wrMinuteur); wrTable = b.dataset.t; whiteRabbit(); });
+  w.querySelectorAll(".wf-pt").forEach(b => b.onclick = () => allerWr(+b.dataset.i));
+  w.querySelectorAll("[data-d]").forEach(b => b.onclick = () => allerWr((wrEtape < 0 ? 0 : wrEtape) + +b.dataset.d));
+  w.querySelector(".wf-lect").onclick = () => { wrAuto = !wrAuto; if (wrAuto && wrEtape < 0) return allerWr(0); whiteRabbit(); planWr(); };
+  const r = w.querySelector(".wf-hl"), box = w.querySelector(".wf-defile");
+  if (r) box.scrollTop = Math.max(0, r.offsetTop - 40);
+  if (!wrObs) { wrObs = new IntersectionObserver(([e]) => { wrVu = e.isIntersecting; planWr(); }, { threshold: 0.4 }); wrObs.observe(w); }
 }
 
 const verifSql = () => {
@@ -1723,19 +1727,24 @@ const verifSql = () => {
 };
 function chaineRiah() {
   const nt = new Set(D.riah.map(r => `${r[0]}|${r[1]}`)).size, nc = D.riah.filter(r => r[2]).length, v = verifSql();
-  const bloc = (ic, titre, sous, cls = "", attr = "div") => `<${attr} class="rc2-b ${cls}"><span class="src-i">${icoSrc(ic)}</span><span><b>${titre}</b><small>${sous}</small></span></${attr.split(" ")[0]}>`;
-  $("#riah-chaine").innerHTML = `<p class="e2-p">Rabbit-in-a-Hat dessine la carte des règles&nbsp;; les fichiers SQL les exécutent.</p>
-    <div class="rc2">
-      <div class="rc2-l"><span class="rc2-et">Documenter</span>
-        ${bloc("liste", "Le scan et nos règles", `<code>correspondances.tsv</code>, ${D.riah.length} lignes`)}<i class="rc2-f"></i>
-        ${bloc("chapeau", "Construire.java", "trace une flèche par règle, sans toucher aux données", "rc2-p", `a href="${GH}outils/rabbit-in-a-hat/Construire.java" target="_blank" rel="noopener"`)}<i class="rc2-f"></i>
-        ${bloc("doc", "La carte Rabbit-in-a-Hat", `${nt} flèches de tables, ${nc} de champs · PDF →`, "rc2-o", `a href="${GH}outils/rabbit-in-a-hat/ETL_eds_mimic_omop.pdf" target="_blank" rel="noopener"`)}</div>
-      <div class="rc2-v ${v.ok === v.n ? "" : "ko"}"><span>${v.ok === v.n ? "✓" : "!"}</span><p><b>${v.ok} sur ${v.n}</b> flèches de champs retrouvées dans le SQL&nbsp;: la carte et le moteur disent la même chose.</p></div>
-      <div class="rc2-l"><span class="rc2-et">Exécuter</span>
-        ${bloc("base", "MIMIC-IV demo", `${Object.keys(SOURCES).length} tables`)}<i class="rc2-f"></i>
-        ${bloc("code", "16 fichiers SQL", "DuckDB&nbsp;: ils lisent MIMIC et écrivent OMOP · voir →", "rc2-p", 'button type="button" id="rc2-sql"')}<i class="rc2-f"></i>
-        ${bloc("base", "OMOP CDM 5.4", `${D.omop.length} tables remplies`, "rc2-o")}</div></div>`;
-  $("#rc2-sql").onclick = e => ouvrirSql16(e.currentTarget);
+  $("#riah-chaine").innerHTML = `<div class="rc3">
+      <button type="button" class="rc2-b" id="rc3-tsv"><span class="src-i">${icoSrc("liste")}</span><span><b>correspondances.tsv</b><small>nos ${D.riah.length} règles, une par ligne · lire →</small></span></button><i class="rc2-f"></i>
+      <a class="rc2-b rc2-p" href="${GH}outils/rabbit-in-a-hat/Construire.java" target="_blank" rel="noopener"><span class="src-i">${icoSrc("chapeau")}</span><span><b>Construire.java</b><small>trace une flèche par règle, sans toucher aux données · ouvrir →</small></span></a><i class="rc2-f"></i>
+      <span class="rc3-bas"><b>${nt}</b> flèches de tables et <b>${nc}</b> de champs, sur la carte ci-dessous ↓</span></div>`;
+  $("#riah-verif").innerHTML = `<h4 class="rv-t">Comment savoir que les flèches sont justes&nbsp;?</h4><div class="rv3">
+      <div><span class="rv-ok">✓</span><span><b>Par construction</b><small>Un nom absent du scan ou d'OMOP arrête le programme&nbsp;: aucune flèche dans le vide.</small></span></div>
+      <a href="${GH}outils/rabbit-in-a-hat/ETL_eds_mimic_omop.pdf" target="_blank" rel="noopener"><span class="rv-ok">✓</span><span><b>Dans Rabbit-in-a-Hat</b><small>La spécification s'ouvre dans l'outil et donne le document PDF · PDF →</small></span></a>
+      <button type="button" id="rv-sql" class="${v.ok === v.n ? "" : "ko"}"><span class="rv-ok">${v.ok === v.n ? "✓" : "!"}</span><span><b>Dans le SQL&nbsp;: ${v.ok} sur ${v.n}</b><small>Les 16 fichiers SQL, qui transforment les données, font chaque flèche de champ · voir →</small></span></button></div>`;
+  $("#rc3-tsv").onclick = e => ouvrirTsv(e.currentTarget);
+  $("#rv-sql").onclick = e => ouvrirSql16(e.currentTarget);
+}
+function ouvrirTsv(el) {
+  const G = {};
+  D.riah.forEach(r => (G[r[0].replace(".csv", "")] ??= []).push(r));
+  ouvrirTs(`<header class="ts-tete c-e2"><span class="surtitre">Étape 2 · nos règles</span><h2 id="ts-titre"><span class="src-i">${icoSrc("liste")}</span>correspondances.tsv<code>${D.riah.length} lignes</code></h2>
+      <p>Une ligne par flèche&nbsp;: champ de MIMIC, champ d'OMOP et la règle. La première ligne de chaque table est la flèche de table.</p></header>
+    ${Object.entries(G).map(([t, L]) => `<section class="ts-sec"><h3><code>${t}</code><small>${SOURCES[t]?.[0] ?? ""}</small></h3><table class="tsv-t"><tbody>${L.map(([, c, fs, fc, l]) =>
+      `<tr class="${fs ? "" : "tsv-tb"}"><td>${fs ? `<code>${fs}</code>` : "<em>la table</em>"}</td><td class="tsv-fl">→</td><td><code class="o">${c}${fc ? `.${fc}` : ""}</code></td><td>${echapper(l || "")}</td></tr>`).join("")}</tbody></table></section>`).join("")}`, el);
 }
 
 const GROUPES_TERMES = [
@@ -1754,28 +1763,7 @@ const GROUPES_TERMES = [
     () => `${D.alignes.filter(a => a[0] === "voie").length} voies&nbsp;; le sexe et la langue de chaque patient`, "la voie sépare l'insuline sous-cutanée de l'intraveineuse", "type d'insuline&nbsp;; lecture par sexe et par langue"],
   ["Services et origine", "etages", a => ["service", "race", "ethnie"].includes(a[0]),
     () => `${D.alignes.filter(a => a[0] === "service").length} services, ${fr.format(D.volumetrie.find(v => v[1] === "services")[2])} passages`, "le service est le lieu où l'on agit", "chaque indicateur, par service&nbsp;; l'origine&nbsp;: aucune requête"]];
-const METH = { valide: "à la main", repris_ohdsi: "repris d'OHDSI", regroupement_local: "regroupés", ecarte: "écartés" };
-const cibleGroupe = L => { const v = [...new Set(L.filter(a => a[5]).map(a => a[3]))], m = [...new Set(L.map(a => METH[a[8]]).filter(Boolean))]; return `${v.length ? `${v.join(", ")} · ` : ""}${m.join(", ")}`; };
 const STATUT_COURT = { valide: "aligné à la main", repris_ohdsi: "repris d'OHDSI", regroupement_local: "regroupé localement", non_aligne: "sans concept", ecarte: "écarté" };
-function termes() {
-  const G = GROUPES_TERMES.map(g => [...g, D.alignes.filter(g[2])]);
-  $("#termes").innerHTML = `<p class="e2-p">On ne standardise pas tout&nbsp;: <b>${D.alignes.length} termes locaux</b>, choisis parmi les items du thème selon trois critères.</p>
-    <div class="tg-crit"><span><b>Fréquence</b> dans la démo</span><span><b>Pertinence</b> clinique</span><span><b>Impact</b> sur les requêtes</span></div>
-    <div class="tg-g">${G.map(([nom, ic, , frq, pert, imp, L], i) => `<button type="button" class="tg" data-g="${i}">
-      <span class="tg-tete"><span class="src-i">${icoSrc(ic)}</span><b>${nom}</b><span class="tg-n">${L.length}</span></span>
-      <span class="tg-l"><em>Fréquence</em>${frq()}</span><span class="tg-l"><em>Pertinence</em>${pert}</span><span class="tg-l"><em>Impact</em>${imp}</span>
-      <span class="tg-pied"><code>${cibleGroupe(L)}</code><span class="tg-go">Les ${L.length} termes →</span></span></button>`).join("")}</div>`;
-  $("#termes").querySelectorAll(".tg").forEach(b => b.onclick = () => ouvrirGroupe(G[+b.dataset.g], b));
-}
-function ouvrirGroupe([nom, ic, , , , , L], el) {
-  const st = Object.entries(L.reduce((a, x) => { a[x[8]] = (a[x[8]] || 0) + 1; return a; }, {}));
-  ouvrirTs(`<header class="ts-tete c-e2"><span class="surtitre">Étape 2 · les termes à standardiser</span><h2 id="ts-titre"><span class="src-i">${icoSrc(ic)}</span>${nom}<code>${L.length} termes</code></h2>
-      <div class="ts-kpi">${st.map(([k, n]) => `<div><b>${n}</b><span>${STATUT_COURT[k] ?? k}</span></div>`).join("")}</div></header>
-    <div class="tableau"><table class="ts-items"><thead><tr><th>Terme de MIMIC</th><th>Concept standard</th><th>Statut</th><th>Justification</th></tr></thead><tbody>${L.slice().sort((a, b) => (RANG_AL[a[8]] ?? 5) - (RANG_AL[b[8]] ?? 5)).map(([d, code, lib, voc, cc, cid, nomc, eq, s, just]) =>
-      `<tr class="${cid ? "oui" : "non"}"><td><code>${echapper(code)}</code>${lib && lib !== code ? `<br><span class="petit">${echapper(lib)}</span>` : ""}</td><td>${cid ? `<code>${echapper(voc || "")} ${echapper(cc || String(cid))}</code><br>${echapper(nomc || "")}${eq && eq !== "exacte" ? ' <span class="petit">(concept plus large)</span>' : ""}` : '<span class="petit">concept 0</span>'}</td>
-      <td><span class="dec ${cid ? "oui" : "non"}">${STATUT_COURT[s] ?? s}</span></td><td>${echapper(just || "")}</td></tr>`).join("")}</tbody></table></div>`, el);
-}
-
 function indicateursSql() {
   const R = Object.fromEntries(D.requetes.map(r => [r.id, r])), lignes = [...R.q1_axe1_glycemie.lignes, ...R.q2_axe2_diabete.lignes];
   const site = ["hypo", "hyper", "depistage", "diabete"].flatMap(v => INDICATEURS[v].map(i => [i.num(S), i.den(S)]));
