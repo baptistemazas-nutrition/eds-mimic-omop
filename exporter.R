@@ -255,6 +255,7 @@ donnees <- list(
   alignes = q("SELECT domaine, code_source, libelle_source, vocabulaire_cible, code_cible, concept_id_cible, coalesce(nom_athena, libelle_cible),
                       equivalence, statut, justification FROM alim.etl.alignement_resolu ORDER BY domaine, statut, code_source"),
   code = lapply(sort(Sys.glob("sql/*.sql"), method = "radix"), function(f) c(basename(f), paste(readLines(f, encoding = "UTF-8"), collapse = "\n"))),
+  requete_items = paste(readLines("outils/selection_items.sql", encoding = "UTF-8"), collapse = "\n"),
   selection = q(gsub("{alignements}", normalizePath("alignements", "/"), gsub("{source}", normalizePath(mimic, "/"),
                 paste(readLines("outils/selection_items.sql", encoding = "UTF-8"), collapse = "\n"), fixed = TRUE), fixed = TRUE)),
   auto = list(
