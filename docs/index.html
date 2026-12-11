@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261210-v11">
+<link rel="stylesheet" href="style.css?v=20261211-v12">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317305c'/%3E%3Cpath d='M20 8.5 30 14.25V25.75L20 31.5 10 25.75V14.25Z' fill='none' stroke='%238cc8ef' stroke-width='2'/%3E%3Cg fill='%23e3f0fa'%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='30' cy='14.25' r='3'/%3E%3Ccircle cx='30' cy='25.75' r='3'/%3E%3Ccircle cx='20' cy='31.5' r='3'/%3E%3Ccircle cx='10' cy='25.75' r='3'/%3E%3Ccircle cx='10' cy='14.25' r='3'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.5' fill='%23ff7a45'/%3E%3C/svg%3E">
 <script src="lib/vega.min.js"></script>
 <script src="lib/vega-lite.min.js"></script>
@@ -60,7 +60,7 @@
       </g></g>
     </svg>
     <span class="surtitre">Îlot · l'entrepôt de données du diabète à l'hôpital</span>
-    <h1>Auditer et améliorer la prise en charge du diabète à l'hôpital</h1>
+    <h1>Piloter la prise en charge du diabète à l'hôpital</h1>
     <p>Pour les diabétologues et tout l'hôpital&nbsp;: repérer, traiter et suivre le diabète, patient par patient et service par service.</p>
     <div class="chiffres" id="chiffres-heros"></div>
     <div class="statut" id="statut-heros"></div>
@@ -208,10 +208,10 @@
   <div class="e-detail" id="e-detail" hidden>
     <nav class="e-fil" id="e-fil" aria-label="Étapes de l'entrepôt"></nav>
     <div class="e-partie" data-e="1" hidden>
-      <div class="e-tete" style="--c:var(--e1)"><span class="n-num">1</span><div><h2>Sources&nbsp;: 14 tables de MIMIC-IV sur 31</h2><p>100 patients désidentifiés d'un hôpital universitaire de Boston, 275 hospitalisations, dates décalées. Une table n'entre que si une question en a besoin&nbsp;: c'est la minimisation.</p></div></div>
-      <div class="grille g3" id="sources"></div>
-      <h3 class="e-h3"><span>✓</span>Comment les items ont été choisis&nbsp;: une sélection qu'on peut rejouer</h3>
-      <p class="note e-aide">Dans les dictionnaires de MIMIC, on cherche tout ce qui touche au thème («&nbsp;gluc&nbsp;», «&nbsp;dextrose&nbsp;», «&nbsp;weight&nbsp;», «&nbsp;height&nbsp;», les insulines, les antidiabétiques), on compte les valeurs de la démo, puis on garde ou on écarte, avec la raison. La requête&nbsp;: <code>outils/selection_items.sql</code>.</p>
+      <div class="e-tete" style="--c:var(--e1)"><span class="n-num">1</span><div><h2>Sources&nbsp;: 14 tables de MIMIC-IV sur 31</h2><p>Une table n'entre que si une question en a besoin&nbsp;: c'est la minimisation. Chaque table s'ouvre d'un clic, avec ce qui a été gardé, ce qui a été écarté, et pourquoi.</p></div></div>
+      <div class="src-flux" id="src-flux"></div>
+      <h3 class="e-h3"><span>?</span>Comment les items ont été choisis&nbsp;?</h3>
+      <div id="items-choix"></div>
       <div class="grille g2" id="selection"></div>
     </div>
     <div class="e-partie" data-e="2" hidden>
@@ -313,6 +313,13 @@
     <div id="fiche"></div>
   </aside>
 </div>
+<div class="tiroir" id="tiroir-src" hidden>
+  <div class="tiroir-fond" data-fermer-src></div>
+  <aside class="tiroir-panneau ts" role="dialog" aria-modal="true" aria-labelledby="ts-titre">
+    <button type="button" class="tiroir-x" data-fermer-src aria-label="Fermer">×</button>
+    <div id="ts"></div>
+  </aside>
+</div>
 <dialog class="contact" id="contact" aria-label="Contacter le service"></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="soutenance" id="soutenance" hidden>
@@ -322,7 +329,7 @@
   <button id="s-suiv" aria-label="Étape suivante">→</button>
   <i class="s-prog"><em id="s-prog"></em></i>
 </div>
-<script src="donnees.js?v=20261210-v11"></script>
-<script src="app.js?v=20261210-v11"></script>
+<script src="donnees.js?v=20261211-v12"></script>
+<script src="app.js?v=20261211-v12"></script>
 </body>
 </html>

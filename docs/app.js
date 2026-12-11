@@ -541,20 +541,21 @@ function accueil() {
   const recit = $("#a-pourquoi");
   if (!("IntersectionObserver" in window)) recit.classList.add("vu");
   else new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { recit.classList.add("vu"); o.disconnect(); } }), { threshold: .35 }).observe(recit);
-  const [rea, hors] = [D.hypo.find(h => h[0]), D.hypo.find(h => !h[0])], pers = S.filter(s => s.sup250), dia = S.filter(estDiabetique);
-  const top = D.services.filter(([c, n, sg, , n200]) => c && n && !petit(sg) && !petit(n200)).sort((a, b) => b[4] / b[1] - a[4] / a[1])[0];
+  const [hy, hp, dp] = [INDICATEURS.hypo[2], INDICATEURS.hyper[1], INDICATEURS.depistage[0]], [rs, sv] = [hy.num(S), hy.den(S)], dia = S.filter(estDiabetique);
+  const sansResucrage = petit(rs) ? `<small>plus de</small>${Math.floor(20 * (sv - SEUIL + 1) / sv) * 5}&nbsp;%` : pct(sv - rs, sv);
+  const prio = Object.entries(S.filter(s => s.sup250).reduce((a, s) => { (a[s.service] ??= []).push(s); return a; }, {}))
+    .map(([c, g]) => [c, g.filter(s => !s.insuline_6h).length, g.length]).filter(([, a, b]) => a && !petit(a) && b >= SEUIL).sort((x, y) => y[1] / y[2] - x[1] / x[2])[0];
   const d70 = S.filter(s => s.age >= 70 && s.terrain === "diabète documenté"), patients = l => new Set(l.map(s => s.patient)).size;
-  const inconnus = S.filter(s => popDepistage(s) && critereDepistage(s) && !s.insuline && !s.ado);
   const usage = (lien, coul, icone, type, question, val, det, ou) => `<a class="usage" href="${lien}" style="--c:var(--${coul})">
     <div class="usage-tete"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[icone]}</svg></span><span class="surtitre">${type}</span></div>
     <b class="usage-q">${question}</b><div class="usage-chiffre"><strong>${val}</strong><span>${det}</span></div><span class="aller">${ou} →</span></a>`;
   $("#usages").innerHTML = [
-    usage("#indicateurs/hypo", "orange", "bouclier", "Sécurité", "Les hypoglycémies sont-elles resucrées&nbsp;?", eff(rea[2] + hors[2]), "hypoglycémies de niveau 2", "Indicateurs"),
-    usage("#indicateurs/hyper", "ambre", "cible", "Qualité", "L'hyperglycémie est-elle traitée à temps&nbsp;?", pct(pers.filter(s => s.insuline_6h).length, pers.length), "insuline rapide en 6&nbsp;h", "Indicateurs"),
-    usage("#indicateurs/depistage", "prune", "loupe", "Dépistage", "Quels diabètes passent inaperçus&nbsp;?", eff(inconnus.length), "séjours à explorer", "Indicateurs"),
+    usage("#indicateurs/hypo", "orange", "bouclier", "Sécurité", "Les hypoglycémies sont-elles resucrées&nbsp;?", sansResucrage, "des hypoglycémies de niveau&nbsp;2 sans resucrage tracé dans l'heure", "Indicateurs"),
+    usage("#indicateurs/hyper", "ambre", "cible", "Qualité", "L'hyperglycémie est-elle traitée à temps&nbsp;?", `<small>seulement</small>${pct(hp.num(S), hp.den(S))}`, "des séjours à ≥&nbsp;2,5&nbsp;g/L reçoivent de l'insuline rapide dans les 6&nbsp;h", "Indicateurs"),
+    usage("#indicateurs/depistage", "prune", "loupe", "Dépistage", "Combien de diabètes passent inaperçus&nbsp;?", pct(dp.num(S), dp.den(S)), "des séjours sans diabète connu ont une glycémie ou une HbA1c de diabète", "Indicateurs"),
     usage("#indicateurs/diabete", "bleu", "courbe", "Suivi du diabète", "Le bilan de suivi est-il fait&nbsp;?", pct(dia.filter(s => s.hba1c).length, dia.length), "avec une HbA1c récente", "Indicateurs"),
-    usage("#indicateurs/hyper/service", "vert", "hopital", "Organisation", "Quels services prioriser&nbsp;?", top ? pct(top[4], top[1]) : "—",
-      top ? `glycémies ≥ 2&nbsp;g/L en ${(D.meta.services[top[0]]?.[0] ?? top[0]).toLowerCase()}` : "", "Par service"),
+    usage("#indicateurs/hyper/service", "vert", "hopital", "Organisation", "Quels services prioriser&nbsp;?", prio ? pct(prio[1], prio[2]) : "—",
+      prio ? `des séjours à ≥&nbsp;2,5&nbsp;g/L sans insuline rapide en 6&nbsp;h, en ${(D.meta.services[prio[0]]?.[0] ?? prio[0]).toLowerCase()}` : "", "Par service"),
     usage("#explorer/recherche", "rose", "fiole", "Recherche", "Des sulfamides après 70 ans&nbsp;?",
       eff(patients(d70.filter(s => aClasse(s, "sulfamide")))), `patients sur ${patients(d70)}`, "Explorer")].join("");
 }
@@ -981,31 +982,198 @@ function cohorte() {
 
 const DOMAINES = { biologie: "Biologie", medicament: "Médicaments", race: "Origine déclarée", ethnie: "Ethnie", langue: "Langue", unite: "Unités", voie: "Voies d'administration",
   service: "Services", reanimation: "Réanimation", omr: "Mesures de consultation", nutrition: "Nutrition", sexe: "Sexe", produit_insuline: "Produits d'insuline", solute: "Solutés prescrits" };
-const SOURCES = { patients: ["Patients", "sexe, âge, décès"], admissions: ["Hospitalisations", "entrée, sortie, arrivée aux urgences, langue"],
-  icustays: ["Séjours en réanimation", "entrée et sortie de réanimation"], services: ["Services", "les services successifs du séjour"],
-  diagnoses_icd: ["Diagnostics", "codes CIM-9 et CIM-10 du séjour"], labevents: ["Biologie du laboratoire", "toutes les analyses : glycémie, HbA1c, rein, lipides"],
-  prescriptions: ["Prescriptions", "médicaments prescrits, codes NDC"], chartevents: ["Feuille de réanimation", "5 items sur 1 318 : glycémie capillaire, 2 glycémies, poids, taille"],
-  emar: ["Administrations en service (eMAR)", "insulines, antidiabétiques, resucrage : ce qui a été donné"],
-  emar_detail: ["Détail des administrations (eMAR)", "insuline : produit scanné au lit, dose, schéma (échelle, dose fixe, perfusion)"], inputevents: ["Perfusions de réanimation", "insuline intraveineuse, nutrition"],
-  pharmacy: ["Pharmacie", "une colonne utile : la fréquence, pour « si besoin »"], omr: ["Mesures de consultation", "poids, taille, IMC, pression artérielle"],
-  transfers: ["Mouvements", "les passages aux urgences sans hospitalisation"] };
-const ECARTEES = [["Dictionnaires de codes", "remplacés par les vocabulaires standard&nbsp;; seul <code>d_items</code> est gardé, pour nommer les items de réanimation", ["d_icd_diagnoses", "d_icd_procedures", "d_hcpcs", "d_labitems"]],
-  ["Facturation", "groupes et actes facturés", ["drgcodes", "hcpcsevents"]],
-  ["Hors sujet", "actes, microbiologie, diurèse, dates et ingrédients des perfusions", ["procedures_icd", "microbiologyevents", "outputevents", "procedureevents", "datetimeevents", "ingredientevents"]],
-  ["Doublons", "saisie des ordonnances", ["poe", "poe_detail"]], ["Identifiants", "soignants et prescripteurs", ["provider", "caregiver"]]];
+const SOURCES = { patients: ["Patients", "sexe, âge, décès", "personne"], admissions: ["Hospitalisations", "entrée, sortie, arrivée aux urgences, langue&nbsp;; sans l'origine ethnique", "hopital"],
+  icustays: ["Séjours en réanimation", "entrée et sortie de réanimation", "moniteur"], services: ["Services", "les services successifs du séjour", "etages"],
+  diagnoses_icd: ["Diagnostics", "codes CIM-9 et CIM-10 du séjour", "dossier"], labevents: ["Biologie du laboratoire", "toutes les analyses : glycémie, HbA1c, rein, lipides", "fiole"],
+  prescriptions: ["Prescriptions", "médicaments prescrits, codes NDC", "pilule"], chartevents: ["Feuille de réanimation", "5 items sur 1 318 : glycémie capillaire, 2 glycémies, poids, taille", "courbe"],
+  emar: ["Administrations en service (eMAR)", "insulines, antidiabétiques, resucrage : ce qui a été donné", "seringue"],
+  emar_detail: ["Détail des administrations (eMAR)", "insuline : produit scanné au lit, dose, schéma (échelle, dose fixe, perfusion)", "barres"], inputevents: ["Perfusions de réanimation", "insuline intraveineuse, nutrition", "perfusion"],
+  pharmacy: ["Pharmacie", "une colonne utile : la fréquence, pour « si besoin »", "horloge"], omr: ["Mesures de consultation", "poids, taille, IMC, pression artérielle", "balance"],
+  transfers: ["Mouvements", "les passages aux urgences sans hospitalisation", "fleches"] };
+const ENTIERES = ["patients", "admissions", "icustays", "services", "diagnoses_icd", "labevents", "prescriptions"];
+const ECARTEES = [["Dictionnaires de codes", "remplacés par les vocabulaires standard&nbsp;; seul <code>d_items</code> est gardé, pour nommer les items de réanimation", ["d_icd_diagnoses", "d_icd_procedures", "d_hcpcs", "d_labitems"], "livre",
+    "Les libellés viennent des vocabulaires standard d'OMOP (Athena), les mêmes dans tous les entrepôts."],
+  ["Facturation", "groupes et actes facturés", ["drgcodes", "hcpcsevents"], "recu", "Codes de facturation américains&nbsp;: aucune des questions ne porte sur la facturation."],
+  ["Hors sujet", "actes, microbiologie, diurèse, dates et ingrédients des perfusions", ["procedures_icd", "microbiologyevents", "outputevents", "procedureevents", "datetimeevents", "ingredientevents"], "interdit",
+    "Aucune des treize questions ne s'en sert."],
+  ["Doublons", "saisie des ordonnances", ["poe", "poe_detail"], "doublon", "Les ordonnances de médicaments sont déjà dans <code>prescriptions</code>, gardée."],
+  ["Identifiants", "soignants et prescripteurs", ["provider", "caregiver"], "badge", "Des identifiants de soignants&nbsp;: inutiles aux questions, et à ne pas diffuser."]];
+const DESC_ECARTEE = { d_icd_diagnoses: "libellés des codes de diagnostic CIM-9 et CIM-10", d_icd_procedures: "libellés des codes d'actes CIM-9 et CIM-10-PCS", d_hcpcs: "libellés des codes HCPCS (actes et fournitures facturés)",
+  d_labitems: "libellés des analyses du laboratoire", drgcodes: "groupes de séjours (DRG) pour la facturation", hcpcsevents: "actes facturés, codés en HCPCS", procedures_icd: "actes codés en CIM-9 et CIM-10-PCS",
+  microbiologyevents: "cultures et antibiogrammes", outputevents: "sorties de liquides en réanimation : diurèse, drains", procedureevents: "actes de réanimation : cathéters, ventilation, imagerie",
+  datetimeevents: "dates et heures saisies en réanimation", ingredientevents: "ingrédients des perfusions : eau, calories, électrolytes", poe: "saisie des ordonnances par les prescripteurs",
+  poe_detail: "détail de la saisie des ordonnances", provider: "identifiants des prescripteurs", caregiver: "identifiants des soignants de réanimation" };
+const ICO_SRC = { personne: '<circle cx="12" cy="8" r="3.4"/><path d="M5.2 20c.9-3.7 3.5-5.8 6.8-5.8s5.9 2.1 6.8 5.8"/>',
+  hopital: '<rect x="4.5" y="4" width="15" height="16.5" rx="2"/><path d="M12 7.5v5M9.5 10h5M9.5 20.5V17h5v3.5"/>',
+  moniteur: '<rect x="3.5" y="4.5" width="17" height="12.5" rx="2"/><path d="M6.5 11h2.6l1.6-3.2 2.6 6.2 1.6-3h2.6"/><path d="M9 20.5h6M12 17v3.5"/>',
+  etages: '<path d="m12 3.8 8.2 4.3-8.2 4.3-8.2-4.3Z"/><path d="m3.8 12.2 8.2 4.3 8.2-4.3"/><path d="m3.8 16.1 8.2 4.3 8.2-4.3"/>',
+  dossier: '<rect x="5.5" y="4.5" width="13" height="16" rx="2"/><path d="M9.5 4.5v-1h5v1"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>',
+  fiole: '<path d="M9.5 3.5h5M10.5 3.5V9l-5.6 9.4A1.6 1.6 0 0 0 6.3 21h11.4a1.6 1.6 0 0 0 1.4-2.6L13.5 9V3.5"/><path d="M7.6 15.5h8.8"/>',
+  pilule: '<rect x="2.8" y="8.6" width="18.4" height="6.8" rx="3.4" transform="rotate(-45 12 12)"/><path d="m9.6 9.6 4.8 4.8"/>',
+  courbe: '<path d="M3.5 20h17"/><path d="m5 15.5 4.5-5 3.5 3 6.5-7"/><circle cx="19.5" cy="6.5" r="1.2" fill="currentColor"/>',
+  seringue: '<path d="m14.5 3.5 6 6"/><path d="m17.5 6.5-9.8 9.8-3-3 9.8-9.8"/><path d="m7.7 16.3-3.7 3.7"/><path d="m9.5 11.5 1.5 1.5M12 9l1.5 1.5"/>',
+  barres: '<path d="M4.5 6v12M7 6v12M8.6 6v12M11.5 6v12M14 6v12M15.6 6v12M18.8 6v12"/>',
+  perfusion: '<path d="M8 3.5h8v7.5a4 4 0 0 1-8 0Z"/><path d="M8 7h8"/><path d="M12 15v2.2c0 2.1 1.4 3.3 3.6 3.3H18"/>',
+  horloge: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  balance: '<rect x="4" y="4.5" width="16" height="16" rx="4"/><path d="M8.3 10.2a5.2 5.2 0 0 1 7.4 0"/><path d="m12 10.6 1.4-2"/>',
+  fleches: '<path d="M4 8.5h14.5L15 5"/><path d="M20 15.5H5.5L9 19"/>',
+  livre: '<path d="M5 5.5A2 2 0 0 1 7 3.5h11.5v14H7a2 2 0 0 0-2 2Z"/><path d="M5 19.5a2 2 0 0 0 2 2h11.5v-4"/><path d="M9 8h6"/>',
+  recu: '<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3Z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>',
+  interdit: '<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>',
+  doublon: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
+  badge: '<rect x="3.5" y="5" width="17" height="14" rx="2.2"/><circle cx="9" cy="11" r="2.1"/><path d="M6 16.3c.6-1.6 1.6-2.4 3-2.4s2.4.8 3 2.4M14.5 10h3.5M14.5 13.3h3.5"/>',
+  base: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>',
+  code: '<path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15"/>' };
+const icoSrc = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO_SRC[k]}</svg>`;
+const SCAN_COL = {"patients":[["subject_id",100,100],["gender",100,2,[["M",57],["F",43]]],["anchor_age",100,50],["anchor_year",100,62],["anchor_year_group",100,2,[["2014 - 2016",57],["2011 - 2013",43]]],["dod",31,32]],"admissions":[["subject_id",100,100],["hadm_id",100,275],["admittime",100,275],["dischtime",100,275],["deathtime",5,16],["admission_type",100,9,[["EW EMER.",104],["OBSERVATION ADMIT",45],["URGENT",38],["EU OBSERVATION",30]]],["admit_provider_id",100,170],["admission_location",100,10,[["EMERGENCY ROOM",134],["PHYSICIAN REFERRAL",63],["TRANSFER FROM HOSPITAL",43],["CLINIC REFERRAL",10]]],["discharge_location",85,11,[["HOME HEALTH CARE",76],["HOME",72],["SKILLED NURSING FACILITY",36],["DIED",15]]],["insurance",100,3,[["Other",149],["Medicare",104],["Medicaid",22]]],["language",100,2,[["ENGLISH",255],["?",20]]],["marital_status",96,5,[["SINGLE",110],["MARRIED",72],["WIDOWED",54],["DIVORCED",27]]],["race",100,14],["edregtime",66,182],["edouttime",66,182],["hospital_expire_flag",100,2,[["0",260],["1",15]]]],"icustays":[["subject_id",100,100],["hadm_id",100,128],["stay_id",100,140],["first_careunit",100,9,[["Surgical Intensive Care Unit (SICU)",29],["Medical Intensive Care Unit (MICU)",29],["Cardiac Vascular Intensive Care Unit (CVICU)",25],["Medical/Surgical Intensive Care Unit (MICU/SICU)",23]]],["last_careunit",100,9,[["Medical Intensive Care Unit (MICU)",31],["Surgical Intensive Care Unit (SICU)",28],["Medical/Surgical Intensive Care Unit (MICU/SICU)",25],["Cardiac Vascular Intensive Care Unit (CVICU)",23]]],["intime",100,140],["outtime",100,140],["los",100,140]],"services":[["subject_id",100,100],["hadm_id",100,275],["transfertime",100,319],["prev_service",14,11,[["CMED",14],["MED",12]]],["curr_service",100,13]],"diagnoses_icd":[["subject_id",100,100],["hadm_id",100,275],["seq_num",100,39],["icd_code",100,1472],["icd_version",100,2,[["10",2313],["9",2193]]]],"labevents":[["labevent_id",100,107727],["subject_id",100,100],["hadm_id",74,253],["specimen_id",100,11122],["itemid",100,498],["order_provider_id",16,152],["charttime",100,5864],["storetime",99,14574],["value",91,3108],["valuenum",88,3033],["valueuom",87,51],["ref_range_lower",83,96],["ref_range_upper",83,135],["flag",37,2,[["abnormal",40275]]],["priority",91,3,[["STAT",57164],["ROUTINE",41234]]],["comments",17,737]],"prescriptions":[["subject_id",100,100],["hadm_id",100,250],["pharmacy_id",100,15225],["poe_id",99,13390],["poe_seq",99,2337],["order_provider_id",99,1017],["starttime",100,6799],["stoptime",100,4974],["drug_type",100,3,[["MAIN",14391],["BASE",3677],["ADDITIVE",19]]],["drug",100,631],["formulary_drug_cd",100,938],["gsn",86,830],["ndc",100,1251],["prod_strength",100,663],["form_rx",0,4,[["TAB",9]]],["dose_val_rx",100,243],["dose_unit_rx",100,37],["form_val_disp",100,228],["form_unit_disp",100,38],["doses_per_24_hrs",59,10,[["1",6523],["2",1776],["3",1365],["0",541]]],["route",100,35]],"chartevents":[["subject_id",100,100],["hadm_id",100,128],["stay_id",100,140],["caregiver_id",96,693],["charttime",100,36303],["storetime",100,53752],["itemid",100,1318],["value",100,4243],["valuenum",38,2459],["valueuom",24,44],["warning",100,3,[["0",653111],["1",14592]]]],"emar":[["subject_id",100,65],["hadm_id",97,182],["emar_id",100,35835],["emar_seq",100,3918],["poe_id",100,7966],["pharmacy_id",82,6377],["enter_provider_id",8,177],["charttime",100,18540],["medication",96,471],["event_txt",99,44],["scheduletime",100,18535],["storetime",100,17702]],"emar_detail":[["subject_id",100,65],["emar_id",100,35835],["emar_seq",100,3918],["parent_field_ordinal",50,13],["administration_type",50,21],["pharmacy_id",48,6413],["barcode_type",48,6,[["if",29162],["iv",5085],["bc",371],["tpn",62]]],["reason_for_no_barcode",2,44],["complete_dose_not_given",21,3,[["No",14697],["Yes",73]]],["dose_due",47,254],["dose_due_unit",49,51],["dose_given",45,144],["dose_given_unit",46,42],["will_remainder_of_dose_be_given",26,3,[["No",18308],["Yes",344]]],["product_amount_given",42,109],["product_unit",43,29],["product_code",48,644],["product_description",40,668],["product_description_other",4,45],["prior_infusion_rate",2,100],["infusion_rate",3,109],["infusion_rate_adjustment",4,8,[["No Change in Rate",1161],["See Flowsheet for Titration",972],["Initial Rate",425],["Rate Changed",145]]],["infusion_rate_adjustment_amount",0,10,[["150",30],["100",27],["200",9]]],["infusion_rate_unit",4,12,[["mL/hr",1095],["mcg/kg/min",488],["units/hr",432],["mcg/hr",383]]],["route",15,6,[["PO",10348],["NG",241],["SC",14],["IM",7]]],["infusion_complete",1,3,[["Y",260],["N",131]]],["completion_interval",0,16],["new_iv_bag_hung",1,2,[["Y",460]]],["continued_infusion_in_other_location",0,2,[["Y",14]]],["restart_interval",0,7,[["PRN",97],["within 1 hour",23],["within 4 hours",7]]],["side",0,4,[["Right",80],["Left",69],["Center",30]]],["site",0,42],["non_formulary_visual_verification",0,2,[["Y",108]]]],"inputevents":[["subject_id",100,99],["hadm_id",100,127],["stay_id",100,138],["caregiver_id",100,397],["starttime",100,11793],["endtime",100,12230],["storetime",100,9514],["itemid",100,159],["amount",100,9469],["amountuom",100,9,[["ml",10676],["mg",4907],["dose",1868],["units",1120]]],["rate",54,7646],["rateuom",54,11,[["mL/hour",6747],["mcg/kg/min",2585],["units/hour",496],["mcg/hour",439]]],["orderid",100,13948],["linkorderid",100,10799],["ordercategoryname",100,15],["secondaryordercategoryname",69,5,[["02-Fluids (Crystalloids)",11166],["Additive (Crystalloid)",2538],["Additives (EN)",397],["Additives (PN)",43]]],["ordercomponenttypedescription",100,3,[["Main order parameter",13948],["Mixed solution",5583],["Additives                                         Ampoule                                           ",873]]],["ordercategorydescription",100,5,[["Continuous Med",8582],["Drug Push",5811],["Continuous IV",3325],["Bolus",2601]]],["patientweight",100,116],["totalamount",84,174],["totalamountuom",84,2,[["ml",17092]]],["isopenbag",100,2,[["0",20401]]],["continueinnextdept",100,1,[["0",20404]]],["statusdescription",100,5,[["FinishedRunning",13080],["ChangeDose/Rate",5543],["Stopped",982],["Paused",787]]],["originalamount",100,6247],["originalrate",100,4199]],"pharmacy":[["subject_id",100,100],["hadm_id",100,250],["pharmacy_id",100,15306],["poe_id",99,13471],["starttime",100,6856],["stoptime",99,4977],["medication",93,584],["proc_type",100,6,[["Unit Dose",11530],["IV Piggyback",2759],["IV Large Volume",918],["TPN",81]]],["status",100,5,[["Discontinued",6764],["Discontinued via patient discharge",4940],["Expired",1916],["Inactive (Due to a change order)",1678]]],["entertime",100,8440],["verifiedtime",100,8437],["route",99,35],["frequency",99,86],["disp_sched",58,165],["infusion_type",7,5,[["C",615],["B",324],["N",93]]],["sliding_scale",13,3,[["Y",1477],["N",563]]],["lockout_interval",2,7,[["6",239],["10",5]]],["basal_rate",2,10,[["0",243]]],["one_hr_max",0,14],["doses_per_24_hrs",61,10,[["1",5633],["2",1541],["3",1164],["0",468]]],["duration",26,62],["duration_interval",99,6,[["Ongoing",11210],["Doses",3275],["Hours",524],["Days",207]]],["expiration_value",85,7,[["36",7045],["365",5953],["24",10]]],["expiration_unit",99,4,[["Hours",7061],["Days",5953],["Enter on Label",2190]]],["expirationdate",0,1],["dispensation",99,12,[["Omnicell",10703],["Floor Stock Item",1316],["Distribution-Floor Stock",962],["OmniCell",661]]],["fill_quantity",0,1]],"omr":[["subject_id",100,79],["chartdate",100,945],["seq_num",100,27],["result_name",100,8,[["Weight (Lbs)",941],["Blood Pressure",866],["BMI (kg/m2)",773],["Height (Inches)",378]]],["result_value",100,1427]],"transfers":[["subject_id",100,100],["hadm_id",95,276],["transfer_id",100,1190],["eventtype",100,4,[["transfer",404],["admit",275],["discharge",275],["ED",236]]],["careunit",77,32],["intime",100,1190],["outtime",77,916]]};
+const ITEMS_SRC = { chartevents: "Feuille de réanimation", emar: "Administrations (eMAR)", inputevents: "Perfusions de réanimation", labevents: "Laboratoire" };
+const RAISON_COL = { race: "origine ethnique : écartée par minimisation (RGPD)", los: "durée : se recalcule depuis l'entrée et la sortie", hospital_expire_flag: "décès à l'hôpital : déjà donné par deathtime",
+  prev_service: "service précédent : se déduit de l'ordre des passages", scheduletime: "heure prévue : on garde l'heure réelle", value: "valeur en texte : la valeur numérique est gardée",
+  "transfers.hadm_id": "sert au filtre : seulement les passages sans hospitalisation", "transfers.eventtype": "sert au filtre : seulement les urgences (ED)",
+  "emar.event_txt": "sert au filtre : seulement les administrations effectives", "pharmacy.pharmacy_id": "clé : relie la fréquence à sa prescription",
+  "prescriptions.formulary_drug_cd": "code produit : sert à typer l'insuline de l'eMAR", "chartevents.valueuom": "unité : fixée par l'item (mg/dL, kg, cm)" };
+const raisonCol = (t, c, plein) => RAISON_COL[`${t}.${c}`] ?? RAISON_COL[c]
+  ?? (/(^|_)provider_id$|^caregiver_id$/.test(c) ? "identifiant de soignant : inutile, et à ne pas diffuser"
+  : /^(subject_id|hadm_id|stay_id|emar_id|emar_seq|poe_id|poe_seq|pharmacy_id|specimen_id|labevent_id|transfer_id|orderid|linkorderid|seq_num|parent_field_ordinal)$/.test(c) ? "clé de MIMIC : relie les tables, pas reprise telle quelle"
+  : /^(storetime|entertime|verifiedtime)$/.test(c) ? "heure de saisie : on garde l'heure du soin"
+  : plein < 2 ? "vide, ou presque, dans la démo" : "hors des questions du thème");
 
 function sources() {
-  const V = Object.fromEntries(D.volumetrie.map(v => [v[1], v])), ordre = Object.keys(SOURCES);
-  const entiere = ordre.filter(t => V[t][5] === "tout"), partie = ordre.filter(t => V[t][5] !== "tout"), ec = D.volumetrie.filter(v => v[5] === "écartée");
-  const ligne = (t, mini) => { const v = V[t], [lib, quoi] = SOURCES[t];
-    return `<li><div class="src-t"><b>${lib}</b><code>${t}</code></div><span class="petit">${quoi}</span>
-      ${mini ? `<div class="src-mini"><i><em style="width:${Math.max(1.5, 100 * v[6] / v[2])}%"></em></i><span>${fr.format(v[6])} lignes sur ${fr.format(v[2])}</span></div>` : `<span class="src-n">${fr.format(v[2])} lignes</span>`}</li>`; };
-  const utiles = somme(D.volumetrie.filter(v => v[5] !== "écartée"), v => v[6]), total = somme(D.volumetrie, v => v[2]);
-  $("#sources").innerHTML = `<div class="carte src" style="--c:var(--e1)"><h3>Gardées entières <span class="n">${entiere.length}</span></h3><p class="note">Chaque ligne sert&nbsp;: tous les patients, tous les séjours, toute la biologie.</p><ul>${entiere.map(t => ligne(t)).join("")}</ul></div>
-    <div class="carte src" style="--c:var(--e1)"><h3>Gardées en partie <span class="n">${partie.length}</span></h3><p class="note">Seulement les lignes ou les colonnes du thème.</p><ul>${partie.map(t => ligne(t, true)).join("")}</ul></div>
-    <div class="carte src" style="--c:#9aa1ad"><h3>Écartées <span class="n">${ec.length}</span></h3><p class="note">Aucune question n'en a besoin.</p><ul>${ECARTEES.map(([lib, quoi, t]) =>
-      `<li><div class="src-t"><b>${lib}</b></div><span class="petit">${quoi}</span><div class="src-codes">${t.map(x => `<code>${x}</code>`).join(" ")}</div></li>`).join("")}</ul>
-      <p class="src-total"><b>${fr.format(utiles)}</b> lignes utiles sur ${fr.format(total)}</p></div>`;
+  const V = Object.fromEntries(D.volumetrie.map(v => [v[1], v])), ord = Object.keys(SOURCES), ent = ord.filter(t => ENTIERES.includes(t)), par = ord.filter(t => !ENTIERES.includes(t));
+  const ec = D.volumetrie.filter(v => v[5] === "écartée"), total = somme(D.volumetrie, v => v[2]), utiles = somme(D.volumetrie.filter(v => v[5] !== "écartée"), v => v[6]);
+  const tuiles = [...ent.map(t => [t, "t-ent"]), ...par.map(t => [t, "t-par"]), ["d_items", "t-dic"], ...ECARTEES.flatMap(g => g[2]).map(t => [t, "t-ec"])]
+    .map(([t, c], k) => `<i class="${c}" style="--k:${k}" title="${t} · ${fr.format(V[t][2])} lignes"></i>`).join("");
+  const puce = (t, mini) => { const v = V[t], [lib, quoi, ic] = SOURCES[t];
+    return `<button type="button" class="src-b" data-src="${t}"><span class="src-i">${icoSrc(ic)}</span><span class="src-c"><span class="src-t"><b>${lib}</b><code>${t}</code></span><span class="petit">${quoi}</span>
+      ${mini ? `<span class="src-mini"><i><em style="width:${Math.max(1.5, 100 * v[6] / v[2])}%"></em></i><span>${fr.format(v[6])} lignes sur ${fr.format(v[2])}</span></span>` : `<span class="src-n">${fr.format(v[2])} lignes</span>`}</span><span class="src-go" aria-hidden="true">→</span></button>`; };
+  const branche = (cls, n, titre, def, corps) => `<div class="src-br ${cls}"><div class="src-bt"><span class="n">${n}</span><div><b>${titre}</b><span>${def}</span></div></div><div class="src-l">${corps}</div></div>`;
+  const ligneSql = (code, cls, lib) => `<span class="ss-l"><code>${code}</code><em class="${cls}">${lib}</em></span>`;
+  $("#src-flux").innerHTML = `<div class="src-mimic">
+      <div class="sm-g"><span class="sm-ico">${icoSrc("base")}</span><div><span class="surtitre">La source</span><h3>MIMIC-IV Clinical Database Demo&nbsp;2.2</h3>
+        <p>Beth Israel Deaconess Medical Center, hôpital universitaire de Boston · PhysioNet, licence ODbL · patients désidentifiés, dates décalées</p></div></div>
+      <div class="sm-chiffres"><div><b>${D.volumetrie.length}</b><span>tables</span></div><div><b>${fr.format(V.patients[2])}</b><span>patients</span></div><div><b>${fr.format(V.admissions[2])}</b><span>hospitalisations</span></div>
+        <div><b>${(total / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</b><span>million de lignes</span></div></div>
+      <div class="sm-tuiles" role="img" aria-label="Les ${D.volumetrie.length} tables de MIMIC selon leur sort">${tuiles}</div>
+      <div class="sm-leg"><span><i class="t-ent"></i>gardées entières</span><span><i class="t-par"></i>gardées en partie</span><span><i class="t-dic"></i>dictionnaire</span><span><i class="t-ec"></i>écartées</span></div></div>
+    <div class="src-fl" aria-hidden="true"></div>
+    <button type="button" class="src-sql" id="src-sql"><span class="ss-tete"><span class="ss-ico">${icoSrc("code")}</span><span class="ss-tt"><b>Notre requête SQL</b><small><code>sql/01_brut.sql</code> · l'extraction, première étape de l'ETL</small></span><span class="ss-ouvrir">Lire la requête →</span></span>
+      ${ligneSql(coloreSql("patients AS FROM read_csv(…)"), "t-ent", "toutes les lignes")}
+      ${ligneSql(coloreSql("pharmacy AS SELECT pharmacy_id, frequency FROM read_csv(…)"), "t-par", "colonnes du thème")}
+      ${ligneSql(coloreSql("chartevents AS FROM read_csv(…) WHERE itemid IN (…)"), "t-par", "lignes du thème")}
+      ${ligneSql(`<span class="ss-com">-- les ${ec.length} autres tables ne sont jamais lues</span>`, "t-ec", "écartées")}</button>
+    <div class="src-arbre">
+      ${branche("b-ent", ent.length, "Gardées entières", "toutes les lignes", ent.map(t => puce(t)).join("") + `<button type="button" class="src-b src-dic" data-src="d_items"><span class="src-i">${icoSrc("livre")}</span><span class="src-c"><span class="src-t"><b>+ le dictionnaire des items</b><code>d_items</code></span><span class="petit">gardé pour nommer les items de réanimation</span></span><span class="src-go" aria-hidden="true">→</span></button>`)}
+      ${branche("b-par", par.length, "Gardées en partie", "seulement les lignes ou les colonnes du thème", par.map(t => puce(t, true)).join(""))}
+      ${branche("b-ec", ec.length, "Écartées", "aucune question n'en a besoin", ECARTEES.map(([lib, quoi, tt, ic]) => `<div class="src-grp"><div class="src-gt"><span class="src-i">${icoSrc(ic)}</span><div><b>${lib}</b><span class="petit">${quoi}</span></div></div>
+        <div class="src-codes">${tt.map(x => `<button type="button" data-src="${x}"><code>${x}</code><small>${fr.format(V[x][2])}</small></button>`).join("")}</div></div>`).join(""))}
+    </div>
+    <p class="src-total"><b>${fr.format(utiles)}</b> lignes utiles sur ${fr.format(total)}, soit ${pct(utiles, total)} de la source</p>`;
+  $("#src-flux").querySelectorAll("[data-src]").forEach(b => b.onclick = () => ouvrirSource(b.dataset.src, b));
+  $("#src-sql").onclick = e => ouvrirRequete(e.currentTarget);
+}
+
+let tsRetour = null;
+function ouvrirTs(html, el) {
+  tsRetour = el ?? null;
+  $("#ts").innerHTML = html;
+  $("#tiroir-src").hidden = false;
+  document.body.classList.add("tiroir-ouvert");
+  $("#tiroir-src .tiroir-panneau").scrollTop = 0;
+  $("#tiroir-src .tiroir-x").focus();
+}
+function fermerTs() {
+  if ($("#tiroir-src").hidden) return;
+  $("#tiroir-src").hidden = true;
+  document.body.classList.remove("tiroir-ouvert");
+  tsRetour?.focus?.();
+  tsRetour = null;
+}
+const lignesSql = t => t.split("\n").map(l => `<span class="l">${coloreSql(l) || " "}</span>`).join("");
+const fenetreSql = (nom, t) => `<div class="sql-fen"><div class="sf-tete"><code>${nom}</code><span>${t.split("\n").length} lignes · DuckDB</span></div><pre class="sf-code">${lignesSql(t)}</pre></div>`;
+const tableItems = L => {
+  const fams = [...new Set(L.map(x => x.fam))];
+  return `<div class="tableau"><table class="ts-items"><thead><tr><th>Item</th><th class="num">Valeurs dans la démo</th><th>Décision</th><th>Raison</th></tr></thead><tbody>${fams.map(f =>
+    `${fams.length > 1 ? `<tr class="fam"><td colspan="4">${f}</td></tr>` : ""}${L.filter(x => x.fam === f).map(x => `<tr class="${x.garde ? "oui" : "non"}"><td>${echapper(x.lib)}${x.code && x.code !== x.lib ? ` <code>${echapper(x.code)}</code>` : ""}</td>
+      <td class="num">${fr.format(x.n)}</td><td><span class="dec ${x.garde ? "oui" : "non"}">${x.garde ? "gardé" : "écarté"}</span></td><td>${x.raison}</td></tr>`).join("")}`).join("")}</tbody></table></div>`;
+};
+function itemsDe(t, V) {
+  if (ITEMS_SRC[t]) return D.selection.filter(x => x[0] === ITEMS_SRC[t]).map(([, fam, code, lib, n, garde, raison]) => ({ fam, code, lib, n, garde, raison: echapper(raison ?? "") }));
+  if (t === "omr") {
+    const R = { "Weight (Lbs)": "poids : converti en kilogrammes", "Blood Pressure": "pression artérielle : « 120/80 » découpée en systolique et diastolique", "BMI (kg/m2)": "IMC, repris tel quel", "Height (Inches)": "taille : convertie en centimètres" };
+    const g = SCAN_COL.omr.find(c => c[0] === "result_name"), vus = (g[3] || []).filter(([v]) => R[v]);
+    return [...vus.map(([v, n]) => ({ fam: "Mesure", lib: v, n, garde: true, raison: R[v] })),
+      { fam: "Mesure", lib: `${g[2] - vus.length} autres mesures`, n: V.omr[2] - V.omr[6], garde: false, raison: "aucune question n'en a besoin" }];
+  }
+  if (t === "transfers") {
+    const n = Object.fromEntries((SCAN_COL.transfers.find(c => c[0] === "eventtype")[3] || []).map(([v, x]) => [v, x])), k = V.transfers[6];
+    return [["ED", "sans hospitalisation", k, true, "passage aux urgences sans hospitalisation : une visite à part"], ["ED", "suivi d'une hospitalisation", n.ED - k, false, "déjà dans admissions (arrivée aux urgences)"],
+      ["admit", "entrée", n.admit, false, "déjà dans admissions"], ["discharge", "sortie", n.discharge, false, "déjà dans admissions"], ["transfer", "changement d'unité", n.transfer, false, "les services et la réanimation suffisent"]]
+      .map(([code, lib, x, garde, raison]) => ({ fam: "Mouvement", lib: `${code} · ${lib}`, n: x, garde, raison }));
+  }
+  return [];
+}
+function ouvrirSource(t, el) {
+  const V = Object.fromEntries(D.volumetrie.map(v => [v[1], v])), v = V[t];
+  if (!v) return;
+  const grp = ECARTEES.find(g => g[2].includes(t));
+  const kpi = l => `<div class="ts-kpi">${l.map(([b, s]) => `<div><b>${String(b).replace(/\u202f/g, "\u00a0")}</b><span>${s}</span></div>`).join("")}</div>`;
+  const tete = (sur, cls, titre, ic, sous, k) => `<header class="ts-tete ${cls}"><span class="surtitre">${sur}</span><h2 id="ts-titre"><span class="src-i">${icoSrc(ic)}</span>${titre}<code>${t}</code></h2><p>${sous}</p>${k}</header>`;
+  const patients = v[4] == null ? "—" : `${v[4]}&nbsp;%`;
+  if (grp) {
+    ouvrirTs(tete("Source · écartée", "c-ec", DESC_ECARTEE[t][0].toUpperCase() + DESC_ECARTEE[t].slice(1), grp[3], `Groupe «&nbsp;${grp[0]}&nbsp;» : ${grp[1]}`,
+      kpi([[fr.format(v[2]), "lignes dans la démo"], [v[3], "colonnes"], [patients, "des patients présents dans la table"], ["0", "ligne chargée"]]))
+      + `<section class="ts-sec"><h3>Pourquoi elle est écartée</h3><p>${grp[4]}</p><p class="petit">Absente de la requête d'extraction, elle n'est jamais lue par l'ETL&nbsp;; le scan WhiteRabbit, lui, ne porte que sur les 14 tables gardées.</p></section>`, el);
+    return;
+  }
+  if (t === "d_items") {
+    ouvrirTs(tete("Source · dictionnaire gardé", "c-dic", "Dictionnaire des items de réanimation", "livre", "Le nom de chaque item de la feuille de réanimation et des perfusions",
+      kpi([[fr.format(v[2]), "items décrits"], [v[3], "colonnes"], ["0", "ligne dans OMOP"]]))
+      + `<section class="ts-sec"><h3>Pourquoi il est gardé</h3><p>Il donne le libellé des items de <code>chartevents</code> et <code>inputevents</code> («&nbsp;Glucose finger stick&nbsp;», «&nbsp;Insulin - Regular&nbsp;»)&nbsp;: c'est dans ce dictionnaire qu'on cherche les items du thème, puis qu'on aligne les produits. Il sert à la transformation et n'entre pas lui-même dans les tables d'OMOP.</p></section>`, el);
+    return;
+  }
+  const [lib, quoi, ic] = SOURCES[t], entiere = ENTIERES.includes(t), R = D.riah.filter(r => r[0] === `${t}.csv`), cols = SCAN_COL[t] || [];
+  const rep = {}; R.filter(r => r[2]).forEach(([, c, fs, fc, l]) => (rep[fs] ??= []).push([c, fc, l]));
+  const reprises = cols.filter(c => rep[c[0]]), non = cols.filter(c => !rep[c[0]]), parRaison = {};
+  non.forEach(c => (parRaison[raisonCol(t, c[0], c[1])] ??= []).push(c));
+  const items = itemsDe(t, V), regles = R.filter(r => !r[2]), cibles = [...new Set(R.map(r => r[1].toUpperCase()))], ng = items.filter(x => x.garde).length;
+  const vals = c => entiere && c[3] ? `<span class="ts-vals">${c[3].map(([x, n]) => `${echapper(x)}&nbsp;: ${fr.format(n)}`).join(" · ")}</span>` : "";
+  ouvrirTs(tete(`Source · ${entiere ? "gardée entière" : "gardée en partie"}`, entiere ? "c-ent" : "c-par", lib, ic, quoi,
+      kpi([[entiere ? fr.format(v[2]) : `${fr.format(v[6])}`, entiere ? "lignes, toutes gardées" : `lignes gardées sur ${fr.format(v[2])}`], [`${reprises.length}`, `colonnes reprises sur ${cols.length}`],
+        [patients, "des patients présents dans la table"], [cibles.length, `table${cibles.length > 1 ? "s" : ""} OMOP : ${cibles.join(", ")}`]]))
+    + (regles.length ? `<section class="ts-sec"><h3>Ce qui entre dans l'entrepôt</h3><ul class="ts-regles">${regles.map(([, c, , , l]) => `<li><code>${c.toUpperCase()}</code><span>${echapper(l)}</span></li>`).join("")}</ul></section>` : "")
+    + (items.length ? `<section class="ts-sec"><h3>${t === "labevents" ? "La glycémie parmi les analyses" : t === "transfers" ? "Les mouvements" : t === "omr" ? "Les mesures" : "Les items"}
+        <small>${items.length} candidats · ${ng} gardé${ng > 1 ? "s" : ""}${t === "labevents" ? " · les autres analyses restent chargées, avec leur concept LOINC" : ""}</small></h3>${tableItems(items)}</section>` : "")
+    + (t === "emar" ? `<section class="ts-sec"><h3>Les statuts d'administration de l'insuline<small>seuls ceux d'une dose réellement donnée sont gardés</small></h3>${tableItems(D.auto.emar.map(([st, n, ok]) =>
+        ({ fam: "Statut", lib: st.trim(), n, garde: !!ok, raison: STATUTS_EMAR[st.trim()] ?? "" })))}</section>` : "")
+    + `<section class="ts-sec"><h3>Les colonnes<small>scan WhiteRabbit de la démo</small></h3><div class="ts-cols">
+        <div><h4>Reprises dans OMOP <span>${reprises.length}</span></h4><ul class="ts-rep">${reprises.map(c => { const r = rep[c[0]], regle = r.map(x => x[2]).find(Boolean);
+          return `<li><div class="c-l"><code>${c[0]}</code><span class="ts-rempli">remplie à ${c[1]}&nbsp;%</span></div><div class="ts-vers">${[...new Set(r.map(([tb, ch]) => `${tb}.${ch}`))].map(x => `<code>${x}</code>`).join(" ")}</div>
+            ${regle ? `<small>${echapper(regle)}</small>` : ""}${vals(c)}</li>`; }).join("")}</ul></div>
+        <div><h4>Non reprises <span>${non.length}</span></h4><div class="ts-non">${Object.entries(parRaison).map(([r, l]) => `<div><b>${r}</b>${l.map(c => `<code title="remplie à ${c[1]} %">${c[0]}</code>`).join("")}</div>`).join("") || '<p class="petit">Aucune.</p>'}</div></div>
+      </div></section>
+      <p class="ts-lien"><a href="#carte/2" data-fermer-src>Voir comment ses colonnes passent dans OMOP, à l'étape 2 →</a></p>`, el);
+  $("#ts .ts-lien a").onclick = () => fermerTs();
+}
+function ouvrirRequete(el) {
+  const sql = D.code.find(c => c[0] === "01_brut.sql")?.[1] ?? "", ec = D.volumetrie.filter(v => v[5] === "écartée").length;
+  ouvrirTs(`<header class="ts-tete c-ent"><span class="surtitre">Sources · la requête d'extraction</span><h2 id="ts-titre"><span class="src-i">${icoSrc("code")}</span>Notre requête SQL<code>sql/01_brut.sql</code></h2>
+      <p>Première étape de l'ETL&nbsp;: elle copie dans la zone d'alimentation les ${Object.keys(SOURCES).length} tables utiles et le dictionnaire <code>d_items</code>. Les ${ec} autres tables de MIMIC ne sont jamais lues.</p></header>
+    <div class="ts-leg"><div><em class="t-ent">entière</em><code>${coloreSql("AS FROM read_csv(…)")}</code><span>toutes les lignes, toutes les colonnes</span></div>
+      <div><em class="t-par">en partie</em><code>${coloreSql("AS SELECT pharmacy_id, frequency")}</code><span>seulement les colonnes utiles</span></div>
+      <div><em class="t-par">en partie</em><code>${coloreSql("WHERE itemid IN (…)")}</code><span>seulement les lignes du thème</span></div>
+      <div><em class="t-ec">écartée</em><code>—</code><span>absente de la requête</span></div></div>
+    ${fenetreSql("sql/01_brut.sql", sql)}
+    <p class="note"><code>admissions</code> est gardée entière, sans sa colonne <code>race</code> (origine ethnique), écartée par minimisation. <code>emar</code>, <code>inputevents</code> et <code>omr</code> sont copiées entières ici&nbsp;; seules leurs lignes du thème sont chargées à l'étape 2.</p>`, el);
+}
+function itemsChoisis() {
+  const L = D.selection, g = L.filter(x => x[5]).length, vides = L.filter(x => !x[4]).length;
+  $("#items-choix").innerHTML = `<div class="it-flux">
+      <div class="it-e"><span class="it-n">1</span><b>Chercher</b><p>Dans les dictionnaires de MIMIC, tout ce qui touche au thème</p><div class="it-mots">${["gluc", "dextrose", "weight", "height", "insulin", "glucagon", "metformin", "glipi…"].map(m => `<code>${m}</code>`).join("")}</div></div>
+      <i class="it-fl" aria-hidden="true"></i>
+      <div class="it-e"><span class="it-n">2</span><b>Compter</b><p>Les valeurs de chaque item dans la démo</p><div class="it-ch"><b>${L.length}</b> candidats, dont <b>${vides}</b> sans aucune valeur</div></div>
+      <i class="it-fl" aria-hidden="true"></i>
+      <div class="it-e"><span class="it-n">3</span><b>Trancher</b><p>Garder ou écarter, avec la raison</p><div class="it-ch"><b>${g}</b> gardés · <b>${L.length - g}</b> écartés</div></div></div>
+    ${D.requete_items ? fenetreSql("outils/selection_items.sql", D.requete_items) : ""}`;
 }
 
 let alDomaine = "biologie", alStatut = null, alOhdsi = false;
@@ -1245,7 +1413,7 @@ function entrer(k, el) {
 
 const rejouer = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 function carte(n) {
-  if (!carteFaite) { scene(); sources(); selectionItems(); vocabulaires(); fichiersSql(); outilsOhdsi(); schema(); detailEtl(); voies(); coucheFlux(); qualite(); interrogation(); indicateursSql(); architecture(); carteFaite = true; }
+  if (!carteFaite) { scene(); sources(); itemsChoisis(); selectionItems(); vocabulaires(); fichiersSql(); outilsOhdsi(); schema(); detailEtl(); voies(); coucheFlux(); qualite(); interrogation(); indicateursSql(); architecture(); carteFaite = true; }
   const k = PARTIES_E[n] ? +n : 0, avant = partieE, sc = $("#e-scene"), de = $("#e-detail");
   partieE = k;
   sc.hidden = !!k; de.hidden = !k; $("#e-entete").hidden = !!k;
@@ -1712,7 +1880,10 @@ function router() {
   $("#fiche").addEventListener("pointerdown", e => { x0 = e.pointerType === "mouse" || e.target.closest("#fig-frise") ? null : [e.clientX, e.clientY]; });
   $("#fiche").addEventListener("pointerup", e => { if (!x0 || !dossier) return; const dx = e.clientX - x0[0], dy = e.clientY - x0[1]; x0 = null;
     if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) allerSejour(dossier.i - Math.sign(dx)); });
-  addEventListener("hashchange", () => { fermerPatient(); router(); });
+  addEventListener("keydown", e => { if ($("#tiroir-src").hidden) return; if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); fermerTs(); }
+    else if (["ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home"].includes(e.key)) e.stopImmediatePropagation(); }, true);
+  document.querySelectorAll("#tiroir-src [data-fermer-src]").forEach(b => b.onclick = fermerTs);
+  addEventListener("hashchange", () => { fermerPatient(); fermerTs(); router(); });
   let attente;
   addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(() => { rendues.clear(); router(); }, 250); });
   router();
