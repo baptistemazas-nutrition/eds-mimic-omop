@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261211-v12">
+<link rel="stylesheet" href="style.css?v=20261211-v13">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317305c'/%3E%3Cpath d='M20 8.5 30 14.25V25.75L20 31.5 10 25.75V14.25Z' fill='none' stroke='%238cc8ef' stroke-width='2'/%3E%3Cg fill='%23e3f0fa'%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='30' cy='14.25' r='3'/%3E%3Ccircle cx='30' cy='25.75' r='3'/%3E%3Ccircle cx='20' cy='31.5' r='3'/%3E%3Ccircle cx='10' cy='25.75' r='3'/%3E%3Ccircle cx='10' cy='14.25' r='3'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.5' fill='%23ff7a45'/%3E%3C/svg%3E">
 <script src="lib/vega.min.js"></script>
 <script src="lib/vega-lite.min.js"></script>
@@ -208,36 +208,25 @@
   <div class="e-detail" id="e-detail" hidden>
     <nav class="e-fil" id="e-fil" aria-label="Étapes de l'entrepôt"></nav>
     <div class="e-partie" data-e="1" hidden>
-      <div class="e-tete" style="--c:var(--e1)"><span class="n-num">1</span><div><h2>Sources&nbsp;: 14 tables de MIMIC-IV sur 31</h2><p>Une table n'entre que si une question en a besoin&nbsp;: c'est la minimisation. Chaque table s'ouvre d'un clic, avec ce qui a été gardé, ce qui a été écarté, et pourquoi.</p></div></div>
+      <div class="e-tete" style="--c:var(--e1)"><span class="n-num">1</span><div><h2>Sources</h2></div></div>
       <div class="src-flux" id="src-flux"></div>
-      <h3 class="e-h3"><span>?</span>Comment les items ont été choisis&nbsp;?</h3>
-      <div id="items-choix"></div>
-      <div class="grille g2" id="selection"></div>
     </div>
     <div class="e-partie" data-e="2" hidden>
-      <div class="e-tete" style="--c:var(--e2)"><span class="n-num">2</span><div><h2>Transformation et alignement</h2><p>Dans la zone d'alimentation, chaque table de MIMIC est mise au format OMOP et chaque code reçoit un concept standard&nbsp;; puis le résultat, pseudonymisé, est chargé dans la zone de recherche.</p></div></div>
-      <div class="carte omop-fhir"><b>Pourquoi OMOP plutôt que FHIR&nbsp;?</b><ul>
-        <li><b>FHIR transporte le dossier d'un patient</b> d'un logiciel à l'autre, au moment du soin&nbsp;; il n'impose ni une base à interroger, ni un vocabulaire unique.</li>
-        <li><b>OMOP est une base d'analyse</b>&nbsp;: les mêmes tables et les mêmes concepts standard partout, avec leurs hiérarchies pour compter «&nbsp;tous les diabètes&nbsp;» en une requête.</li>
-        <li><b>Nos questions portent sur des populations, après coup</b>&nbsp;: c'est le terrain d'OMOP. Une alerte pendant le séjour serait celui de FHIR.</li></ul></div>
-      <h3 class="e-h3"><span>a</span>L'ETL&nbsp;: extraire, transformer, charger</h3>
-      <div class="etl3">
-        <div class="etl-c"><div class="etl-t"><span class="etl-l">E</span><b>Extraire</b></div><p>Les 14 tables utiles de MIMIC sont copiées telles quelles dans la zone d'alimentation, avec leurs identifiants d'origine.</p><small><code>01_brut.sql</code> → <code>alim.brut</code></small></div>
-        <i class="etl-fl"></i>
-        <div class="etl-c"><div class="etl-t"><span class="etl-l">T</span><b>Transformer</b></div><p>Chaque code reçoit un concept standard, chaque ligne prend la forme d'OMOP, chaque patient un pseudonyme&nbsp;; doublons retirés, unités converties.</p><small>fichiers <code>02</code> à <code>40</code> → <code>alim.etl</code></small></div>
-        <i class="etl-fl"></i>
-        <div class="etl-c"><div class="etl-t"><span class="etl-l">L</span><b>Charger</b></div><p>Les lignes transformées, pseudonymisées, sont écrites dans les tables OMOP de la zone de recherche&nbsp;: les identifiants n'y entrent jamais.</p><small><code>INSERT INTO omop.…</code> → <code>entrepot.duckdb</code></small></div>
-      </div>
-      <p class="note etl-qui"><b>Qui fait quoi&nbsp;?</b> Le script R <code>construire.R</code>, lancé depuis RStudio, lit les 16 fichiers SQL dans l'ordre de leur numéro, et DuckDB les exécute, en moins d'une minute. Rabbit-in-a-Hat documente ces règles, sans les exécuter.</p>
-      <h3 class="e-h4">Les 16 fichiers SQL&nbsp;: ce que chacun lit, écrit et charge</h3>
-      <div class="sql16 carte" id="sql16"></div>
-      <h3 class="e-h3"><span>b</span>Des tables de MIMIC aux tables d'OMOP&nbsp;: les outils d'OHDSI</h3>
-      <div class="grille g3 oh3" id="outils-ohdsi"></div>
-      <p class="note e-aide">La carte de Rabbit-in-a-Hat, interactive&nbsp;: 10 des 39 tables d'OMOP CDM 5.4 sont remplies, celles dont nos données ont besoin. Cliquez une table&nbsp;: ses liens s'allument. Cliquez-la une seconde fois pour entrer dans ses champs.</p>
-      <div id="t-schema"><div class="carte schema" id="schema"></div><div class="carte bloc-m de" id="detail-etl"></div></div>
+      <div class="e-tete" style="--c:var(--e2)"><span class="n-num">2</span><div><h2>Transformation et alignement</h2></div></div>
+      <nav class="e2-plan" id="e2-plan" aria-label="Les cinq temps de l'étape"></nav>
+      <h3 class="e-h3" id="e2-s1"><span>1</span>Le modèle&nbsp;: pourquoi OMOP plutôt que FHIR&nbsp;?</h3>
+      <div class="of2" id="omop-fhir"></div>
+      <h3 class="e-h3" id="e2-s2"><span>2</span>Profiler la source avec WhiteRabbit</h3>
+      <div id="wr"></div>
+      <h3 class="e-h3" id="e2-s3"><span>3</span>Écrire les règles avec Rabbit-in-a-Hat</h3>
+      <div id="riah-chaine"></div>
+      <h4 class="e2-h4">Qui va où&nbsp;? <span>cliquez une table</span></h4>
+      <div id="t-schema"><div class="carte schema" id="schema"></div></div>
       <div class="carte t-champs" id="t-champs" hidden></div>
-      <h3 class="e-h3"><span>c</span>Les codes traduits en concepts standard&nbsp;: trois voies, dans l'ordre</h3>
-      <div class="voies3" id="voies"></div>
+      <h3 class="e-h3" id="e2-s4"><span>4</span>Choisir les termes à standardiser</h3>
+      <div id="termes"></div>
+      <h3 class="e-h3" id="e2-s5"><span>5</span>Les aligner sur les vocabulaires standard</h3>
+      <div id="aligner"></div>
       <div class="carte bloc-m voie-detail" id="voie-detail" hidden></div>
       <div class="carte bloc-m vocab" id="vocabulaires"></div>
     </div>
@@ -329,7 +318,7 @@
   <button id="s-suiv" aria-label="Étape suivante">→</button>
   <i class="s-prog"><em id="s-prog"></em></i>
 </div>
-<script src="donnees.js?v=20261211-v12"></script>
-<script src="app.js?v=20261211-v12"></script>
+<script src="donnees.js?v=20261211-v13"></script>
+<script src="app.js?v=20261211-v13"></script>
 </body>
 </html>
