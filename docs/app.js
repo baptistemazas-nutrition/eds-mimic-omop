@@ -1780,14 +1780,12 @@ const STATUT_COURT = { valide: "aligné à la main", repris_ohdsi: "repris d'OHD
 
 const PAGES = { accueil, indicateurs, explorer, services, carte, conclusion, apropos };
 const ALIAS = { demarche: "carte", glycemie: "indicateurs", diabete: "indicateurs", revoir: "indicateurs", audit: "indicateurs", dossier: "indicateurs" };
-const ETAPES = [["accueil", null, "Introduction · le diabète à l'hôpital"], ["accueil", "a-usages", "Introduction · à quoi sert l'entrepôt"],
-  ["carte/1", null, "1 · Les sources"], ["carte", null, "L'entrepôt · le schéma et la zone d'alimentation"],
-  ["carte/2", null, "2 · Transformation et alignement"], ["carte/moteur", null, "Le moteur · construire.R, DuckDB et 16 fichiers SQL"], ["carte/3", null, "3 · La couche diabète"], ["carte/4", null, "4 · La qualité"],
-  ["indicateurs/hypo", "ind-tete", "Sécurité · les hypoglycémies de niveau 2"],
-  ["indicateurs/hyper", "ind-tete", "Qualité · les hyperglycémies"], ["indicateurs/depistage", "ind-tete", "Dépistage · le diabète méconnu"],
-  ["indicateurs/diabete", "ind-tete", "Suivi · le diabète au long cours"], ["indicateurs/hypo/qui", "qui", "Le site · qui appeler, et le suivi"],
-  ["indicateurs/hypo/qui/Pa37bdc49024d7de0/2", null, "Le site · le séjour d'un patient"], ["explorer/recherche", null, "Recherche · l'explorateur"],
-  ["conclusion", null, "Conclusion"]];
+const ETAPES = [["accueil", null, "Baptiste · Accueil : le diabète à l'hôpital"], ["carte", null, "Baptiste · L'entrepôt, des sources au site"],
+  ["carte/1", null, "Baptiste · Les sources"], ["carte/2", "e2-s1", "Baptiste · OMOP plutôt que FHIR"], ["carte/2", "e2-s2", "Baptiste · Profiler la source avec WhiteRabbit"],
+  ["carte/2", "e2-s3", "Alan · Les règles avec Rabbit-in-a-Hat"], ["carte/2", "e2-s4", "Alan · Standardiser et aligner"],
+  ["carte/moteur", null, "Ella · Le moteur : construire.R, DuckDB et 16 fichiers SQL"], ["carte/3", null, "Ella · La couche diabète"], ["carte/4", null, "Ella · La qualité"],
+  ["indicateurs/hypo", "ind-tete", "Baptiste · Les indicateurs de suivi"], ["indicateurs/diabete", "ind-std", "Baptiste · Ce que change la standardisation"],
+  ["explorer/recherche", null, "Baptiste · L'explorateur"], ["conclusion", null, "Baptiste · Conclusion"]];
 let etape = 0, ancreAttente = null, debutPresentation = 0, chrono, pageAvant = null;
 const presente = () => document.body.classList.contains("projection");
 
