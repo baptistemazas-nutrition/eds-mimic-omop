@@ -1281,12 +1281,14 @@ function scene() {
     2: [`<b>${D.alignes.length}</b> termes locaux revus`, "OMOP CDM 5.4 · pseudonymes HMAC", "Transformation"],
     3: [`<b>${D.couche.length - 1}</b> tables`, `${n.ensembles} ensembles de concepts, base des 13 indicateurs`],
     4: [`<b>${D.qualite.length}</b> contrôles`, "à chaque construction, puis le Data Quality Dashboard d'OHDSI"],
-    5: [`<b>13</b> indicateurs`, "et un explorateur, en SQL"], 6: [`<b>Îlot</b>`, "page web statique (GitHub Pages)"] };
+    6: [`<b>Îlot</b>`, "page web statique (GitHub Pages)"] };
+  const n5 = (cls = "") => `<div class="e-noeud n5 n5-liens${cls}" style="--c:var(--e5);--d:550ms"><span class="n-tete"><span class="n-num">5</span><span class="n-titre">Interrogation</span></span>
+    <a class="n5-l" href="#indicateurs"><b>13</b> indicateurs<span>→</span></a><a class="n5-l" href="#explorer">un explorateur<span>→</span></a></div>`;
   const lin = `<div class="e-lin">
     <div class="l-cadre"><button type="button" class="mo-tete mo-sql">DuckDB <small><code>construire.R</code> enchaîne 16 fichiers SQL</small><span class="mo-go">Voir →</span></button></div>
     <div class="l-zone l-alim"><div class="l-z-tete">${ICONE.cadenas}<b>Zone d'alimentation</b><small>identifiante, jamais diffusée</small></div></div>
     <div class="l-zone l-rech"><div class="l-z-tete">${ICONE.loupe}<b>Zone de recherche</b><small>pseudonymisée, celle qu'on interroge</small></div></div>
-    ${Object.entries(LIN).map(([k, [big, sous, t]]) => noeud(+k, `<span class="n-big">${big}</span><span class="n-sous">${sous}</span>`, t, ` c${k}`)).join("")}
+    ${Object.entries(LIN).map(([k, [big, sous, t]]) => noeud(+k, `<span class="n-big">${big}</span><span class="n-sous">${sous}</span>`, t, ` c${k}`)).join("")}${n5(" c5")}
     ${[1, 2, 3, 4, 5].map(i => `<div class="e-flux f${i}"><i></i></div>`).join("")}
   </div>`;
   const flux = (v, cls = "") => `<div class="e-flux${v ? " v" : ""} ${cls}"><i></i></div>`;
@@ -1304,7 +1306,7 @@ function scene() {
           ${flux(false)}
           ${noeud(4, `<span class="n-big"><b>${D.qualite.length}</b> contrôles</span><span class="n-sous">à chaque construction&nbsp;: conformité, complétude, plausibilité (Kahn), y compris face à la source&nbsp;; puis le Data Quality Dashboard d'OHDSI</span>`)}
           ${flux(false)}
-          ${noeud(5, `<span class="n-big"><b>13</b> indicateurs de suivi</span><span class="n-sous">et un explorateur, en SQL</span>`)}
+          ${n5()}
         </div>
       </div>
     </div>
@@ -1313,8 +1315,8 @@ function scene() {
       ${noeud(6, `<span class="n-big"><b>Îlot</b></span><span class="n-sous">page web statique (GitHub Pages)</span>`)}
     </div>
   </div>${lin}`;
-  $("#e-scene").querySelectorAll(".e-noeud").forEach(b => b.onclick = () => entrer(+b.dataset.e, b));
-  $("#e-scene").querySelectorAll(".mo-sql").forEach(b => b.onclick = () => ouvrirSql16(b));
+  $("#e-scene").querySelectorAll("button.e-noeud").forEach(b => b.onclick = () => entrer(+b.dataset.e, b));
+  $("#e-scene").querySelectorAll(".mo-sql").forEach(b => b.onclick = () => entrer("moteur", b));
   caler(); document.fonts?.ready.then(caler);
 }
 
@@ -1345,15 +1347,17 @@ function entrer(k, el) {
 
 const rejouer = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 function carte(n) {
-  if (!carteFaite) { scene(); sources(); etape2(); whiteRabbit(); chaineRiah(); schema(); champsTable(); voies(); coucheFlux(); qualite(); interrogation(); indicateursSql(); architecture(); carteFaite = true; }
-  const k = PARTIES_E[n] ? +n : 0, avant = partieE, sc = $("#e-scene"), de = $("#e-detail");
+  if (!carteFaite) { scene(); sources(); etape2(); whiteRabbit(); chaineRiah(); schema(); champsTable(); voies(); coucheFlux(); qualite(); moteur(); architecture(); carteFaite = true; }
+  if (n === "5") { location.replace("#indicateurs"); return; }
+  const k = n === "moteur" ? 7 : PARTIES_E[n] ? +n : 0, avant = partieE, sc = $("#e-scene"), de = $("#e-detail");
   partieE = k;
   sc.hidden = !!k; de.hidden = !k; $("#e-entete").hidden = !!k;
   sc.classList.remove("zoom");
   if (k) {
     document.querySelectorAll(".e-partie").forEach(p => p.hidden = +p.dataset.e !== k);
-    $("#e-fil").innerHTML = `<button type="button" class="e-retour">← Le schéma de l'entrepôt</button><div class="e-puces">${Object.entries(PARTIES_E).map(([i, [t]]) =>
-      `<a href="#carte/${i}" style="--c:var(--e${i})"${+i === k ? ' aria-current="true"' : ""}><span>${i}</span>${t}</a>`).join("")}</div>`;
+    const P = Object.entries(PARTIES_E), puces = [...P.slice(0, 2), ["7", ["Le moteur"]], ...P.slice(2)];
+    $("#e-fil").innerHTML = `<button type="button" class="e-retour">← Le schéma de l'entrepôt</button><div class="e-puces">${puces.map(([i, [t]]) =>
+      `<a href="${i === "5" ? "#indicateurs" : i === "7" ? "#carte/moteur" : `#carte/${i}`}" style="--c:${i === "7" ? "var(--encre)" : `var(--e${i})`}"${+i === k ? ' aria-current="true"' : ""}><span>${i === "7" ? "⚙" : i}</span>${t}${i === "5" ? " ↗" : ""}</a>`).join("")}</div>`;
     $("#e-fil .e-retour").onclick = () => { location.hash = "#carte"; };
     rejouer(de, "entree");
     if (avant !== k) scrollTo(0, 0);
@@ -1563,36 +1567,56 @@ function qualite() {
     <p class="petit q2-note">Un «&nbsp;?&nbsp;» ouvre l'explication&nbsp;: la valeur attendue, d'où vient le seuil, et pourquoi on n'atteint pas 100&nbsp;% le cas échéant. Ces contrôles vérifient la forme (la «&nbsp;vérification&nbsp;» de Kahn)&nbsp;: un concept existe, est standard, porte le bon nom. Ils ne prouvent pas qu'un alignement est juste&nbsp;: la justesse se vérifie par la relecture, par les valeurs de chaque concept, et par le même indicateur calculé sur les codes de MIMIC et sur l'entrepôt (encadré de chaque famille d'indicateurs).</p>` + dqdCarte();
 }
 
-function interrogation() {
-  const nI = Object.values(NB_IND).reduce((a, b) => a + b, 0), dia = S.filter(estDiabetique).length;
-  const carteI = (sur, titre, lignes, lien, txt) => `<div class="carte interro-c"><span class="surtitre">${sur}</span><h3>${titre}</h3><ol class="interro-l">${lignes.map(l => `<li>${l}</li>`).join("")}</ol><a class="interro-a" href="${lien}">${txt} →</a></div>`;
-  $("#interro").innerHTML = carteI("Les questions du diabétologue", `${nI} indicateurs de suivi, en deux axes`, [
-      "<b>Définis d'avance</b>, d'après l'ADA, la HAS et KDIGO&nbsp;: un numérateur, un dénominateur, une fenêtre de temps (l'heure, 6&nbsp;heures, 3 mois, l'année).",
-      "<b>Calculés sur la couche diabète</b> (étape 3), donc sur les concepts standard&nbsp;: une ligne par séjour, qui porte toutes les règles.",
-      `<b>Pour tout l'hôpital, par service ou par caractéristique</b>&nbsp;: ${S.length} séjours, dont ${dia} de patients diabétiques, avec l'écart attendu du hasard.`,
-      "<b>De l'agrégat au patient</b>&nbsp;: un clic donne les patients concernés, leur dossier et le service à appeler."], "#indicateurs/hypo", "Ouvrir les indicateurs")
-    + carteI("Les questions de chacun", "Un explorateur pour composer sa requête", [
-      "<b>Des critères en six groupes</b>&nbsp;: le patient, le séjour, la glycémie, l'HbA1c, le traitement, les complications et comorbidités.",
-      "<b>La réponse tout de suite</b>&nbsp;: combien de séjours et de patients, l'attrition critère par critère, puis la liste.",
-      "<b>La première étape d'une recherche</b>&nbsp;: compter les patients éligibles, comme Cohort360 sur l'entrepôt de l'AP-HP.",
-      "<b>Les mêmes données</b> que les indicateurs&nbsp;: deux portes sur la même table des séjours."], "#explorer", "Ouvrir l'explorateur");
-}
 
 function architecture() {
-  const B = [["entrepot.duckdb", "Zone de recherche", "pseudonymisée&nbsp;: OMOP et couche diabète"], ["exporter.R", "Requêtes SQL", "une ligne par séjour, les frises, les agrégats"],
-    ["donnees.json", "Les données du site", `${Math.round(JSON.stringify(D).length / 1000)}&nbsp;ko, aucun identifiant d'origine`], ["index.html · app.js · Vega-Lite", "La page", "calcule et dessine dans le navigateur"],
-    ["GitHub Pages", "La publication", "site statique, sans serveur ni base en ligne"]];
-  const C6 = [["Statique, sans serveur", "rien à maintenir ni à attaquer, aucune base en ligne&nbsp;; la page s'ouvre même sans connexion, par un double clic sur <code>docs/index.html</code>."],
-    ["Exporter, pas interroger", "seuls les séjours pseudonymisés et les agrégats utiles quittent l'entrepôt&nbsp;: c'est la minimisation, appliquée au site."],
-    ["Lisible de bout en bout", "HTML, CSS et JavaScript sans cadre logiciel&nbsp;; graphiques en Vega-Lite, une grammaire déclarative, copiée dans le dépôt."],
-    ["Les mêmes chiffres partout", "le rapport, les diapositives et le site lisent les mêmes sorties de l'entrepôt."],
-    ["Pensé pour l'équipe", `mode «&nbsp;Présenter&nbsp;» (une étape par diapositive), couleurs lisibles par les daltoniens (Okabe-Ito), version mobile, effectifs de ${MASQUE} masqués dans les agrégats.`],
-    ["Rien n'est envoyé", "les contacts et les alertes traitées restent dans le navigateur (stockage local)."],
-    ["Pourquoi pas ATLAS&nbsp;?", "l'outil d'OHDSI demande un serveur Java (WebAPI) et une base comme PostgreSQL, pas DuckDB, et sert des chercheurs qui construisent des cohortes. Nous voulions un outil pour les cliniciens, en français, sans installation&nbsp;; ATLAS reste l'étape suivante."],
-    ["Et en vrai&nbsp;?", "derrière l'authentification de l'entrepôt, avec les listes de patients réservées à l'équipe habilitée, comme Cohort360 à l'AP-HP&nbsp;; pour la recherche, seulement des agrégats."]];
-  $("#archi").innerHTML = `<div class="archi-ch">${B.map(([f, t, d], i) => `${i ? '<i class="archi-fl" aria-hidden="true"></i>' : ""}<div class="archi-b"><code>${f}</code><b>${t}</b><span>${d}</span></div>`).join("")}</div>
-    <div class="archi-g">${C6.map(([t, d]) => `<div><b>${t}</b><span>${d}</span></div>`).join("")}</div>
-    <p class="petit">Reproduire&nbsp;: <code>Rscript construire.R</code> (l'entrepôt), puis <code>Rscript exporter.R</code> (les données du site)&nbsp;; GitHub Pages publie le dossier <code>docs/</code> à chaque dépôt.</p>`;
+  const B = [["base", "L'entrepôt", "<code>entrepot.duckdb</code>"], ["code", "Les requêtes", "<code>exporter.R</code>"], ["doc", "Les données du site", `${Math.round(JSON.stringify(D).length / 1000)}&nbsp;ko, sans identifiant d'origine`], ["moniteur", "La page", "dans le navigateur, sur GitHub Pages"]];
+  const T = [["Sans serveur", "rien à maintenir, rien à attaquer"], ["Minimisation", "seuls des séjours pseudonymisés et des agrégats sortent"], ["Les mêmes chiffres", "dans le rapport, les diapositives et le site"], ["Pour l'équipe", "mode Présenter, couleurs lisibles par les daltoniens, mobile"]];
+  $("#archi").innerHTML = `<div class="ar-ch">${B.map(([ic, t, d], i) => `${i ? '<i class="ar-fl" aria-hidden="true"></i>' : ""}<div class="ar-b"><span class="ar-i">${icoSrc(ic)}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
+    <div class="ar-g">${T.map(([t, d]) => `<div><b>${t}</b><span>${d}</span></div>`).join("")}</div>`;
+}
+const MO_PHASES = [["Préparer", "e5", ["00"]], ["Extraire", "e1", ["01"]], ["Aligner", "e2", ["02"]], ["Transformer et charger", "e2", ["10", "11", "20", "21", "22", "23", "24", "25", "30"]], ["Vocabulaire", "e2", ["40"]], ["Couche diabète", "e3", ["50", "51"]], ["Qualité", "e4", ["90"]]];
+let moFichier = null;
+function moteur() {
+  const titre = n => (ROLE_SQL[n]?.[1] ?? n).replace(/ → .*/, "");
+  $("#moteur").innerHTML = `<div class="mo-acteurs">
+      <div class="mo-a"><span class="mo-i">${icoSrc("moniteur")}</span><b>RStudio</b><small>on lance un seul script</small></div><i class="mo-f"><span>lance</span></i>
+      <div class="mo-a"><span class="mo-i">${icoSrc("code")}</span><b><code>construire.R</code></b><small>R orchestre&nbsp;: les ${D.code.length} fichiers SQL, dans l'ordre</small></div><i class="mo-f"><span>un par un</span></i>
+      <div class="mo-a mo-duck"><span class="mo-i">${icoSrc("base")}</span><b>DuckDB</b><small>exécute chaque fichier et écrit l'entrepôt</small></div></div>
+    <div class="mo-chaine">${MO_PHASES.map(([ph, c, L], i) => `<div class="mo-ph${L.length > 3 ? " large" : ""}" style="--c:var(--${c})"><span class="mo-ph-t"><em>${i + 1}</em>${ph}</span>
+      <div class="mo-fs">${L.map(n => `<button type="button" class="mo-fc${moFichier === n ? " on" : ""}" data-n="${n}"><code>${n}</code><span>${titre(n)}</span></button>`).join("")}</div></div>`).join('<i class="mo-ph-fl" aria-hidden="true"></i>')}</div>
+    <div class="mo-zoom">
+      <div class="mo-z"><h4><code>02</code> Aligner, à chaque lancement</h4>
+        <div class="mo-al"><div class="mo-al-in"><span><code>alignements/*.csv</code> nos ${D.alignes.length} termes</span><span>la table OHDSI de MIMIC-IV</span><span>Athena&nbsp;: chaque cible retrouvée</span></div><i class="mo-f"></i><span class="mo-al-out"><b>Une table de correspondance</b><small>code source → concept standard</small></span></div></div>
+      <div class="mo-z"><h4><code>20</code> à <code>25</code> Quel concept pour chaque code&nbsp;?</h4>
+        <div class="mo-cas"><span class="c1">«&nbsp;Maps to&nbsp;» d'Athena<small>CIM-9, CIM-10, NDC</small></span><em>sinon</em><span class="c2">nos alignements</span><em>sinon</em><span class="c3">la table OHDSI</span><em>sinon</em><span class="c0">concept 0<small>le code reste dans la ligne</small></span></div>
+        <p class="mo-sqlx"><code>${coloreSql("coalesce(a.concept_id_cible, o.concept_id, 0)")}</code><small><code>21_mesures.sql</code>&nbsp;: nos alignements, puis OHDSI, sinon 0</small></p></div></div>
+    <div class="mo-pied"><span>Une commande reconstruit tout l'entrepôt, à l'identique, en une demi-minute.</span><button type="button" class="mo-repro" id="mo-repro">Reproduire l'entrepôt chez moi →</button></div>`;
+  $("#moteur").querySelectorAll(".mo-fc").forEach(b => b.onclick = () => { moFichier = moFichier === b.dataset.n ? null : b.dataset.n; moteur(); moteurDetail(true); });
+  $("#mo-repro").onclick = e => ouvrirReproduire(e.currentTarget);
+}
+function moteurDetail(aller) {
+  const el = $("#mo-detail");
+  if (!moFichier) { el.hidden = true; el.innerHTML = ""; return; }
+  const [f, t] = D.code.find(([x]) => x.startsWith(moFichier)), { src, lit, ecrit } = tablesSql(t), [ph, titre, role] = ROLE_SQL[moFichier] ?? ["", f, () => ""];
+  const puces = l => (l.length > 8 ? l.slice(0, 8) : l).map(x => `<code>${x}</code>`).join("") + (l.length > 8 ? `<small>+${l.length - 8}</small>` : "");
+  el.innerHTML = `<button type="button" class="cf-x" aria-label="Fermer le fichier">×</button><span class="surtitre">${ph}</span><h3><code>${moFichier}</code> ${titre}</h3><p class="mo-role">${role()}</p>
+    <div class="mo-io">${src.length || lit.length ? `<div><em>lit</em>${puces([...src, ...lit])}</div>` : ""}${ecrit.length ? `<div><em>écrit</em>${puces(ecrit)}</div>` : ""}</div>
+    ${fenetreSql(`sql/${f}`, t)}`;
+  el.hidden = false;
+  el.querySelector(".cf-x").onclick = () => { moFichier = null; moteur(); moteurDetail(); $("#moteur").scrollIntoView({ behavior: "smooth", block: "start" }); };
+  if (aller) { rejouer(el, "entree"); el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+}
+function ouvrirReproduire(el) {
+  const R = "https://github.com/baptistemazas-nutrition/eds-mimic-omop", cmd = 'Sys.setenv(MIMIC = "…/mimic-iv-clinical-database-demo-2.2", ATHENA = "…/vocabulaires-athena")\nsource("construire.R")';
+  ouvrirTs(`<header class="ts-tete c-e2"><span class="surtitre">Le moteur</span><h2 id="ts-titre"><span class="src-i">${icoSrc("base")}</span>Reproduire l'entrepôt chez moi</h2>
+      <p>Quatre étapes, une commande. Au premier lancement, R installe les paquets qui manquent.</p></header>
+    <ol class="rp">
+      <li><b>Le code</b><span>le dépôt public, sans aucune donnée</span><a class="rp-b" href="${R}/archive/refs/heads/main.zip">Télécharger le dépôt (zip)</a></li>
+      <li><b>Les données</b><span>MIMIC-IV Clinical Database Demo 2.2, en accès libre (licence ODbL)</span><a class="rp-b" href="https://physionet.org/content/mimic-iv-demo/2.2/" target="_blank" rel="noopener">PhysioNet →</a></li>
+      <li><b>Les vocabulaires</b><span>compte gratuit&nbsp;; cocher SNOMED, LOINC, RxNorm, NDC, ICD9CM, ICD10CM, UCUM et ATC</span><a class="rp-b" href="https://athena.ohdsi.org/" target="_blank" rel="noopener">Athena →</a></li>
+      <li><b>Lancer</b><span>ouvrir <code>eds-mimic-omop.Rproj</code> dans RStudio, indiquer les deux dossiers, puis&nbsp;:</span><pre class="rp-c"><code>${echapper(cmd)}</code></pre><button type="button" class="rp-b" id="rp-copie">Copier la commande</button></li></ol>
+    <p class="rp-res">En une demi-minute&nbsp;: <code>sorties/entrepot.duckdb</code>, sa fiche d'identité et les ${D.qualite.length} contrôles qualité. La clé de pseudonymisation est créée sur place, hors du dépôt.</p>`, el);
+  $("#rp-copie").onclick = e => navigator.clipboard?.writeText(cmd).then(() => { e.target.textContent = "Commande copiée ✓"; }, () => {});
 }
 
 function services() {
@@ -1659,16 +1683,6 @@ const tablesSql = t => {
 const coloreSql = t => echapper(t).replace(/('(?:[^']|'')*')|\b(WITH|SELECT|FROM|WHERE|LEFT JOIN|JOIN|ON|USING|GROUP BY|ORDER BY|UNION ALL|INSERT INTO|CREATE TABLE|CREATE TEMP TABLE|CREATE SCHEMA|CREATE VIEW|AS|CASE|WHEN|THEN|ELSE|END|AND|OR|NOT|IN|IS|NULL|DISTINCT|BY NAME|FILTER|EXISTS|BETWEEN)\b/g,
   (m, s, k) => s ? `<i>${s}</i>` : `<b>${k}</b>`);
 const GH = "https://github.com/baptistemazas-nutrition/eds-mimic-omop/blob/main/";
-function ouvrirSql16(el) {
-  const F = D.code.map(([f, t]) => ({ f, n: f.slice(0, 2), t, ...tablesSql(t) })), court = l => l.length > 4 ? `${l.slice(0, 4).map(x => `<code>${x}</code>`).join("")}<small>+${l.length - 4}</small>` : l.map(x => `<code>${x}</code>`).join("");
-  let phase = "";
-  ouvrirTs(`<header class="ts-tete c-sql"><span class="surtitre">L'entrepôt · le moteur</span><h2 id="ts-titre"><span class="src-i">${icoSrc("code")}</span>16 fichiers SQL, dans l'ordre</h2>
-      <p><code>construire.R</code>, lancé depuis RStudio, lit les fichiers dans l'ordre de leur numéro&nbsp;; DuckDB les exécute, en moins d'une minute. Chaque lancement reconstruit tout l'entrepôt, à l'identique.</p></header>
-    <ol class="s16">${F.map(x => { const [ph, titre, role] = ROLE_SQL[x.n] ?? ["", x.f, () => ""], tete = ph !== phase ? `<li class="s16-ph" style="--c:var(--${PHASE_SQL[ph] ?? "e5"})">${ph}</li>` : ""; phase = ph;
-      return `${tete}<li class="s16-f" style="--c:var(--${PHASE_SQL[ph] ?? "e5"})"><span class="s16-n">${x.n}</span><div class="s16-c"><b>${titre}</b><p>${role()}</p>
-        <div class="s16-io">${x.src.length || x.lit.length ? `<span><em>lit</em>${court([...x.src, ...x.lit])}</span>` : ""}${x.ecrit.length ? `<span><em>écrit</em>${court(x.ecrit)}</span>` : ""}</div>
-        <details class="sql-code"><summary>Voir le code SQL · <code>sql/${x.f}</code></summary>${fenetreSql(`sql/${x.f}`, x.t)}</details></div></li>`; }).join("")}</ol>`, el);
-}
 
 function etape2() {
   $("#omop-fhir").innerHTML = `<div class="of-c of-omop"><div class="of-t"><b>OMOP</b><span>parce que…</span></div><ol>
@@ -1735,7 +1749,7 @@ function chaineRiah() {
       <a href="${GH}outils/rabbit-in-a-hat/ETL_eds_mimic_omop.pdf" target="_blank" rel="noopener"><span class="rv-ok">✓</span><span><b>Dans Rabbit-in-a-Hat</b><small>La spécification s'ouvre dans l'outil et donne le document PDF · PDF →</small></span></a>
       <button type="button" id="rv-sql" class="${v.ok === v.n ? "" : "ko"}"><span class="rv-ok">${v.ok === v.n ? "✓" : "!"}</span><span><b>Dans le SQL&nbsp;: ${v.ok} sur ${v.n}</b><small>Les 16 fichiers SQL, qui transforment les données, font chaque flèche de champ · voir →</small></span></button></div>`;
   $("#rc3-tsv").onclick = e => ouvrirTsv(e.currentTarget);
-  $("#rv-sql").onclick = e => ouvrirSql16(e.currentTarget);
+  $("#rv-sql").onclick = () => { location.hash = "#carte/moteur"; };
 }
 function ouvrirTsv(el) {
   const G = {};
@@ -1763,22 +1777,13 @@ const GROUPES_TERMES = [
   ["Services et origine", "etages", a => ["service", "race", "ethnie"].includes(a[0]),
     () => `${D.alignes.filter(a => a[0] === "service").length} services, ${fr.format(D.volumetrie.find(v => v[1] === "services")[2])} passages`, "le service est le lieu où l'on agit", "chaque indicateur, par service&nbsp;; l'origine&nbsp;: aucune requête"]];
 const STATUT_COURT = { valide: "aligné à la main", repris_ohdsi: "repris d'OHDSI", regroupement_local: "regroupé localement", non_aligne: "sans concept", ecarte: "écarté" };
-function indicateursSql() {
-  const R = Object.fromEntries(D.requetes.map(r => [r.id, r])), lignes = [...R.q1_axe1_glycemie.lignes, ...R.q2_axe2_diabete.lignes];
-  const site = ["hypo", "hyper", "depistage", "diabete"].flatMap(v => INDICATEURS[v].map(i => [i.num(S), i.den(S)]));
-  const ok = lignes.map((l, i) => +l[3] === site[i][0] && +l[4] === site[i][1]), n = ok.filter(Boolean).length;
-  $("#ind-sql").innerHTML = `<p class="ind-sql-bilan ${n === lignes.length ? "ok" : "ko"}"><b>${n} sur ${lignes.length}</b> indicateurs donnent exactement le même résultat en SQL et sur le site.</p>
-    <table class="ind-sql-t"><thead><tr><th>Famille</th><th>Indicateur</th><th>Parmi</th><th class="num">Requête SQL</th><th class="num">Site</th><th></th></tr></thead><tbody>${lignes.map(([fam, ind, parmi, a, b], i) =>
-      `<tr><td>${fam}</td><td><b>${ind}</b></td><td class="petit">${parmi}</td><td class="num">${eff(+a)} / ${eff(+b)}</td><td class="num">${eff(site[i][0])} / ${eff(site[i][1])}</td><td>${ok[i] ? "✓" : "✗"}</td></tr>`).join("")}</tbody></table>
-    ${["q1_axe1_glycemie", "q2_axe2_diabete", "q3_codes_mimic", "q4_hyperglycemie_terrain"].map(id => `<details class="sql-code"><summary><code>requetes/${id}.sql</code> · ${R[id].titre}</summary><pre>${coloreSql(R[id].sql)}</pre></details>`).join("")}`;
-}
 
 const PAGES = { accueil, indicateurs, explorer, services, carte, conclusion, apropos };
 const ALIAS = { demarche: "carte", glycemie: "indicateurs", diabete: "indicateurs", revoir: "indicateurs", audit: "indicateurs", dossier: "indicateurs" };
 const ETAPES = [["accueil", null, "Introduction · le diabète à l'hôpital"], ["accueil", "a-usages", "Introduction · à quoi sert l'entrepôt"],
   ["carte/1", null, "1 · Les sources"], ["carte", null, "L'entrepôt · le schéma et la zone d'alimentation"],
-  ["carte/2", null, "2 · Transformation et alignement"], ["carte/3", null, "3 · La couche diabète"], ["carte/4", null, "4 · La qualité"],
-  ["carte/5", null, "5 · L'interrogation"], ["indicateurs/hypo", "ind-tete", "Sécurité · les hypoglycémies de niveau 2"],
+  ["carte/2", null, "2 · Transformation et alignement"], ["carte/moteur", null, "Le moteur · construire.R, DuckDB et 16 fichiers SQL"], ["carte/3", null, "3 · La couche diabète"], ["carte/4", null, "4 · La qualité"],
+  ["indicateurs/hypo", "ind-tete", "Sécurité · les hypoglycémies de niveau 2"],
   ["indicateurs/hyper", "ind-tete", "Qualité · les hyperglycémies"], ["indicateurs/depistage", "ind-tete", "Dépistage · le diabète méconnu"],
   ["indicateurs/diabete", "ind-tete", "Suivi · le diabète au long cours"], ["indicateurs/hypo/qui", "qui", "Le site · qui appeler, et le suivi"],
   ["indicateurs/hypo/qui/Pa37bdc49024d7de0/2", null, "Le site · le séjour d'un patient"], ["explorer/recherche", null, "Recherche · l'explorateur"],
