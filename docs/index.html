@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261211-v20">
+<link rel="stylesheet" href="style.css?v=20261211-v21">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317305c'/%3E%3Cpath d='M20 8.5 30 14.25V25.75L20 31.5 10 25.75V14.25Z' fill='none' stroke='%238cc8ef' stroke-width='2'/%3E%3Cg fill='%23e3f0fa'%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='30' cy='14.25' r='3'/%3E%3Ccircle cx='30' cy='25.75' r='3'/%3E%3Ccircle cx='20' cy='31.5' r='3'/%3E%3Ccircle cx='10' cy='25.75' r='3'/%3E%3Ccircle cx='10' cy='14.25' r='3'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.5' fill='%23ff7a45'/%3E%3C/svg%3E">
 <script src="lib/vega.min.js"></script>
 <script src="lib/vega-lite.min.js"></script>
@@ -67,7 +67,8 @@
   </div>
   <div class="bloc-p ancre recit" id="a-pourquoi">
     <span class="surtitre">Pourquoi Îlot&nbsp;?</span>
-    <h2>Des recommandations claires, peu appliquées</h2>
+    <h2>Un enjeu pour l'hôpital et les praticiens</h2>
+    <p class="recit-sous">Des recommandations claires, peu appliquées.</p>
     <div class="recit-g" id="pourquoi"></div>
   </div>
   <div class="bloc ancre" id="a-usages">
@@ -213,7 +214,7 @@
     </div>
     <div class="e-partie" data-e="2" hidden>
       <div class="e-tete" style="--c:var(--e2)"><span class="n-num">2</span><div><h2>Transformation et alignement</h2></div></div>
-        <h3 class="e-h3" id="e2-s1"><span>1</span>Le modèle&nbsp;: pourquoi OMOP plutôt que FHIR&nbsp;?</h3>
+        <h3 class="e-h3" id="e2-s1"><span>1</span>Le modèle&nbsp;: OMOP CDM 5.4 plutôt que FHIR</h3>
       <div class="of2" id="omop-fhir"></div>
       <h3 class="e-h3" id="e2-s2"><span>2</span>Profiler la source avec WhiteRabbit</h3>
       <div id="wr"></div>
@@ -242,7 +243,7 @@
     <div class="e-partie" data-e="7" hidden>
       <div class="e-tete" style="--c:var(--encre)"><span class="n-num">⚙</span><div><h2>Le moteur&nbsp;: construire.R, DuckDB et 16 fichiers SQL</h2></div></div>
       <div id="moteur"></div>
-      <div class="carte bloc-m mo-detail" id="mo-detail" hidden></div>
+      <div class="mo-phase" id="mo-phase" hidden></div>
     </div>
   </div>
 </section>
@@ -311,7 +312,7 @@
   <button id="s-suiv" aria-label="Étape suivante">→</button>
   <i class="s-prog"><em id="s-prog"></em></i>
 </div>
-<script src="donnees.js?v=20261211-v20"></script>
-<script src="app.js?v=20261211-v20"></script>
+<script src="donnees.js?v=20261211-v21"></script>
+<script src="app.js?v=20261211-v21"></script>
 </body>
 </html>

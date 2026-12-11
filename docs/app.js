@@ -1285,7 +1285,7 @@ function scene() {
   const n5 = (cls = "") => `<div class="e-noeud n5 n5-liens${cls}" style="--c:var(--e5);--d:550ms"><span class="n-tete"><span class="n-num">5</span><span class="n-titre">Interrogation</span></span>
     <a class="n5-l" href="#indicateurs"><b>13</b> indicateurs<span>→</span></a><a class="n5-l" href="#explorer">un explorateur<span>→</span></a></div>`;
   const lin = `<div class="e-lin">
-    <div class="l-cadre"><button type="button" class="mo-tete mo-sql">DuckDB <small><code>construire.R</code> enchaîne 16 fichiers SQL</small><span class="mo-go">Voir →</span></button></div>
+    <div class="l-cadre"><button type="button" class="mo-tete mo-sql">DuckDB <small><code>construire.R</code> enchaîne 16 fichiers SQL</small><span class="mo-go">Entrer →</span></button></div>
     <div class="l-zone l-alim"><div class="l-z-tete">${ICONE.cadenas}<b>Zone d'alimentation</b><small>identifiante, jamais diffusée</small></div></div>
     <div class="l-zone l-rech"><div class="l-z-tete">${ICONE.loupe}<b>Zone de recherche</b><small>pseudonymisée, celle qu'on interroge</small></div></div>
     ${Object.entries(LIN).map(([k, [big, sous, t]]) => noeud(+k, `<span class="n-big">${big}</span><span class="n-sous">${sous}</span>`, t, ` c${k}`)).join("")}${n5(" c5")}
@@ -1296,7 +1296,7 @@ function scene() {
     ${noeud(1, `<span class="n-big"><b>${gardees}</b> tables retenues</span><span class="n-sous">MIMIC-IV demo 2.2, après le scan WhiteRabbit</span>`)}
     ${flux(false, "e-in")}
     <div class="e-moteur">
-      <button type="button" class="mo-tete mo-sql">DuckDB <small><code>construire.R</code> enchaîne 16 fichiers SQL</small><span class="mo-go">Voir →</span></button>
+      <button type="button" class="mo-tete mo-sql">DuckDB <small><code>construire.R</code> enchaîne 16 fichiers SQL</small><span class="mo-go">Entrer →</span></button>
       <div class="m-alim"><div class="m-z-tete">${ICONE.cadenas}<b>Zone d'alimentation</b><code>alimentation.duckdb</code><small>identifiante, jamais diffusée</small></div>
         <div class="m-alim-g un">${noeud(2, `<span class="n-big"><b>${D.alignes.length}</b> termes locaux revus par l'équipe</span><span class="n-sous">format OMOP CDM 5.4 · pseudonymes HMAC</span>`)}</div></div>
       ${flux(true)}
@@ -1346,21 +1346,28 @@ function entrer(k, el) {
 }
 
 const rejouer = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
-function carte(n) {
+let phaseMo = null;
+function carte(n, m) {
   if (!carteFaite) { scene(); sources(); etape2(); whiteRabbit(); chaineRiah(); schema(); champsTable(); voies(); coucheFlux(); qualite(); moteur(); architecture(); carteFaite = true; }
   if (n === "5") { location.replace("#indicateurs"); return; }
-  const k = n === "moteur" ? 7 : PARTIES_E[n] ? +n : 0, avant = partieE, sc = $("#e-scene"), de = $("#e-detail");
-  partieE = k;
+  const k = n === "moteur" ? 7 : PARTIES_E[n] ? +n : 0, avant = partieE, phAvant = phaseMo, sc = $("#e-scene"), de = $("#e-detail");
+  partieE = k; phaseMo = k === 7 && MO.some(p => p[0] === m) ? m : null;
   sc.hidden = !!k; de.hidden = !k; $("#e-entete").hidden = !!k;
   sc.classList.remove("zoom");
   if (k) {
     document.querySelectorAll(".e-partie").forEach(p => p.hidden = +p.dataset.e !== k);
     const P = Object.entries(PARTIES_E), puces = [...P.slice(0, 2), ["7", ["Le moteur"]], ...P.slice(2)];
-    $("#e-fil").innerHTML = `<button type="button" class="e-retour">← Le schéma de l'entrepôt</button><div class="e-puces">${puces.map(([i, [t]]) =>
+    $("#e-fil").innerHTML = `<button type="button" class="e-retour">${phaseMo ? "← La carte du moteur" : "← Le schéma de l'entrepôt"}</button><div class="e-puces">${puces.map(([i, [t]]) =>
       `<a href="${i === "5" ? "#indicateurs" : i === "7" ? "#carte/moteur" : `#carte/${i}`}" style="--c:${i === "7" ? "var(--encre)" : `var(--e${i})`}"${+i === k ? ' aria-current="true"' : ""}><span>${i === "7" ? "⚙" : i}</span>${t}${i === "5" ? " ↗" : ""}</a>`).join("")}</div>`;
-    $("#e-fil .e-retour").onclick = () => { location.hash = "#carte"; };
-    rejouer(de, "entree");
-    if (avant !== k) scrollTo(0, 0);
+    $("#e-fil .e-retour").onclick = () => { location.hash = phaseMo ? "#carte/moteur" : "#carte"; };
+    if (k === 7) {
+      const mo = $("#moteur"), ph = $("#mo-phase");
+      mo.hidden = !!phaseMo; ph.hidden = !phaseMo; mo.classList.remove("zoom");
+      if (phaseMo) moteurPhase(phaseMo);
+      else { requestAnimationFrame(filsMoteur); document.fonts?.ready.then(() => requestAnimationFrame(filsMoteur)); }
+      if (phAvant && !phaseMo && avant === 7) rejouer(mo, "retour"); else rejouer(de, "entree");
+    } else rejouer(de, "entree");
+    if (avant !== k || phAvant !== phaseMo) scrollTo(0, 0);
   } else if (avant) { rejouer(sc, "retour"); scrollTo(0, 0); }
   if (!k) requestAnimationFrame(caler);
 }
@@ -1569,42 +1576,94 @@ function qualite() {
 
 
 function architecture() {
-  const B = [["base", "L'entrepôt", "<code>entrepot.duckdb</code>"], ["code", "Les requêtes", "<code>exporter.R</code>"], ["doc", "Les données du site", `${Math.round(JSON.stringify(D).length / 1000)}&nbsp;ko, sans identifiant d'origine`], ["moniteur", "La page", "dans le navigateur, sur GitHub Pages"]];
-  const T = [["Sans serveur", "rien à maintenir, rien à attaquer"], ["Minimisation", "seuls des séjours pseudonymisés et des agrégats sortent"], ["Les mêmes chiffres", "dans le rapport, les diapositives et le site"], ["Pour l'équipe", "mode Présenter, couleurs lisibles par les daltoniens, mobile"]];
-  $("#archi").innerHTML = `<div class="ar-ch">${B.map(([ic, t, d], i) => `${i ? '<i class="ar-fl" aria-hidden="true"></i>' : ""}<div class="ar-b"><span class="ar-i">${icoSrc(ic)}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
-    <div class="ar-g">${T.map(([t, d]) => `<div><b>${t}</b><span>${d}</span></div>`).join("")}</div>`;
+  const B = [["base", "L'entrepôt", "<code>entrepot.duckdb</code>"], ["code", "Les requêtes", "<code>exporter.R</code>"], ["doc", "Un fichier de données", `${Math.round(JSON.stringify(D).length / 1000)}&nbsp;ko, agrégé et pseudonymisé`], ["moniteur", "Le site", "dans le navigateur"]];
+  const T = ["Rien à maintenir", "Aucun identifiant d'origine", "Les chiffres du rapport", "Mobile, projection, daltoniens"];
+  $("#archi").innerHTML = `<p class="ar-lead">De l'entrepôt au navigateur, <b>sans serveur</b>.</p>
+    <div class="ar-ch">${B.map(([ic, t, d], i) => `${i ? '<i class="ar-fl" aria-hidden="true"></i>' : ""}<div class="ar-b"><span class="ar-i">${icoSrc(ic)}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
+    <div class="ar-pas">${T.map(t => `<span><i aria-hidden="true">✓</i>${t}</span>`).join("")}</div>`;
 }
-const MO_PHASES = [["Préparer", "e5", ["00"]], ["Extraire", "e1", ["01"]], ["Aligner", "e2", ["02"]], ["Transformer et charger", "e2", ["10", "11", "20", "21", "22", "23", "24", "25", "30"]], ["Vocabulaire", "e2", ["40"]], ["Couche diabète", "e3", ["50", "51"]], ["Qualité", "e4", ["90"]]];
-let moFichier = null;
+const MO = [["preparer", "Préparer", "e5", ["00"], "rech", () => "crée les 39 tables d'OMOP, vides"],
+  ["extraire", "Extraire", "e1", ["01"], "alim", () => "copie les 14 tables utiles de MIMIC"],
+  ["aligner", "Aligner", "e2", ["02"], "alim", () => "charge nos alignements et la table d'OHDSI&nbsp;; chaque cible est retrouvée dans Athena"],
+  ["transformer", "Transformer et charger", "e2", ["10", "11", "20", "21", "22", "23", "24", "25", "30"], "pont", () => "pseudonymise chaque patient, traduit chaque code, remplit les tables d'OMOP"],
+  ["vocabulaire", "Vocabulaire", "e2", ["40"], "rech", () => `garde les ${fr.format(D.meta.concepts)} concepts utiles et leurs ancêtres`],
+  ["diabete", "Couche diabète", "e3", ["50", "51"], "rech", () => `calcule les ${D.couche.length - 1} tables des 13 indicateurs`],
+  ["qualite", "Qualité", "e4", ["90"], "rech", () => `${D.qualite.length} contrôles, de la source à la couche diabète`]];
+const MO_ZONE = { alim: "zone d'alimentation", rech: "zone de recherche", pont: "de l'alimentation à la recherche" };
+const MO_IN = { extraire: ["doc", "MIMIC-IV", "fichiers .csv.gz"], aligner: ["liste", "Alignements", "les nôtres et ceux d'OHDSI"], transformer: ["cadenas", "Clé secrète", "des pseudonymes, hors du dépôt"] };
+const groupeSql = x => x.startsWith("MIMIC") ? ["src", "MIMIC-IV, fichiers .csv.gz"] : x.startsWith("alignements/ohdsi") ? ["src", "la table d'OHDSI (.csv)"] : x.startsWith("alignements/") ? ["src", "nos alignements (.csv)"] : x.startsWith("alim.brut") ? ["alim", "zone d'alimentation · tables brutes"]
+  : x.startsWith("alim.etl") ? ["alim", "zone d'alimentation · correspondances"] : x.startsWith("voc.") ? ["voc", "Athena · vocabulaires"] : x.startsWith("theme.") ? ["rech", "couche diabète"]
+  : x.startsWith("qualite.") ? ["rech", "contrôles de qualité"] : ["rech", "tables d'OMOP"];
 function moteur() {
-  const titre = n => (ROLE_SQL[n]?.[1] ?? n).replace(/ → .*/, "");
+  const carte = ([id, t, c, F, zone, d], i) => `<button type="button" class="mo-c c-${id}" data-p="${id}" style="--c:var(--${c});--i:${i}">
+      <span class="mo-c-t"><em>${i + 1}</em><b>${t}</b></span><span class="mo-c-f">${F.map(n => `<code>${n}</code>`).join("")}</span>
+      <span class="mo-c-d">${d()}</span>${id === "transformer" ? `<span class="mo-c-cas">«&nbsp;Maps to&nbsp;» <i>›</i> nos alignements <i>›</i> OHDSI <i>›</i> 0</span>` : ""}
+      <span class="mo-c-z">${MO_ZONE[zone]}</span><span class="n-entrer">Entrer →</span></button>`;
   $("#moteur").innerHTML = `<div class="mo-acteurs">
       <div class="mo-a"><span class="mo-i">${icoSrc("moniteur")}</span><b>RStudio</b><small>on lance un seul script</small></div><i class="mo-f"><span>lance</span></i>
-      <div class="mo-a"><span class="mo-i">${icoSrc("code")}</span><b><code>construire.R</code></b><small>R orchestre&nbsp;: les ${D.code.length} fichiers SQL, dans l'ordre</small></div><i class="mo-f"><span>un par un</span></i>
-      <div class="mo-a mo-duck"><span class="mo-i">${icoSrc("base")}</span><b>DuckDB</b><small>exécute chaque fichier et écrit l'entrepôt</small></div></div>
-    <div class="mo-chaine">${MO_PHASES.map(([ph, c, L], i) => `<div class="mo-ph${L.length > 3 ? " large" : ""}" style="--c:var(--${c})"><span class="mo-ph-t"><em>${i + 1}</em>${ph}</span>
-      <div class="mo-fs">${L.map(n => `<button type="button" class="mo-fc${moFichier === n ? " on" : ""}" data-n="${n}"><code>${n}</code><span>${titre(n)}</span></button>`).join("")}</div></div>`).join('<i class="mo-ph-fl" aria-hidden="true"></i>')}</div>
+      <div class="mo-a"><span class="mo-i">${icoSrc("code")}</span><b><code>construire.R</code></b><small>les ${D.code.length} fichiers SQL, dans l'ordre</small></div><i class="mo-f"><span>un par un</span></i>
+      <div class="mo-a mo-duck"><span class="mo-i">${icoSrc("base")}</span><b>DuckDB</b><small>exécute chaque fichier, écrit deux bases</small></div></div>
+    <div class="mo-plan">
+      <span class="mo-l-in">Ce qui entre</span>
+      ${Object.entries(MO_IN).map(([id, [ic, t, d]]) => `<div class="mo-in i-${id}"><span class="mo-in-i">${ic === "cadenas" ? ICONE.cadenas : icoSrc(ic)}</span><span><b>${t}</b><small>${d}</small></span></div>`).join("")}
+      <div class="mo-lane l-alim"><span class="mo-l-t">${ICONE.cadenas}<b>Zone d'alimentation</b><code>alimentation.duckdb</code><small>identifiante, jamais diffusée</small></span></div>
+      <div class="mo-lane l-rech"><span class="mo-l-t">${ICONE.loupe}<b>Zone de recherche</b><code>entrepot.duckdb</code><small>pseudonymisée, la seule qu'on interroge</small></span></div>
+      <div class="mo-relit"><span>relit la source</span></div>
+      ${MO.map(carte).join("")}
+      <svg class="mo-fils" aria-hidden="true"><defs><marker id="mo-pointe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#5b6472"/></marker></defs></svg>
+    </div>
     <div class="mo-zoom">
       <div class="mo-z"><h4><code>02</code> Aligner, à chaque lancement</h4>
-        <div class="mo-al"><div class="mo-al-in"><span><code>alignements/*.csv</code> nos ${D.alignes.length} termes</span><span>la table OHDSI de MIMIC-IV</span><span>Athena&nbsp;: chaque cible retrouvée</span></div><i class="mo-f"></i><span class="mo-al-out"><b>Une table de correspondance</b><small>code source → concept standard</small></span></div></div>
+        <div class="mo-al"><div class="mo-al-in"><span><code>alignements/*.csv</code> nos alignements</span><span>la table d'OHDSI pour MIMIC-IV</span><span>Athena&nbsp;: chaque cible retrouvée</span></div><i class="mo-f"></i><span class="mo-al-out"><b>Une table de correspondance</b><small>code source → concept standard</small></span></div></div>
       <div class="mo-z"><h4><code>20</code> à <code>25</code> Quel concept pour chaque code&nbsp;?</h4>
-        <div class="mo-cas"><span class="c1">«&nbsp;Maps to&nbsp;» d'Athena<small>CIM-9, CIM-10, NDC</small></span><em>sinon</em><span class="c2">nos alignements</span><em>sinon</em><span class="c3">la table OHDSI</span><em>sinon</em><span class="c0">concept 0<small>le code reste dans la ligne</small></span></div>
+        <div class="mo-cas"><span class="c1">«&nbsp;Maps to&nbsp;» d'Athena<small>CIM-9, CIM-10, NDC</small></span><em>sinon</em><span class="c2">nos alignements</span><em>sinon</em><span class="c3">la table d'OHDSI</span><em>sinon</em><span class="c0">concept 0<small>le code reste dans la ligne</small></span></div>
         <p class="mo-sqlx"><code>${coloreSql("coalesce(a.concept_id_cible, o.concept_id, 0)")}</code><small><code>21_mesures.sql</code>&nbsp;: nos alignements, puis OHDSI, sinon 0</small></p></div></div>
     <div class="mo-pied"><span>Une commande reconstruit tout l'entrepôt, à l'identique, en une demi-minute.</span><button type="button" class="mo-repro" id="mo-repro">Reproduire l'entrepôt chez moi →</button></div>`;
-  $("#moteur").querySelectorAll(".mo-fc").forEach(b => b.onclick = () => { moFichier = moFichier === b.dataset.n ? null : b.dataset.n; moteur(); moteurDetail(true); });
+  $("#moteur").querySelectorAll(".mo-c").forEach(b => b.onclick = () => entrerPhase(b.dataset.p, b));
   $("#mo-repro").onclick = e => ouvrirReproduire(e.currentTarget);
 }
-function moteurDetail(aller) {
-  const el = $("#mo-detail");
-  if (!moFichier) { el.hidden = true; el.innerHTML = ""; return; }
-  const [f, t] = D.code.find(([x]) => x.startsWith(moFichier)), { src, lit, ecrit } = tablesSql(t), [ph, titre, role] = ROLE_SQL[moFichier] ?? ["", f, () => ""];
-  const puces = l => (l.length > 8 ? l.slice(0, 8) : l).map(x => `<code>${x}</code>`).join("") + (l.length > 8 ? `<small>+${l.length - 8}</small>` : "");
-  el.innerHTML = `<button type="button" class="cf-x" aria-label="Fermer le fichier">×</button><span class="surtitre">${ph}</span><h3><code>${moFichier}</code> ${titre}</h3><p class="mo-role">${role()}</p>
-    <div class="mo-io">${src.length || lit.length ? `<div><em>lit</em>${puces([...src, ...lit])}</div>` : ""}${ecrit.length ? `<div><em>écrit</em>${puces(ecrit)}</div>` : ""}</div>
-    ${fenetreSql(`sql/${f}`, t)}`;
-  el.hidden = false;
-  el.querySelector(".cf-x").onclick = () => { moFichier = null; moteur(); moteurDetail(); $("#moteur").scrollIntoView({ behavior: "smooth", block: "start" }); };
-  if (aller) { rejouer(el, "entree"); el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+let moObs = null;
+function filsMoteur() {
+  const plan = $("#moteur .mo-plan"), svg = plan?.querySelector(".mo-fils");
+  if (!svg || !plan.offsetWidth || getComputedStyle(svg).display === "none") return;
+  if (!moObs) { moObs = new ResizeObserver(() => requestAnimationFrame(filsMoteur)); }
+  moObs.disconnect(); moObs.observe(plan);
+  const R = el => ({ l: el.offsetLeft, r: el.offsetLeft + el.offsetWidth, t: el.offsetTop, b: el.offsetTop + el.offsetHeight, m: el.offsetTop + el.offsetHeight / 2 }), C = id => R(plan.querySelector(`.c-${id}`));
+  const chemins = MO.slice(1).map(([id], k) => {
+    const a = C(MO[k][0]), b = C(id), y1 = MO[k][0] === "transformer" ? b.m : a.m, y2 = id === "transformer" ? y1 : b.m, x1 = a.r + 4, x2 = b.l - 5;
+    return Math.abs(y1 - y2) < 2 ? `M${x1} ${y1}H${x2}` : `M${x1} ${y1}H${(x1 + x2) / 2}V${y2}H${x2}`; });
+  const q = C("qualite"), z = R(plan.querySelector(".mo-relit")), W = plan.offsetWidth, H = plan.offsetHeight;
+  const lab = plan.querySelector(".l-rech .mo-l-t"); if (lab) { lab.style.left = `${C("extraire").l + 4}px`; lab.style.maxWidth = `${C("transformer").l - C("extraire").l - 20}px`; }
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
+  svg.innerHTML = svg.querySelector("defs").outerHTML + chemins.map(d => `<path class="mo-fil" d="${d}" marker-end="url(#mo-pointe)"/>`).join("")
+    + `<path class="mo-fil tirets" d="M${(q.l + q.r) / 2} ${q.t - 3}V${z.b + 2}"/>`;
+}
+function entrerPhase(id, el) {
+  const m = $("#moteur"), r = el.getBoundingClientRect(), s = m.getBoundingClientRect();
+  m.style.transformOrigin = `${r.left + r.width / 2 - s.left}px ${r.top + r.height / 2 - s.top}px`;
+  m.classList.remove("retour"); m.classList.add("zoom");
+  setTimeout(() => { location.hash = `#carte/moteur/${id}`; }, 380);
+}
+function moteurPhase(id) {
+  const k = MO.findIndex(p => p[0] === id), [, t, c, F, zone, d] = MO[k], fichiers = F.map(n => D.code.find(([x]) => x.startsWith(n)));
+  const T = fichiers.map(([, x]) => tablesSql(x)), ecrit = new Set(T.flatMap(x => x.ecrit));
+  const resume = L => [...new Map(L.map(x => { const [z, lib] = groupeSql(x); return [lib, z]; })).entries()].map(([lib, z]) =>
+    `<span class="mp-ch z-${z}">${lib}<small>${L.filter(x => groupeSql(x)[1] === lib).length}</small></span>`).join("");
+  const lit = [...new Set(T.flatMap(x => [...x.src, ...x.lit]))].filter(x => !ecrit.has(x));
+  const puces = l => (l.length > 10 ? l.slice(0, 10) : l).map(x => `<code>${x}</code>`).join("") + (l.length > 10 ? `<small>+${l.length - 10}</small>` : "");
+  const fiche = ([f, x], i) => { const n = F[i], [, titre, role] = ROLE_SQL[n], { src, lit: l, ecrit: e } = T[i];
+    return `<article class="mp-f"><div class="mp-f-t"><code>${n}</code><b>${titre}</b><span>${x.split("\n").length} lignes</span></div><p>${role()}</p>
+      <div class="mo-io">${src.length || l.length ? `<div><em>lit</em>${puces([...src, ...l])}</div>` : ""}${e.length ? `<div><em>écrit</em>${puces(e)}</div>` : ""}</div>
+      <details class="mp-sql"${F.length === 1 ? " open" : ""}><summary>Le code SQL&nbsp;: <code>sql/${f}</code></summary>${fenetreSql(`sql/${f}`, x)}</details></article>`; };
+  const voisin = j => MO[j] ? `<a class="mp-v${j < k ? " av" : ""}" href="#carte/moteur/${MO[j][0]}" style="--c:var(--${MO[j][2]})"><small>${j < k ? "← étape précédente" : "étape suivante →"}</small><b>${j + 1} · ${MO[j][1]}</b></a>` : "<span></span>";
+  $("#mo-phase").innerHTML = `<div class="mp-tete" style="--c:var(--${c})"><span class="mp-n">${k + 1}</span><div><span class="surtitre">Le moteur · étape ${k + 1} sur ${MO.length} · ${MO_ZONE[zone]}</span>
+      <h3>${t} <span class="mp-fs">${F.map(n => `<code>${n}</code>`).join("")}</span></h3><p>${d()[0].toUpperCase() + d().slice(1)}.</p></div></div>
+    <div class="mp-flux" style="--c:var(--${c})"><div class="mp-b"><em>lit</em>${resume(lit) || '<span class="mp-ch">rien&nbsp;: le script officiel d\'OHDSI</span>'}</div><i class="mo-f"></i>
+      <div class="mp-duck"><span class="mo-i">${icoSrc("base")}</span><span><b>DuckDB</b><small>exécute ${F.length > 1 ? `ces ${F.length} fichiers, dans l'ordre` : "ce fichier"}</small></span></div><i class="mo-f"></i>
+      <div class="mp-b"><em>écrit</em>${resume([...ecrit].filter(x => !x.startsWith("alim.etl") || zone !== "pont"))}</div></div>
+    ${id === "transformer" ? `<div class="mo-z mp-cas"><h4><code>20</code> à <code>25</code> Quel concept pour chaque code&nbsp;?</h4><div class="mo-cas"><span class="c1">«&nbsp;Maps to&nbsp;» d'Athena<small>CIM-9, CIM-10, NDC</small></span><em>sinon</em><span class="c2">nos alignements</span><em>sinon</em><span class="c3">la table d'OHDSI</span><em>sinon</em><span class="c0">concept 0<small>le code reste dans la ligne</small></span></div></div>` : ""}
+    <div class="mp-liste">${fichiers.map(fiche).join("")}</div>
+    <nav class="mp-nav">${voisin(k - 1)}<a class="mp-carte" href="#carte/moteur">Toute la carte du moteur</a>${voisin(k + 1)}</nav>`;
 }
 function ouvrirReproduire(el) {
   const R = "https://github.com/baptistemazas-nutrition/eds-mimic-omop", cmd = 'Sys.setenv(MIMIC = "…/mimic-iv-clinical-database-demo-2.2", ATHENA = "…/vocabulaires-athena")\nsource("construire.R")';
@@ -1685,7 +1744,7 @@ const coloreSql = t => echapper(t).replace(/('(?:[^']|'')*')|\b(WITH|SELECT|FROM
 const GH = "https://github.com/baptistemazas-nutrition/eds-mimic-omop/blob/main/";
 
 function etape2() {
-  $("#omop-fhir").innerHTML = `<div class="of-c of-omop"><div class="of-t"><b>OMOP</b><span>parce que…</span></div><ol>
+  $("#omop-fhir").innerHTML = `<div class="of-c of-omop"><div class="of-t"><b>OMOP CDM 5.4</b><span>plutôt que FHIR, pour trois raisons</span></div><ol>
       <li><b>Piloter le diabète à l'échelle de l'hôpital.</b><span>FHIR le ferait à l'échelle de l'individu.</span></li>
       <li><b>La standardisation optimise nos données.</b></li>
       <li><b>Un standard ouvert et international&nbsp;: nos requêtes se relanceraient dans un autre hôpital.</b></li></ol></div>`;
@@ -1702,7 +1761,6 @@ const scanCol = (t, c) => SCAN_COL[t].find(x => x[0] === c);
 const VISITE = [
   ["diagnoses_icd", "icd_version", ["9", "10"], () => { const v = Object.fromEntries(scanCol("diagnoses_icd", "icd_version")[3]); return `CIM-9 sur ${fr.format(v["9"])} lignes, CIM-10 sur ${fr.format(v["10"])}`; }, () => "les deux traduites vers SNOMED"],
   ["labevents", "hadm_id", ["(vide)"], () => `sans séjour dans ${100 - scanCol("labevents", "hadm_id")[1]}&nbsp;% des lignes`, () => "rattachées au séjour par l'heure"],
-  ["labevents", "itemid", [], () => `${fr.format(scanCol("labevents", "itemid")[2])} analyses distinctes`, () => `${D.alignes.filter(a => a[0] === "biologie" && a[8] === "valide").length} alignées à la main, ${D.ohdsi_bio.filter(x => x[2]).length} par la table d'OHDSI`],
   ["chartevents", "itemid", ["220621"], () => { const g = D.selection.find(x => x[2] === "220621"), k = (g[6].match(/les (\d+) valeurs sur/) || [])[1]; return `220621, glycémie du sérum&nbsp;: ${fr.format(g[4])} lignes${k ? `, dont ${k} recopient le laboratoire` : ""}`; }, () => "les copies sont écartées"],
   ["emar", "medication", ["Insulin"], () => `«&nbsp;Insulin&nbsp;»&nbsp;: ${fr.format(D.selection.find(x => x[2] === "Insulin")[4])} lignes, sans le produit`, () => "produit lu au lit ou dans l'ordonnance"],
   ["omr", "result_name", ["Weight (Lbs)", "Height (Inches)", "Blood Pressure"], () => `livres, pouces, ${fr.format(Object.fromEntries(scanCol("omr", "result_name")[3])["Blood Pressure"])} tensions «&nbsp;120/80&nbsp;»`, () => "kg et cm&nbsp;; tension coupée en deux"]];
@@ -1781,11 +1839,11 @@ const STATUT_COURT = { valide: "aligné à la main", repris_ohdsi: "repris d'OHD
 const PAGES = { accueil, indicateurs, explorer, services, carte, conclusion, apropos };
 const ALIAS = { demarche: "carte", glycemie: "indicateurs", diabete: "indicateurs", revoir: "indicateurs", audit: "indicateurs", dossier: "indicateurs" };
 const ETAPES = [["accueil", null, "Baptiste · Accueil : le diabète à l'hôpital"], ["carte", null, "Baptiste · L'entrepôt, des sources au site"],
-  ["carte/1", null, "Baptiste · Les sources"], ["carte/2", "e2-s1", "Baptiste · OMOP plutôt que FHIR"], ["carte/2", "e2-s2", "Baptiste · Profiler la source avec WhiteRabbit"],
-  ["carte/2", "e2-s3", "Alan · Les règles avec Rabbit-in-a-Hat"], ["carte/2", "e2-s4", "Alan · Standardiser et aligner"],
-  ["carte/moteur", null, "Ella · Le moteur : construire.R, DuckDB et 16 fichiers SQL"], ["carte/3", null, "Ella · La couche diabète"], ["carte/4", null, "Ella · La qualité"],
-  ["indicateurs/hypo", "ind-tete", "Baptiste · Les indicateurs de suivi"], ["indicateurs/diabete", "ind-std", "Baptiste · Ce que change la standardisation"],
-  ["explorer/recherche", null, "Baptiste · L'explorateur"], ["conclusion", null, "Baptiste · Conclusion"]];
+  ["carte/1", null, "Baptiste · Les sources"], ["carte/2", "e2-s1", "Baptiste · OMOP CDM 5.4 plutôt que FHIR"], ["carte/2", "e2-s2", "Baptiste · Profiler la source avec WhiteRabbit"],
+  ["carte/2", "e2-s3", "Baptiste · Les règles avec Rabbit-in-a-Hat"], ["carte/2", "e2-s4", "Alan · Standardiser et aligner"],
+  ["carte/moteur", null, "Alan · Le moteur : construire.R, DuckDB et 16 fichiers SQL"], ["carte/3", null, "Ella · La couche diabète"], ["carte/4", null, "Ella · La qualité"],
+  ["indicateurs/hypo", "ind-tete", "Ella · Les indicateurs de suivi"], ["indicateurs/diabete", "ind-std", "Ella · Ce que change la standardisation"],
+  ["explorer/recherche", null, "Ella · L'explorateur"], ["conclusion", null, "Ella · Conclusion"]];
 let etape = 0, ancreAttente = null, debutPresentation = 0, chrono, pageAvant = null;
 const presente = () => document.body.classList.contains("projection");
 
