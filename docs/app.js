@@ -1283,7 +1283,7 @@ function scene() {
     4: [`<b>${D.qualite.length}</b> contrôles`, "à chaque construction, puis le Data Quality Dashboard d'OHDSI"],
     6: [`<b>Îlot</b>`, "page web statique (GitHub Pages)"] };
   const n5 = (cls = "") => `<div class="e-noeud n5 n5-liens${cls}" style="--c:var(--e5);--d:550ms"><span class="n-tete"><span class="n-num">5</span><span class="n-titre">Interrogation</span></span>
-    <a class="n5-l" href="#indicateurs"><b>13</b> indicateurs<span>→</span></a><a class="n5-l" href="#explorer">un explorateur<span>→</span></a></div>`;
+    <a class="n5-l" href="#indicateurs" style="--k:var(--orange)"><b>13</b><em>indicateurs</em><span>→</span></a><a class="n5-l" href="#explorer" style="--k:var(--bleu)"><b>1</b><em>explorateur</em><span>→</span></a></div>`;
   const lin = `<div class="e-lin">
     <div class="l-cadre"><button type="button" class="mo-tete mo-sql">DuckDB <small><code>construire.R</code> enchaîne 16 fichiers SQL</small><span class="mo-go">Entrer →</span></button></div>
     <div class="l-zone l-alim"><div class="l-z-tete">${ICONE.cadenas}<b>Zone d'alimentation</b><small>identifiante, jamais diffusée</small></div></div>
@@ -1575,25 +1575,54 @@ function qualite() {
 }
 
 
+const MINI = {
+  barres: '<svg viewBox="0 0 120 60"><path d="M6 55H114" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5"/><g fill="currentColor"><rect x="12" y="27" width="14" height="28" rx="3" opacity=".35"/><rect x="34" y="11" width="14" height="44" rx="3"/><rect x="56" y="33" width="14" height="22" rx="3" opacity=".35"/><rect x="78" y="20" width="14" height="35" rx="3" opacity=".6"/><rect x="100" y="39" width="14" height="16" rx="3" opacity=".35"/></g></svg>',
+  services: '<svg viewBox="0 0 120 60"><g fill="currentColor"><rect x="6" y="7" width="74" height="9" rx="4.5" opacity=".55"/><rect x="6" y="25" width="104" height="9" rx="4.5"/><rect x="6" y="43" width="46" height="9" rx="4.5" opacity=".35"/></g></svg>',
+  entonnoir: '<svg viewBox="0 0 120 60"><g fill="currentColor"><rect x="6" y="6" width="108" height="12" rx="6" opacity=".3"/><rect x="24" y="24" width="72" height="12" rx="6" opacity=".6"/><rect x="44" y="42" width="32" height="12" rx="6"/></g></svg>',
+  chaine: '<svg viewBox="0 0 120 60"><path d="M28 30H50M70 30H92" stroke="currentColor" stroke-width="2.6" stroke-dasharray=".1 6" stroke-linecap="round" fill="none" opacity=".7"/><g fill="currentColor"><rect x="6" y="19" width="22" height="22" rx="6" opacity=".45"/><rect x="49" y="16" width="22" height="28" rx="6"/><rect x="92" y="19" width="22" height="22" rx="6" opacity=".45"/></g></svg>' };
 function architecture() {
-  const B = [["base", "L'entrepôt", "<code>entrepot.duckdb</code>"], ["code", "Les requêtes", "<code>exporter.R</code>"], ["doc", "Un fichier de données", `${Math.round(JSON.stringify(D).length / 1000)}&nbsp;ko, agrégé et pseudonymisé`], ["moniteur", "Le site", "dans le navigateur"]];
-  const T = ["Rien à maintenir", "Aucun identifiant d'origine", "Les chiffres du rapport", "Mobile, projection, daltoniens"];
-  $("#archi").innerHTML = `<p class="ar-lead">De l'entrepôt au navigateur, <b>sans serveur</b>.</p>
-    <div class="ar-ch">${B.map(([ic, t, d], i) => `${i ? '<i class="ar-fl" aria-hidden="true"></i>' : ""}<div class="ar-b"><span class="ar-i">${icoSrc(ic)}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
-    <div class="ar-pas">${T.map(t => `<span><i aria-hidden="true">✓</i>${t}</span>`).join("")}</div>`;
+  const ko = Math.round(JSON.stringify(D).length / 1000);
+  const ETP = [["base", "L'entrepôt", "entrepot.duckdb", ["OMOP CDM 5.4", "couche diabète", `${D.qualite.length} contrôles`]],
+    ["code", "Les requêtes", "exporter.R", ["13 indicateurs", "les chiffres du rapport"]],
+    ["doc", "Un fichier de données", `donnees.js · ${ko} ko`, ["agrégé", "pseudonymisé"]],
+    ["moniteur", "Le site", "index.html", ["dans le navigateur", "sans serveur"]]];
+  $("#archi").innerHTML = `<div class="s6-ch">${ETP.map(([ic, t, f, L], i) => `${i ? '<div class="s6-fl" aria-hidden="true"><i></i></div>' : ""}<div class="s6-e" style="--i:${i}"><span class="s6-n">${i + 1}</span>
+      <span class="s6-i">${icoSrc(ic)}</span><b>${t}</b><code>${f}</code><span class="s6-p">${L.map(x => `<span>${x}</span>`).join("")}</span></div>`).join("")}</div>`;
+  const PG = [["#indicateurs", icoSrc("barres"), "Indicateurs de suivi", "13 indicateurs, par service et par patient", "var(--orange)", "barres"],
+    ["#services", icoSrc("etages"), "Glycémies par service", "où se concentrent les hyperglycémies", "var(--ambre)", "services"],
+    ["#explorer", ICONE.loupe, "L'explorateur", "une population, des critères, sans écrire de SQL", "var(--bleu)", "entonnoir"],
+    ["#carte", icoSrc("base"), "L'entrepôt", "chaque étape, avec son code et ses contrôles", "var(--e2)", "chaine"]];
+  $("#archi-pages").innerHTML = `<div class="s6-pages">${PG.map(([h, ic, t, d, k, m]) => `<a class="s6-pg" href="${h}" style="--k:${k}"><span class="s6-vue" aria-hidden="true">${MINI[m]}</span>
+      <span class="s6-pg-t"><span class="s6-pg-i">${ic}</span><b>${t}</b></span><small>${d}</small><span class="s6-go">Ouvrir →</span></a>`).join("")}</div>`;
+  const GA = [[ICONE.cadenas, "Aucun identifiant d'origine", "des pseudonymes, jamais l'identité"], [icoSrc("interdit"), "Petits effectifs masqués", `de 1 à ${SEUIL - 1}, affichés «&nbsp;&lt;&nbsp;${SEUIL}&nbsp;»`],
+    [icoSrc("recu"), "Les chiffres du rapport", "les mêmes requêtes, à chaque construction"], [icoSrc("moniteur"), "Pour tous les écrans", "mobile, projection, couleurs pour daltoniens"]];
+  $("#archi-gar").innerHTML = `<div class="s6-gar">${GA.map(([ic, t, d]) => `<div class="s6-g"><span class="s6-g-i">${ic}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>`;
 }
-const MO = [["preparer", "Préparer", "e5", ["00"], "rech", () => "crée les 39 tables d'OMOP, vides"],
-  ["extraire", "Extraire", "e1", ["01"], "alim", () => "copie les 14 tables utiles de MIMIC"],
+const MO = [["preparer", "Préparer", "e5", ["00"], "rech", () => "crée les 39 tables d'OMOP, encore vides"],
+  ["extraire", "Extraire", "e1", ["01"], "alim", () => "copie les 14 tables utiles de MIMIC, telles quelles"],
   ["aligner", "Aligner", "e2", ["02"], "alim", () => "charge nos alignements et la table d'OHDSI&nbsp;; chaque cible est retrouvée dans Athena"],
-  ["transformer", "Transformer et charger", "e2", ["10", "11", "20", "21", "22", "23", "24", "25", "30"], "pont", () => "pseudonymise chaque patient, traduit chaque code, remplit les tables d'OMOP"],
-  ["vocabulaire", "Vocabulaire", "e2", ["40"], "rech", () => `garde les ${fr.format(D.meta.concepts)} concepts utiles et leurs ancêtres`],
+  ["transformer", "Transformer et charger", "e2", ["10", "11", "20", "21", "22", "23", "24", "25", "30"], "pont", () => "un pseudonyme pour chaque patient, un concept pour chaque code, chaque ligne dans sa table OMOP"],
+  ["vocabulaire", "Vocabulaire", "e2", ["40"], "rech", () => `copie d'Athena les ${fr.format(D.meta.concepts)} concepts employés, et leurs ancêtres`],
   ["diabete", "Couche diabète", "e3", ["50", "51"], "rech", () => `calcule les ${D.couche.length - 1} tables des 13 indicateurs`],
   ["qualite", "Qualité", "e4", ["90"], "rech", () => `${D.qualite.length} contrôles, de la source à la couche diabète`]];
+const MO_LEAD = {
+  preparer: () => "Le script officiel d'OHDSI pour DuckDB crée les 39 tables d'OMOP CDM 5.4, vides&nbsp;: l'entrepôt a sa forme avant de recevoir la moindre donnée.",
+  extraire: () => "Seule étape qui lit MIMIC&nbsp;: les 14 tables utiles et le dictionnaire des items sont copiés tels quels dans la zone d'alimentation, identifiante, jamais diffusée.",
+  aligner: () => "À chaque lancement, nos alignements et la table d'OHDSI pour MIMIC-IV sont chargés, et chaque concept cible est retrouvé dans Athena. Il en sort une table de correspondance&nbsp;: code de MIMIC → concept standard.",
+  transformer: () => "Les données passent de la zone d'alimentation à la zone de recherche&nbsp;: chaque patient reçoit un pseudonyme calculé avec la clé secrète, chaque code son concept standard, et chaque ligne rejoint sa table OMOP.",
+  vocabulaire: () => `Jusqu'ici, Athena n'était que consultée, hors de l'entrepôt, pour traduire les codes. Cette étape en copie la petite partie utile&nbsp;: les ${fr.format(D.meta.concepts)} concepts que nos données emploient, avec leurs ancêtres et leurs liens. L'entrepôt devient autonome&nbsp;: une requête y cherche «&nbsp;le diabète et tous ses descendants&nbsp;» sans Athena.`,
+  diabete: () => `Sur les tables d'OMOP et les concepts standard, deux fichiers calculent les ${D.couche.length - 1} tables de la couche diabète&nbsp;: l'un pour le séjour, l'autre pour le suivi au long cours.`,
+  qualite: () => `En dernier, ${D.qualite.length} contrôles vérifient chaque couche de l'entrepôt, jusqu'à revenir à la source dans la zone d'alimentation.` };
+const MO_ARBRE = { transformer: [["Les patients et leurs séjours", ["10", "11", "25", "30"]], ["Les diagnostics", ["20", "24"]], ["Les mesures et les traitements", ["21", "22", "23"]]],
+  diabete: [[null, ["50"]], [null, ["51"]]] };
 const MO_ZONE = { alim: "zone d'alimentation", rech: "zone de recherche", pont: "de l'alimentation à la recherche" };
 const MO_IN = { extraire: ["doc", "MIMIC-IV", "fichiers .csv.gz"], aligner: ["liste", "Alignements", "les nôtres et ceux d'OHDSI"], transformer: ["cadenas", "Clé secrète", "des pseudonymes, hors du dépôt"] };
-const groupeSql = x => x.startsWith("MIMIC") ? ["src", "MIMIC-IV, fichiers .csv.gz"] : x.startsWith("alignements/ohdsi") ? ["src", "la table d'OHDSI (.csv)"] : x.startsWith("alignements/") ? ["src", "nos alignements (.csv)"] : x.startsWith("alim.brut") ? ["alim", "zone d'alimentation · tables brutes"]
-  : x.startsWith("alim.etl") ? ["alim", "zone d'alimentation · correspondances"] : x.startsWith("voc.") ? ["voc", "Athena · vocabulaires"] : x.startsWith("theme.") ? ["rech", "couche diabète"]
-  : x.startsWith("qualite.") ? ["rech", "contrôles de qualité"] : ["rech", "tables d'OMOP"];
+const groupeSql = x => x.startsWith("MIMIC") ? ["src", "MIMIC-IV, fichiers .csv.gz"] : x.startsWith("alignements/ohdsi") ? ["src", "la table d'OHDSI (.csv)"] : x.startsWith("alignements/") ? ["src", "nos alignements (.csv)"]
+  : x.startsWith("alim.brut") ? ["alim", "zone d'alimentation · tables brutes"] : /^alim\.etl\.(alignement|ohdsi)/.test(x) ? ["alim", "zone d'alimentation · correspondances"] : x.startsWith("alim.etl") ? ["alim", "zone d'alimentation · tables de travail"]
+  : x.startsWith("voc.") ? ["voc", "Athena · vocabulaires"] : x.startsWith("theme.") ? ["rech", "couche diabète"] : x.startsWith("qualite.") ? ["rech", "contrôles de qualité"] : ["rech", "tables d'OMOP"];
+const nomTable = x => x.startsWith("MIMIC ") ? [x.slice(6).replace(/^(hosp|icu)\//, ""), "src"] : x.startsWith("alignements/ohdsi/") ? [`OHDSI · ${/unit/.test(x) ? "unités" : "biologie"}`, "src"]
+  : x.startsWith("alignements/") ? ["nos alignements", "src"] : x.startsWith("alim.") ? [x.split(".").pop(), "alim"] : x.startsWith("voc.") ? [`${x.slice(4)} · Athena`, "voc"]
+  : x.startsWith("omop.") ? [x.slice(5).toUpperCase(), "rech"] : [x.split(".").pop(), "rech"];
 function moteur() {
   const carte = ([id, t, c, F, zone, d], i) => `<button type="button" class="mo-c c-${id}" data-p="${id}" style="--c:var(--${c});--i:${i}">
       <span class="mo-c-t"><em>${i + 1}</em><b>${t}</b></span><span class="mo-c-f">${F.map(n => `<code>${n}</code>`).join("")}</span>
@@ -1603,21 +1632,16 @@ function moteur() {
       <div class="mo-a"><span class="mo-i">${icoSrc("moniteur")}</span><b>RStudio</b><small>on lance un seul script</small></div><i class="mo-f"><span>lance</span></i>
       <div class="mo-a"><span class="mo-i">${icoSrc("code")}</span><b><code>construire.R</code></b><small>les ${D.code.length} fichiers SQL, dans l'ordre</small></div><i class="mo-f"><span>un par un</span></i>
       <div class="mo-a mo-duck"><span class="mo-i">${icoSrc("base")}</span><b>DuckDB</b><small>exécute chaque fichier, écrit deux bases</small></div></div>
+    <p class="mo-guide"><b>Comment la lire&nbsp;?</b> Les 7 étapes s'exécutent dans l'ordre, de 1 à 7&nbsp;: en haut, la zone d'alimentation, identifiante&nbsp;; en bas, la zone de recherche, pseudonymisée. Cliquez sur une étape pour l'ouvrir.</p>
     <div class="mo-plan">
       <span class="mo-l-in">Ce qui entre</span>
       ${Object.entries(MO_IN).map(([id, [ic, t, d]]) => `<div class="mo-in i-${id}"><span class="mo-in-i">${ic === "cadenas" ? ICONE.cadenas : icoSrc(ic)}</span><span><b>${t}</b><small>${d}</small></span></div>`).join("")}
-      <div class="mo-lane l-alim"><span class="mo-l-t">${ICONE.cadenas}<b>Zone d'alimentation</b><code>alimentation.duckdb</code><small>identifiante, jamais diffusée</small></span></div>
-      <div class="mo-lane l-rech"><span class="mo-l-t">${ICONE.loupe}<b>Zone de recherche</b><code>entrepot.duckdb</code><small>pseudonymisée, la seule qu'on interroge</small></span></div>
+      <div class="mo-lane ml-alim"><span class="mo-l-t">${ICONE.cadenas}<b>Zone d'alimentation</b><code>alimentation.duckdb</code><small>identifiante, jamais diffusée</small></span></div>
+      <div class="mo-lane ml-rech"><span class="mo-l-t">${ICONE.loupe}<b>Zone de recherche</b><code>entrepot.duckdb</code><small>pseudonymisée, la seule qu'on interroge</small></span></div>
       <div class="mo-relit"><span>relit la source</span></div>
       ${MO.map(carte).join("")}
       <svg class="mo-fils" aria-hidden="true"><defs><marker id="mo-pointe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#5b6472"/></marker></defs></svg>
     </div>
-    <div class="mo-zoom">
-      <div class="mo-z"><h4><code>02</code> Aligner, à chaque lancement</h4>
-        <div class="mo-al"><div class="mo-al-in"><span><code>alignements/*.csv</code> nos alignements</span><span>la table d'OHDSI pour MIMIC-IV</span><span>Athena&nbsp;: chaque cible retrouvée</span></div><i class="mo-f"></i><span class="mo-al-out"><b>Une table de correspondance</b><small>code source → concept standard</small></span></div></div>
-      <div class="mo-z"><h4><code>20</code> à <code>25</code> Quel concept pour chaque code&nbsp;?</h4>
-        <div class="mo-cas"><span class="c1">«&nbsp;Maps to&nbsp;» d'Athena<small>CIM-9, CIM-10, NDC</small></span><em>sinon</em><span class="c2">nos alignements</span><em>sinon</em><span class="c3">la table d'OHDSI</span><em>sinon</em><span class="c0">concept 0<small>le code reste dans la ligne</small></span></div>
-        <p class="mo-sqlx"><code>${coloreSql("coalesce(a.concept_id_cible, o.concept_id, 0)")}</code><small><code>21_mesures.sql</code>&nbsp;: nos alignements, puis OHDSI, sinon 0</small></p></div></div>
     <div class="mo-pied"><span>Une commande reconstruit tout l'entrepôt, à l'identique, en une demi-minute.</span><button type="button" class="mo-repro" id="mo-repro">Reproduire l'entrepôt chez moi →</button></div>`;
   $("#moteur").querySelectorAll(".mo-c").forEach(b => b.onclick = () => entrerPhase(b.dataset.p, b));
   $("#mo-repro").onclick = e => ouvrirReproduire(e.currentTarget);
@@ -1633,7 +1657,7 @@ function filsMoteur() {
     const a = C(MO[k][0]), b = C(id), y1 = MO[k][0] === "transformer" ? b.m : a.m, y2 = id === "transformer" ? y1 : b.m, x1 = a.r + 4, x2 = b.l - 5;
     return Math.abs(y1 - y2) < 2 ? `M${x1} ${y1}H${x2}` : `M${x1} ${y1}H${(x1 + x2) / 2}V${y2}H${x2}`; });
   const q = C("qualite"), z = R(plan.querySelector(".mo-relit")), W = plan.offsetWidth, H = plan.offsetHeight;
-  const lab = plan.querySelector(".l-rech .mo-l-t"); if (lab) { lab.style.left = `${C("extraire").l + 4}px`; lab.style.maxWidth = `${C("transformer").l - C("extraire").l - 20}px`; }
+  const lab = plan.querySelector(".ml-rech .mo-l-t"); if (lab) { lab.style.left = `${C("extraire").l + 4}px`; lab.style.maxWidth = `${C("transformer").l - C("extraire").l - 20}px`; }
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
   svg.innerHTML = svg.querySelector("defs").outerHTML + chemins.map(d => `<path class="mo-fil" d="${d}" marker-end="url(#mo-pointe)"/>`).join("")
     + `<path class="mo-fil tirets" d="M${(q.l + q.r) / 2} ${q.t - 3}V${z.b + 2}"/>`;
@@ -1645,24 +1669,28 @@ function entrerPhase(id, el) {
   setTimeout(() => { location.hash = `#carte/moteur/${id}`; }, 380);
 }
 function moteurPhase(id) {
-  const k = MO.findIndex(p => p[0] === id), [, t, c, F, zone, d] = MO[k], fichiers = F.map(n => D.code.find(([x]) => x.startsWith(n)));
-  const T = fichiers.map(([, x]) => tablesSql(x)), ecrit = new Set(T.flatMap(x => x.ecrit));
+  const k = MO.findIndex(p => p[0] === id), [, t, c, F, zone] = MO[k], box = $("#mo-phase");
+  const T = Object.fromEntries(F.map(n => { const [f, x] = D.code.find(([y]) => y.startsWith(n)); return [n, { f, x, ...tablesSql(x) }]; }));
+  const ecrit = new Set(F.flatMap(n => T[n].ecrit)), lit = [...new Set(F.flatMap(n => [...T[n].src, ...T[n].lit]))].filter(x => !ecrit.has(x));
   const resume = L => [...new Map(L.map(x => { const [z, lib] = groupeSql(x); return [lib, z]; })).entries()].map(([lib, z]) =>
     `<span class="mp-ch z-${z}">${lib}<small>${L.filter(x => groupeSql(x)[1] === lib).length}</small></span>`).join("");
-  const lit = [...new Set(T.flatMap(x => [...x.src, ...x.lit]))].filter(x => !ecrit.has(x));
-  const puces = l => (l.length > 10 ? l.slice(0, 10) : l).map(x => `<code>${x}</code>`).join("") + (l.length > 10 ? `<small>+${l.length - 10}</small>` : "");
-  const fiche = ([f, x], i) => { const n = F[i], [, titre, role] = ROLE_SQL[n], { src, lit: l, ecrit: e } = T[i];
-    return `<article class="mp-f"><div class="mp-f-t"><code>${n}</code><b>${titre}</b><span>${x.split("\n").length} lignes</span></div><p>${role()}</p>
-      <div class="mo-io">${src.length || l.length ? `<div><em>lit</em>${puces([...src, ...l])}</div>` : ""}${e.length ? `<div><em>écrit</em>${puces(e)}</div>` : ""}</div>
-      <details class="mp-sql"${F.length === 1 ? " open" : ""}><summary>Le code SQL&nbsp;: <code>sql/${f}</code></summary>${fenetreSql(`sql/${f}`, x)}</details></article>`; };
+  const puces = L => (L.length > 8 ? L.slice(0, 7) : L).map(x => { const [nom, z] = nomTable(x); return `<span class="mp-t z-${z}" title="${x}">${nom}</span>`; }).join("")
+    + (L.length > 8 ? `<span class="mp-t plus">+${L.length - 7}</span>` : "");
+  const feuille = n => { const { f, x, src, lit: l, ecrit: e } = T[n], [, titre, role] = ROLE_SQL[n], [nom, cible] = titre.split(" → "), L = [...src, ...l];
+    return `<article class="mp-f"><div class="mp-f-t"><code>${n}</code><b>${nom}</b>${cible ? `<span class="mp-cible">→ ${cible}</span>` : ""}</div><p>${role()}</p>
+      <div class="mp-io"><div><em>lit</em>${L.length ? puces(L) : `<span class="mp-t">le script d'OHDSI</span>`}</div><i aria-hidden="true">→</i><div><em>écrit</em>${puces(e)}</div></div>
+      <details class="mp-sql"><summary>Voir le code SQL <small><code>sql/${f}</code> · ${x.split("\n").length} lignes</small></summary>${fenetreSql(`sql/${f}`, x)}</details></article>`; };
+  const B = MO_ARBRE[id] ?? [[null, F]];
   const voisin = j => MO[j] ? `<a class="mp-v${j < k ? " av" : ""}" href="#carte/moteur/${MO[j][0]}" style="--c:var(--${MO[j][2]})"><small>${j < k ? "← étape précédente" : "étape suivante →"}</small><b>${j + 1} · ${MO[j][1]}</b></a>` : "<span></span>";
-  $("#mo-phase").innerHTML = `<div class="mp-tete" style="--c:var(--${c})"><span class="mp-n">${k + 1}</span><div><span class="surtitre">Le moteur · étape ${k + 1} sur ${MO.length} · ${MO_ZONE[zone]}</span>
-      <h3>${t} <span class="mp-fs">${F.map(n => `<code>${n}</code>`).join("")}</span></h3><p>${d()[0].toUpperCase() + d().slice(1)}.</p></div></div>
-    <div class="mp-flux" style="--c:var(--${c})"><div class="mp-b"><em>lit</em>${resume(lit) || '<span class="mp-ch">rien&nbsp;: le script officiel d\'OHDSI</span>'}</div><i class="mo-f"></i>
-      <div class="mp-duck"><span class="mo-i">${icoSrc("base")}</span><span><b>DuckDB</b><small>exécute ${F.length > 1 ? `ces ${F.length} fichiers, dans l'ordre` : "ce fichier"}</small></span></div><i class="mo-f"></i>
-      <div class="mp-b"><em>écrit</em>${resume([...ecrit].filter(x => !x.startsWith("alim.etl") || zone !== "pont"))}</div></div>
-    ${id === "transformer" ? `<div class="mo-z mp-cas"><h4><code>20</code> à <code>25</code> Quel concept pour chaque code&nbsp;?</h4><div class="mo-cas"><span class="c1">«&nbsp;Maps to&nbsp;» d'Athena<small>CIM-9, CIM-10, NDC</small></span><em>sinon</em><span class="c2">nos alignements</span><em>sinon</em><span class="c3">la table d'OHDSI</span><em>sinon</em><span class="c0">concept 0<small>le code reste dans la ligne</small></span></div></div>` : ""}
-    <div class="mp-liste">${fichiers.map(fiche).join("")}</div>
+  box.style.setProperty("--c", `var(--${c})`);
+  box.innerHTML = `<div class="mp-tete"><span class="mp-n">${k + 1}</span><div class="mp-tete-c"><span class="surtitre">Le moteur · étape ${k + 1} sur ${MO.length} · ${MO_ZONE[zone]}</span>
+      <h3>${t} <span class="mp-fs">${F.map(n => `<code>${n}</code>`).join("")}</span></h3><p>${MO_LEAD[id]()}</p>
+      ${id === "transformer" ? `<div class="mo-cas mp-cas"><span class="c1">«&nbsp;Maps to&nbsp;» d'Athena<small>CIM-9, CIM-10, NDC</small></span><em>sinon</em><span class="c2">nos alignements</span><em>sinon</em><span class="c3">la table d'OHDSI</span><em>sinon</em><span class="c0">concept 0<small>le code reste dans la ligne</small></span></div>` : ""}
+      <div class="mp-flux"><div class="mp-b"><em>lit</em>${resume(lit) || `<span class="mp-ch">le script officiel d'OHDSI</span>`}</div><i class="mp-fl" aria-hidden="true"></i>
+        <span class="mp-duck"><span class="mp-duck-i">${icoSrc("base")}</span>DuckDB</span><i class="mp-fl" aria-hidden="true"></i>
+        <div class="mp-b"><em>écrit</em>${resume([...ecrit].filter(x => !x.startsWith("alim.etl") || zone !== "pont"))}</div>
+        <span class="mp-leg"><i class="z-alim"></i>zone d'alimentation<i></i>zone de recherche</span></div></div></div>
+    <div class="mp-arbre${B.length > 1 ? "" : " seul"}"><div class="mp-branches">${B.map(([g, L]) => `<div class="mp-branche">${g ? `<span class="mp-g">${g}</span><div class="mp-g-l">${L.map(feuille).join("")}</div>` : L.map(feuille).join("")}</div>`).join("")}</div></div>
     <nav class="mp-nav">${voisin(k - 1)}<a class="mp-carte" href="#carte/moteur">Toute la carte du moteur</a>${voisin(k + 1)}</nav>`;
 }
 function ouvrirReproduire(el) {
@@ -1727,7 +1755,7 @@ const ROLE_SQL = {
   "24": ["Transformer et charger", "Autres codes CIM → leur table", () => "Un code CIM dont le concept est un acte ou une mesure va dans PROCEDURE_OCCURRENCE ou MEASUREMENT."],
   "25": ["Transformer et charger", "Langue → OBSERVATION", () => "La langue de l'admission (anglais ou non), seul repère d'une barrière de langue."],
   "30": ["Transformer et charger", "Périodes → OBSERVATION_PERIOD", () => "Pour chaque patient, de la première à la dernière date observée."],
-  "40": ["Vocabulaire", "Garder les concepts utiles", () => `Les ${fr.format(D.meta.concepts)} concepts utilisés et leurs ancêtres, pris dans Athena&nbsp;; nos alignements vont dans SOURCE_TO_CONCEPT_MAP.`],
+  "40": ["Vocabulaire", "Copier le vocabulaire utile", () => `Les ${fr.format(D.meta.concepts)} concepts employés, avec leurs ancêtres et leurs liens, copiés depuis Athena&nbsp;; nos alignements rejoignent SOURCE_TO_CONCEPT_MAP.`],
   "50": ["Couche diabète", "Glycémies et traitements", () => "Glycémies, doses données, hypoglycémies, hyperglycémies majeures, par séjour, sur les concepts standard."],
   "51": ["Couche diabète", "Diabète au long cours", () => "Terrain, type, complications, HbA1c, DFG, LDL et traitements de chaque patient."],
   "90": ["Qualité", "Contrôler l'entrepôt", () => `Les ${D.qualite.length} contrôles de qualité, recalculés à chaque construction.`] };
