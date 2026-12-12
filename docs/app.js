@@ -1192,7 +1192,11 @@ function resultats() {
     + `<section class="rs-axe rs-stdz"><h2><span>Et sans OMOP&nbsp;?</span>Codes de MIMIC ou concepts standard</h2><p class="chapeau">Un indicateur par famille, calculé deux fois. Sur les codes sources, chacun change, sans aucun message d'erreur.</p>
       <div class="rs-cmp">${[["hypo", "Hypoglycémie"], ["hyper", "Hyperglycémie"], ["depistage", "Dépistage"], ["diabete", "Suivi du diabète"]].map(([f, n]) => { const m = CODES_MIMIC(n), c = VOLETS[f][2];
         const bar = (k, t, [x, y]) => `<div class="rs-cb ${k}"><span>${t}</span><i><b style="width:${(100 * x / y).toFixed(1)}%"></b></i><strong>${nN(x, y)} <em>${pcN(x, y)}</em></strong></div>`;
-        return `<article class="rs-c" style="--c:var(--${c})"><span class="rs-fam">${n}</span><h3>${m.ind}</h3>${bar("src", "Codes de MIMIC", m.src)}${bar("std", "Entrepôt OMOP", m.std)}<p class="petit">${EXPL_MIMIC[f](m)}</p></article>`; }).join("")}</div></section>`;
+        const G = { hypo: [`+${m.std[0] - m.src[0]}`, "séjours avec hypoglycémie retrouvés", "les analyses sans séjour sont rattachées par l'heure"],
+          hyper: [`−${m.src[0] - m.std[0]}`, "séjours comptés à tort comme traités", "« insulin » mêlait la basale et l'insuline de l'hyperkaliémie"],
+          depistage: [`−${m.src[0] - m.std[0]}`, "diabétiques connus pris pour des diabètes méconnus", "le diabète codé en CIM-9 est enfin vu"],
+          diabete: [`+${m.std[1] - m.src[1]}`, "séjours de diabétiques retrouvés", "codés en CIM-9 ; l'indicateur paraissait meilleur qu'il n'est"] }[f];
+        return `<article class="rs-c" style="--c:var(--${c})"><span class="rs-fam">${n}</span><h3>${m.ind}</h3><div class="rs-gain"><b>${G[0]}</b><span>${G[1]}</span></div>${bar("src", "Codes de MIMIC", m.src)}${bar("std", "Entrepôt OMOP", m.std)}<p class="petit">Pourquoi&nbsp;: ${G[2]}.</p></article>`; }).join("")}</div></section>`;
   document.querySelectorAll("#rs-axes .rs-g .rs-c").forEach(c => { const l = [...c.querySelectorAll(".rs-l")]; let n = 1;
     const voir = () => l.forEach((x, i) => x.classList.toggle("cache", i >= n));
     voir(); c.querySelector(".rs-cas").onclick = () => { n = n >= l.length ? 1 : n + 1; voir(); }; });
