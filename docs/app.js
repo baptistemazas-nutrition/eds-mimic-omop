@@ -1192,8 +1192,8 @@ function resultats() {
     return `<article class="rs-c" style="--c:var(--${c})"><header><span class="rs-fam">${nom}</span><h3>${q}</h3></header><ol class="rs-cas">${L}</ol>
             <a class="rs-go" href="#indicateurs/${f}">Le détail, par service et par patient →</a></article>`; };
   $("#rs-axes").innerHTML = [["Axe 1", "La glycémie pendant le séjour", ["hypo", "hyper"]], ["Axe 2", "Le diabète, au-delà du séjour", ["depistage", "diabete"]]]
-    .map(([a, t, F]) => `<section class="rs-axe"><h2><span>${a}</span>${t}</h2><div class="rs-g">${F.map(carte).join("")}</div></section>`).join("")
-    + `<section class="rs-axe rs-stdz"><h2><span>Et sans OMOP&nbsp;?</span>Codes de MIMIC ou concepts standard</h2><p class="chapeau">Un indicateur par famille, calculé deux fois. Sur les codes sources, chacun change, sans aucun message d'erreur.</p>
+    .map(([a, t, F], k) => `<section class="rs-axe" id="rs-axe${k + 1}"><h2><span>${a}</span>${t}</h2><div class="rs-g">${F.map(carte).join("")}</div></section>`).join("")
+    + `<section class="rs-axe rs-stdz" id="rs-stdz"><h2><span>Et sans OMOP&nbsp;?</span>Codes de MIMIC ou concepts standard</h2><p class="chapeau">Un indicateur par famille, calculé deux fois. Sur les codes sources, chacun change, sans aucun message d'erreur.</p>
       <div class="rs-cmp">${[["hypo", "Hypoglycémie"], ["hyper", "Hyperglycémie"], ["depistage", "Dépistage"], ["diabete", "Suivi du diabète"]].map(([f, n]) => { const m = CODES_MIMIC(n), c = VOLETS[f][2];
         const bar = (k, t, [x, y]) => `<div class="rs-cb ${k}"><span>${t}</span><i><b style="width:${(100 * x / y).toFixed(1)}%"></b></i><strong>${nN(x, y)} <em>${pcN(x, y)}</em></strong></div>`;
         const G = { hypo: [`+${m.std[0] - m.src[0]}`, "séjours avec hypoglycémie retrouvés", "les analyses sans séjour sont rattachées par l'heure"],
@@ -1900,7 +1900,7 @@ const ETAPES = [["accueil", null, "Baptiste · Accueil : le diabète à l'hôpit
   ["carte/1", null, "Baptiste · Les sources"], ["carte/2", "e2-s1", "Alan · OMOP CDM 5.4 plutôt que FHIR"], ["carte/2", "e2-s2", "Alan · Profiler la source avec WhiteRabbit"],
   ["carte/2", "e2-s3", "Alan · Les règles avec Rabbit-in-a-Hat"], ["carte/2", "e2-s4", "Alan · Standardiser et aligner"],
   ["carte/moteur", null, "Ella · Le moteur : construire.R, DuckDB et 16 fichiers SQL"], ["carte/3", null, "Ella · La couche diabète"], ["carte/4", null, "Ella · La qualité"],
-  ["resultats", null, "Baptiste · Les indicateurs de suivi"], ["resultats", "rs-axes", "Baptiste · Ce que change la standardisation"],
+  ["resultats", null, "Baptiste · Les indicateurs de suivi"], ["resultats", "rs-stdz", "Baptiste · Ce que change la standardisation"],
   ["explorer/recherche", null, "Baptiste · L'explorateur"], ["conclusion", null, "Baptiste · Conclusion"]];
 let etape = 0, ancreAttente = null, debutPresentation = 0, chrono, pageAvant = null;
 const presente = () => document.body.classList.contains("projection");
@@ -1930,12 +1930,14 @@ function tic() {
 }
 
 function router() {
-  const [brut = "accueil", ...args] = location.hash.slice(1).split("/").filter(Boolean), page = ALIAS[brut] ?? brut;
+  const [chemin, cible] = location.hash.slice(1).split("@");
+  if (cible) ancreAttente = decodeURIComponent(cible);
+  const [brut = "accueil", ...args] = chemin.split("/").filter(Boolean), page = ALIAS[brut] ?? brut;
   const nom = PAGES[page] ? page : "accueil";
   document.querySelectorAll("main > section").forEach(s => s.hidden = s.id !== nom);
   document.querySelectorAll(".barre nav a").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === `#${nom}`));
   if (args.length || !rendues.has(nom) || nom === "carte") { PAGES[nom](...args.map(decodeURIComponent)); rendues.add(nom); }
-  if (!args.length || nom !== pageAvant) scrollTo(0, 0);
+  if (!ancreAttente && (!args.length || nom !== pageAvant)) scrollTo(0, 0);
   pageAvant = nom;
   if (ancreAttente) { const a = ancreAttente; ancreAttente = null; setTimeout(() => defiler(a, "auto"), 60); setTimeout(() => defiler(a, "auto"), 700); }
   if (presente() && ETAPES[etape][0].split("/")[0] !== nom) { const i = ETAPES.findIndex(x => x[0].split("/")[0] === nom); if (i >= 0) etape = i; }
