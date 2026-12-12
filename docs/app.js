@@ -1176,6 +1176,25 @@ function ohdsiBio() {
 
 const defiler = (id, comportement = "smooth") => document.getElementById(id)?.scrollIntoView({ behavior: comportement, block: "start" });
 
+const nN = (a, b) => !b ? "—" : `${petit(a) && a ? `&lt;&nbsp;${SEUIL}` : fr.format(a)}<small>&nbsp;/&nbsp;${fr.format(b)}</small>`;
+const pcN = (a, b) => !b || (petit(a) && a) ? "" : `${Math.round(100 * a / b)}&nbsp;%`;
+function resultats() {
+  const ligne = (x, g, k, sous) => { const a = x.num(g), b = x.den(g), w = b && !(petit(a) && a) ? 100 * a / b : 0;
+    return `<li class="rs-l${x.cle ? " cle" : ""}${sous ? " sous" : ""}" style="--i:${k}"><span class="rs-q">${sous ?? x.lib}<small>${sous ? "" : `parmi les ${x.sur}`}</small></span>
+      <span class="rs-v"><b>${nN(a, b)}</b><em>${pcN(a, b)}</em></span><span class="rs-b"><i style="width:${w.toFixed(1)}%"></i></span></li>`; };
+  const carte = f => { const [nom, , c, , q] = VOLETS[f], I = INDICATEURS[f];
+    const L = I.map((x, k) => ligne(x, S, k) + (f === "hyper" && k === 1 ? ligne(x, S.filter(estDiabetique), k, "avec un diabète documenté") + ligne(x, S.filter(s => !estDiabetique(s)), k, "sans diabète connu") : "")).join("");
+    const m = CODES_MIMIC(nom === "Suivi" ? "Suivi du diabète" : nom);
+    return `<article class="rs-c" style="--c:var(--${c})"><header><span class="rs-fam">${nom}</span><h3>${q}</h3></header><ol class="rs-cas">${L}</ol>
+      <details class="rs-std"><summary>Sur les codes de MIMIC&nbsp;?</summary><p><b>${nN(...m.src)}</b> au lieu de <b>${nN(...m.std)}</b>, ${m.parmi}.</p><p class="petit">${EXPL_MIMIC[f](m)}</p></details>
+      <a class="rs-go" href="#indicateurs/${f}">Le détail, par service et par patient →</a></article>`; };
+  $("#rs-axes").innerHTML = [["Axe 1", "La glycémie pendant le séjour", ["hypo", "hyper"]], ["Axe 2", "Le diabète, au-delà du séjour", ["depistage", "diabete"]]]
+    .map(([a, t, F]) => `<section class="rs-axe"><h2><span>${a}</span>${t}</h2><div class="rs-g">${F.map(carte).join("")}</div></section>`).join("");
+  document.querySelectorAll("#rs-axes .rs-c").forEach(c => { const l = [...c.querySelectorAll(".rs-l")]; let n = 1;
+    const voir = () => l.forEach((x, i) => x.classList.toggle("cache", i >= n));
+    voir(); c.querySelector(".rs-cas").onclick = () => { n = n >= l.length ? 1 : n + 1; voir(); }; });
+}
+
 function conclusion() {
   const cm = f => CODES_MIMIC(f), dep = cm("Dépistage"), sui = cm("Suivi du diabète"), hyp = cm("Hyperglycémie");
   const s250 = S.filter(s => s.sup250);
@@ -1864,14 +1883,14 @@ const GROUPES_TERMES = [
     () => `${D.alignes.filter(a => a[0] === "service").length} services, ${fr.format(D.volumetrie.find(v => v[1] === "services")[2])} passages`, "le service est le lieu où l'on agit", "chaque indicateur, par service&nbsp;; l'origine&nbsp;: aucune requête"]];
 const STATUT_COURT = { valide: "aligné à la main", repris_ohdsi: "repris d'OHDSI", regroupement_local: "regroupé localement", non_aligne: "sans concept", ecarte: "écarté" };
 
-const PAGES = { accueil, indicateurs, explorer, services, carte, conclusion, apropos };
+const PAGES = { accueil, resultats, indicateurs, explorer, services, carte, conclusion, apropos };
 const ALIAS = { demarche: "carte", glycemie: "indicateurs", diabete: "indicateurs", revoir: "indicateurs", audit: "indicateurs", dossier: "indicateurs" };
 const ETAPES = [["accueil", null, "Baptiste · Accueil : le diabète à l'hôpital"], ["carte", null, "Baptiste · L'entrepôt, des sources au site"],
-  ["carte/1", null, "Baptiste · Les sources"], ["carte/2", "e2-s1", "Baptiste · OMOP CDM 5.4 plutôt que FHIR"], ["carte/2", "e2-s2", "Baptiste · Profiler la source avec WhiteRabbit"],
-  ["carte/2", "e2-s3", "Baptiste · Les règles avec Rabbit-in-a-Hat"], ["carte/2", "e2-s4", "Alan · Standardiser et aligner"],
-  ["carte/moteur", null, "Alan · Le moteur : construire.R, DuckDB et 16 fichiers SQL"], ["carte/3", null, "Ella · La couche diabète"], ["carte/4", null, "Ella · La qualité"],
-  ["indicateurs/hypo", "ind-tete", "Ella · Les indicateurs de suivi"], ["indicateurs/diabete", "ind-std", "Ella · Ce que change la standardisation"],
-  ["explorer/recherche", null, "Ella · L'explorateur"], ["conclusion", null, "Ella · Conclusion"]];
+  ["carte/1", null, "Baptiste · Les sources"], ["carte/2", "e2-s1", "Alan · OMOP CDM 5.4 plutôt que FHIR"], ["carte/2", "e2-s2", "Alan · Profiler la source avec WhiteRabbit"],
+  ["carte/2", "e2-s3", "Alan · Les règles avec Rabbit-in-a-Hat"], ["carte/2", "e2-s4", "Alan · Standardiser et aligner"],
+  ["carte/moteur", null, "Ella · Le moteur : construire.R, DuckDB et 16 fichiers SQL"], ["carte/3", null, "Ella · La couche diabète"], ["carte/4", null, "Ella · La qualité"],
+  ["resultats", null, "Baptiste · Les indicateurs de suivi"], ["resultats", "rs-axes", "Baptiste · Ce que change la standardisation"],
+  ["explorer/recherche", null, "Baptiste · L'explorateur"], ["conclusion", null, "Baptiste · Conclusion"]];
 let etape = 0, ancreAttente = null, debutPresentation = 0, chrono, pageAvant = null;
 const presente = () => document.body.classList.contains("projection");
 
