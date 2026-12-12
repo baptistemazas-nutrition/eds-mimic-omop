@@ -1186,11 +1186,14 @@ function resultats() {
     const L = I.map((x, k) => ligne(x, S, k) + (f === "hyper" && k === 1 ? ligne(x, S.filter(estDiabetique), k, "avec un diabète documenté") + ligne(x, S.filter(s => !estDiabetique(s)), k, "sans diabète connu") : "")).join("");
     const m = CODES_MIMIC(nom === "Suivi" ? "Suivi du diabète" : nom);
     return `<article class="rs-c" style="--c:var(--${c})"><header><span class="rs-fam">${nom}</span><h3>${q}</h3></header><ol class="rs-cas">${L}</ol>
-      <details class="rs-std"><summary>Sur les codes de MIMIC&nbsp;?</summary><p><b>${nN(...m.src)}</b> au lieu de <b>${nN(...m.std)}</b>, ${m.parmi}.</p><p class="petit">${EXPL_MIMIC[f](m)}</p></details>
-      <a class="rs-go" href="#indicateurs/${f}">Le détail, par service et par patient →</a></article>`; };
+            <a class="rs-go" href="#indicateurs/${f}">Le détail, par service et par patient →</a></article>`; };
   $("#rs-axes").innerHTML = [["Axe 1", "La glycémie pendant le séjour", ["hypo", "hyper"]], ["Axe 2", "Le diabète, au-delà du séjour", ["depistage", "diabete"]]]
-    .map(([a, t, F]) => `<section class="rs-axe"><h2><span>${a}</span>${t}</h2><div class="rs-g">${F.map(carte).join("")}</div></section>`).join("");
-  document.querySelectorAll("#rs-axes .rs-c").forEach(c => { const l = [...c.querySelectorAll(".rs-l")]; let n = 1;
+    .map(([a, t, F]) => `<section class="rs-axe"><h2><span>${a}</span>${t}</h2><div class="rs-g">${F.map(carte).join("")}</div></section>`).join("")
+    + `<section class="rs-axe rs-stdz"><h2><span>Et sans OMOP&nbsp;?</span>Codes de MIMIC ou concepts standard</h2><p class="chapeau">Un indicateur par famille, calculé deux fois. Sur les codes sources, chacun change, sans aucun message d'erreur.</p>
+      <div class="rs-cmp">${[["hypo", "Hypoglycémie"], ["hyper", "Hyperglycémie"], ["depistage", "Dépistage"], ["diabete", "Suivi du diabète"]].map(([f, n]) => { const m = CODES_MIMIC(n), c = VOLETS[f][2];
+        const bar = (k, t, [x, y]) => `<div class="rs-cb ${k}"><span>${t}</span><i><b style="width:${(100 * x / y).toFixed(1)}%"></b></i><strong>${nN(x, y)} <em>${pcN(x, y)}</em></strong></div>`;
+        return `<article class="rs-c" style="--c:var(--${c})"><span class="rs-fam">${n}</span><h3>${m.ind}</h3>${bar("src", "Codes de MIMIC", m.src)}${bar("std", "Entrepôt OMOP", m.std)}<p class="petit">${EXPL_MIMIC[f](m)}</p></article>`; }).join("")}</div></section>`;
+  document.querySelectorAll("#rs-axes .rs-g .rs-c").forEach(c => { const l = [...c.querySelectorAll(".rs-l")]; let n = 1;
     const voir = () => l.forEach((x, i) => x.classList.toggle("cache", i >= n));
     voir(); c.querySelector(".rs-cas").onclick = () => { n = n >= l.length ? 1 : n + 1; voir(); }; });
 }
