@@ -2569,7 +2569,7 @@ button.rc2-b { cursor: pointer; }
 .rs-v { text-align: right; white-space: nowrap; } .rs-v b { font: 700 22px "Source Sans 3", system-ui, sans-serif; } .rs-v b small { font-size: 14px; color: var(--gris); font-weight: 600; }
 .rs-v em { display: block; font-style: normal; font-weight: 800; font-size: 14px; color: var(--c); }
 .rs-b { grid-column: 1 / -1; height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--c) 14%, white); overflow: hidden; } .rs-b i { display: block; height: 100%; background: var(--c); border-radius: 4px; }
-.rs-cas::after { content: "Cliquer pour dérouler l'indicateur suivant ▾"; font-size: 12.5px; color: var(--gris); text-align: center; }
+.rs-cas::after { content: none; }
 .rs-std summary { cursor: pointer; font-weight: 700; font-size: 14px; color: color-mix(in srgb, var(--c) 75%, black); }
 .rs-std p { margin: 6px 0 0; font-size: 14px; } .rs-std .petit { color: var(--gris); }
 .rs-go { font-size: 13.5px; font-weight: 700; color: color-mix(in srgb, var(--c) 75%, black); text-decoration: none; }
@@ -2587,3 +2587,8 @@ button.rc2-b { cursor: pointer; }
 
 .rs-gain { display: flex; align-items: baseline; gap: 10px; background: color-mix(in srgb, var(--c) 10%, white); border-radius: 12px; padding: 8px 12px; }
 .rs-gain b { font: 800 30px/1 "Source Sans 3", system-ui, sans-serif; color: var(--c); } .rs-gain span { font-weight: 700; font-size: 14px; line-height: 1.25; }
+
+#rs-axes { margin-top: 18px; }
+#rs-axes .rs-g .rs-c { cursor: pointer; transition: transform .15s, box-shadow .15s; }
+#rs-axes .rs-g .rs-c:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,42,68,.14); }
+#rs-axes .rs-l.cache { display: grid !important; }

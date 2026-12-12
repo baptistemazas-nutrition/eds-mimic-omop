@@ -805,6 +805,8 @@ function indicateurs(v, st, p, r) {
   $("#indicateurs").className = `vol-${volet}${ouverte ? " ouverte" : ""}`;
   arbre();
   $("#ind-invite").hidden = ouverte;
+  $("#rs-axes").hidden = ouverte;
+  if (!ouverte) resultats();
   $("#ind-branche").hidden = !ouverte;
   if (ouverte) {
     document.querySelectorAll("#indicateurs .volet").forEach(el => el.hidden = el.id !== `v-${volet}`);
@@ -1201,9 +1203,7 @@ function resultats() {
           depistage: [`−${m.src[0] - m.std[0]}`, "diabétiques connus pris pour des diabètes méconnus", "le diabète codé en CIM-9 est enfin vu"],
           diabete: [`+${m.std[1] - m.src[1]}`, "séjours de diabétiques retrouvés", "codés en CIM-9 ; l'indicateur paraissait meilleur qu'il n'est"] }[f];
         return `<article class="rs-c" style="--c:var(--${c})"><span class="rs-fam">${n}</span><h3>${m.ind}</h3><div class="rs-gain"><b>${G[0]}</b><span>${G[1]}</span></div>${bar("src", "Codes de MIMIC", m.src)}${bar("std", "Entrepôt OMOP", m.std)}<p class="petit">Pourquoi&nbsp;: ${G[2]}.</p></article>`; }).join("")}</div></section>`;
-  document.querySelectorAll("#rs-axes .rs-g .rs-c").forEach(c => { const l = [...c.querySelectorAll(".rs-l")]; let n = 1;
-    const voir = () => l.forEach((x, i) => x.classList.toggle("cache", i >= n));
-    voir(); c.querySelector(".rs-cas").onclick = () => { n = n >= l.length ? 1 : n + 1; voir(); }; });
+  document.querySelectorAll("#rs-axes .rs-g .rs-c").forEach(c => c.onclick = e => { if (!e.target.closest("a")) location.hash = c.querySelector(".rs-go").getAttribute("href"); });
 }
 
 function conclusion() {
@@ -1894,13 +1894,13 @@ const GROUPES_TERMES = [
     () => `${D.alignes.filter(a => a[0] === "service").length} services, ${fr.format(D.volumetrie.find(v => v[1] === "services")[2])} passages`, "le service est le lieu où l'on agit", "chaque indicateur, par service&nbsp;; l'origine&nbsp;: aucune requête"]];
 const STATUT_COURT = { valide: "aligné à la main", repris_ohdsi: "repris d'OHDSI", regroupement_local: "regroupé localement", non_aligne: "sans concept", ecarte: "écarté" };
 
-const PAGES = { accueil, resultats, indicateurs, explorer, services, carte, conclusion, apropos };
+const PAGES = { accueil, indicateurs, explorer, services, carte, conclusion, apropos };
 const ALIAS = { demarche: "carte", glycemie: "indicateurs", diabete: "indicateurs", revoir: "indicateurs", audit: "indicateurs", dossier: "indicateurs" };
 const ETAPES = [["accueil", null, "Baptiste · Accueil : le diabète à l'hôpital"], ["carte", null, "Baptiste · L'entrepôt, des sources au site"],
   ["carte/1", null, "Baptiste · Les sources"], ["carte/2", "e2-s1", "Alan · OMOP CDM 5.4 plutôt que FHIR"], ["carte/2", "e2-s2", "Alan · Profiler la source avec WhiteRabbit"],
   ["carte/2", "e2-s3", "Alan · Les règles avec Rabbit-in-a-Hat"], ["carte/2", "e2-s4", "Alan · Standardiser et aligner"],
   ["carte/moteur", null, "Ella · Le moteur : construire.R, DuckDB et 16 fichiers SQL"], ["carte/3", null, "Ella · La couche diabète"], ["carte/4", null, "Ella · La qualité"],
-  ["resultats", null, "Baptiste · Les indicateurs de suivi"], ["resultats", "rs-stdz", "Baptiste · Ce que change la standardisation"],
+  ["indicateurs", "rs-axe1", "Baptiste · Les indicateurs de suivi"], ["indicateurs", "rs-stdz", "Baptiste · Ce que change la standardisation"],
   ["explorer/recherche", null, "Baptiste · L'explorateur"], ["conclusion", null, "Baptiste · Conclusion"]];
 let etape = 0, ancreAttente = null, debutPresentation = 0, chrono, pageAvant = null;
 const presente = () => document.body.classList.contains("projection");
@@ -1930,7 +1930,7 @@ function tic() {
 }
 
 function router() {
-  const [chemin, cible] = location.hash.slice(1).split("@");
+  const [chemin, cible] = location.hash.slice(1).replace(/^resultats/, "indicateurs").split("@");
   if (cible) ancreAttente = decodeURIComponent(cible);
   const [brut = "accueil", ...args] = chemin.split("/").filter(Boolean), page = ALIAS[brut] ?? brut;
   const nom = PAGES[page] ? page : "accueil";

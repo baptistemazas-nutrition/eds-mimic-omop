@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261212-v27">
+<link rel="stylesheet" href="style.css?v=20261212-v28">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317305c'/%3E%3Cpath d='M20 8.5 30 14.25V25.75L20 31.5 10 25.75V14.25Z' fill='none' stroke='%238cc8ef' stroke-width='2'/%3E%3Cg fill='%23e3f0fa'%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='30' cy='14.25' r='3'/%3E%3Ccircle cx='30' cy='25.75' r='3'/%3E%3Ccircle cx='20' cy='31.5' r='3'/%3E%3Ccircle cx='10' cy='25.75' r='3'/%3E%3Ccircle cx='10' cy='14.25' r='3'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.5' fill='%23ff7a45'/%3E%3C/svg%3E">
 <script src="lib/vega.min.js"></script>
 <script src="lib/vega-lite.min.js"></script>
@@ -31,7 +31,6 @@
     <nav aria-label="Pages">
       <a href="#accueil">Accueil</a>
       <a href="#carte">Entrepôt</a>
-      <a href="#resultats">Résultats</a>
       <a href="#indicateurs">Indicateurs de suivi</a>
       <a href="#explorer">Explorer</a>
     </nav>
@@ -78,14 +77,6 @@
   </div>
 </section>
 
-<section id="resultats" hidden>
-  <div class="entete">
-    <span class="surtitre">Indicateurs de suivi · l'essentiel</span>
-    <h1>Treize indicateurs, nos principaux résultats</h1>
-    <p class="chapeau">Deux axes, quatre familles. Cliquez sur une famille pour dérouler ses indicateurs, un à un&nbsp;; effectifs n&nbsp;/&nbsp;N, ceux de 1 à 4 masqués.</p>
-  </div>
-  <div id="rs-axes"></div>
-</section>
 
 <section id="indicateurs" hidden>
   <div class="entete ind-entete">
@@ -95,7 +86,8 @@
   </div>
 
   <nav class="arbre" id="ind-tete" aria-label="Familles d'indicateurs"></nav>
-  <p class="ind-invite" id="ind-invite" hidden>Cliquez sur une famille pour ouvrir ses indicateurs.</p>
+  <p class="ind-invite" id="ind-invite" hidden>Nos principaux résultats, en deux axes&nbsp;: effectifs n&nbsp;/&nbsp;N, ceux de 1 à 4 masqués. Cliquez sur une famille pour le détail, par service et par patient.</p>
+  <div id="rs-axes"></div>
 
   <div class="branche" id="ind-branche" hidden>
     <header class="fam-tete" id="ind-fam"></header>
@@ -327,7 +319,7 @@
   <button id="s-suiv" aria-label="Étape suivante">→</button>
   <i class="s-prog"><em id="s-prog"></em></i>
 </div>
-<script src="donnees.js?v=20261212-v27"></script>
-<script src="app.js?v=20261212-v27"></script>
+<script src="donnees.js?v=20261212-v28"></script>
+<script src="app.js?v=20261212-v28"></script>
 </body>
 </html>
