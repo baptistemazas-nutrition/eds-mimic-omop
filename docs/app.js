@@ -1182,7 +1182,11 @@ function resultats() {
   const ligne = (x, g, k, sous) => { const a = x.num(g), b = x.den(g), w = b && !(petit(a) && a) ? 100 * a / b : 0;
     return `<li class="rs-l${x.cle ? " cle" : ""}${sous ? " sous" : ""}" style="--i:${k}"><span class="rs-q">${sous ?? x.lib}<small>${sous ? "" : `parmi les ${x.sur}`}</small></span>
       <span class="rs-v"><b>${nN(a, b)}</b><em>${pcN(a, b)}</em></span><span class="rs-b"><i style="width:${w.toFixed(1)}%"></i></span></li>`; };
-  const carte = f => { const [nom, , c, , q] = VOLETS[f], I = INDICATEURS[f];
+  const DER = Object.values(S.filter(estDiabetique).reduce((m, x) => { if (!m[x.patient] || x.rang > m[x.patient].rang) m[x.patient] = x; return m; }, {}));
+  const PAT = [{ lib: "Au-dessus de la cible", sur: "patients avec une HbA1c dans l'année", num: () => DER.filter(x => x.a1c != null && x.a1c > cibleA1c(x)).length, den: () => DER.filter(x => x.a1c != null).length },
+    { lib: "Complication codée", sur: "patients diabétiques", num: () => DER.filter(x => (x.complications || []).length || x.cv || x.ic || x.mrc).length, den: () => DER.length },
+    { lib: "Statine si LDL ≥ 0,70 g/L", sur: "patients au LDL ≥ 0,70 g/L", num: () => DER.filter(x => ldlHaut(x) && aClasse(x, "statine")).length, den: () => DER.filter(ldlHaut).length }];
+  const carte = f => { const [nom, , c, , q] = VOLETS[f], I = f === "diabete" ? [INDICATEURS.diabete[0], ...PAT] : INDICATEURS[f];
     const L = I.map((x, k) => ligne(x, S, k) + (f === "hyper" && k === 1 ? ligne(x, S.filter(estDiabetique), k, "avec un diabète documenté") + ligne(x, S.filter(s => !estDiabetique(s)), k, "sans diabète connu") : "")).join("");
     const m = CODES_MIMIC(nom === "Suivi" ? "Suivi du diabète" : nom);
     return `<article class="rs-c" style="--c:var(--${c})"><header><span class="rs-fam">${nom}</span><h3>${q}</h3></header><ol class="rs-cas">${L}</ol>
