@@ -1181,27 +1181,37 @@ const defiler = (id, comportement = "smooth") => document.getElementById(id)?.sc
 const nN = (a, b) => !b ? "—" : `${petit(a) && a ? `&lt;&nbsp;${SEUIL}` : fr.format(a)}<small>&nbsp;/&nbsp;${fr.format(b)}</small>`;
 const pcN = (a, b) => !b || (petit(a) && a) ? "" : `${Math.round(100 * a / b)}&nbsp;%`;
 function resultats() {
-  const ligne = (x, g, k, sous) => { const a = x.num(g), b = x.den(g), w = b && !(petit(a) && a) ? 100 * a / b : 0;
-    return `<li class="rs-l${x.cle ? " cle" : ""}${sous ? " sous" : ""}" style="--i:${k}"><span class="rs-q">${sous ?? x.lib}<small>${sous ? "" : `parmi les ${x.sur}`}</small></span>
-      <span class="rs-v"><b>${nN(a, b)}</b><em>${pcN(a, b)}</em></span><span class="rs-b"><i style="width:${w.toFixed(1)}%"></i></span></li>`; };
   const DER = Object.values(S.filter(estDiabetique).reduce((m, x) => { if (!m[x.patient] || x.rang > m[x.patient].rang) m[x.patient] = x; return m; }, {}));
-  const PAT = [{ lib: "Au-dessus de la cible", sur: "patients avec une HbA1c dans l'année", num: () => DER.filter(x => x.a1c != null && x.a1c > cibleA1c(x)).length, den: () => DER.filter(x => x.a1c != null).length },
-    { lib: "Complication codée", sur: "patients diabétiques", num: () => DER.filter(x => (x.complications || []).length || x.cv || x.ic || x.mrc).length, den: () => DER.length },
-    { lib: "Statine si LDL ≥ 0,70 g/L", sur: "patients au LDL ≥ 0,70 g/L", num: () => DER.filter(x => ldlHaut(x) && aClasse(x, "statine")).length, den: () => DER.filter(ldlHaut).length }];
+  const compl = DER.filter(x => (x.complications || []).length || x.cv || x.ic || x.mrc).length, ldl = DER.filter(ldlHaut), stat = ldl.filter(x => aClasse(x, "statine")).length;
+  const masque = a => petit(a) && a, ent = n => fr.format(n);
+  const enMots = (a, b) => masque(a) ? `moins de ${SEUIL} sur ${ent(b)}` : `${ent(a)} sur ${ent(b)}`;
+  const tuile = (a, b, lib, sous = "", cle = false) => `<div class="tb-t${cle ? " cle" : ""}"><div class="tb-t-v"><b>${masque(a) ? `&lt;&nbsp;${SEUIL}` : `${Math.round(100 * a / b)}&nbsp;%`}</b><small>${masque(a) ? `sur ${ent(b)}` : `${ent(a)}&nbsp;/&nbsp;${ent(b)}`}</small></div><p>${lib}${sous ? `<span>${sous}</span>` : ""}</p></div>`;
+  const [P, H, R, C] = INDICATEURS.hypo, [G, I6] = INDICATEURS.hyper, [D0, D1] = INDICATEURS.depistage, [A1] = INDICATEURS.diabete;
+  const sansD = S.filter(s => !estDiabetique(s)), avecD = S.filter(estDiabetique);
+  const TUILES = {
+    hypo: tuile(P.den(S) - P.num(S), P.den(S), "des séjours sous insuline <b>sans protocole de resucrage</b>", "", true)
+      + tuile(H.num(S), H.den(S), "des séjours ont une <b>hypoglycémie de niveau 2</b>", `dont ${enMots(R.num(S), R.den(S))} resucrées, et ${enMots(C.num(S), C.den(S)).replace(/ sur \d+$/, "")} recontrôlées, dans l'heure`),
+    hyper: tuile(G.num(S), G.den(S), "des séjours ont une <b>hyperglycémie majeure</b> (≥&nbsp;2,5&nbsp;g/L)")
+      + tuile(I6.den(S) - I6.num(S), I6.den(S), "d'entre eux <b>sans insuline rapide dans les 6&nbsp;h</b>", `traités&nbsp;: ${pct(I6.num(avecD), I6.den(avecD))} si diabète documenté, ${enMots(I6.num(sansD), I6.den(sansD))} sans diabète connu`, true),
+    depistage: tuile(D0.num(S), D0.den(S), "des séjours sans diabète documenté remplissent un <b>critère de diabète</b>")
+      + tuile(D1.num(S), D1.den(S), "d'entre eux restent <b>sans traitement</b>", "", true),
+    diabete: tuile(A1.num(S), A1.den(S), "des séjours de diabétiques ont une <b>HbA1c récente</b>", "", true)
+      + tuile(compl, DER.length, "des patients diabétiques ont une <b>complication codée</b>")
+      + tuile(stat, ldl.length, "des patients au LDL ≥&nbsp;0,70&nbsp;g/L ont une <b>statine</b>") };
   const NOM = { hypo: "Hypoglycémie", hyper: "Hyperglycémie", depistage: "Dépistage", diabete: "Suivi du diabète" };
-  const bar = (k, t, [x, y]) => `<div class="rs-cb ${k}"><span>${t}</span><i><b style="width:${(100 * x / y).toFixed(1)}%"></b></i><strong>${nN(x, y)} <em>${pcN(x, y)}</em></strong></div>`;
-  const carte = f => { const [, , c, , q] = VOLETS[f], I = f === "diabete" ? [INDICATEURS.diabete[0], ...PAT] : INDICATEURS[f], m = CODES_MIMIC(NOM[f]);
-    const L = I.map((x, k) => ligne(x, S, k) + (f === "hyper" && k === 1 ? ligne(x, S.filter(estDiabetique), k, "avec un diabète documenté") + ligne(x, S.filter(s => !estDiabetique(s)), k, "sans diabète connu") : "")).join("");
-    const G = { hypo: [`+${m.std[0] - m.src[0]}`, "séjours avec hypoglycémie retrouvés", "Une prise de sang sans numéro de séjour est rattachée au séjour par son heure."],
-      hyper: [`−${m.src[0] - m.std[0]}`, "séjours comptés à tort comme traités", "« Insulin » mêlait la basale et l'insuline de l'hyperkaliémie."],
-      depistage: [`−${m.src[0] - m.std[0]}`, "diabétiques connus pris pour des diabètes méconnus", "Le diabète codé en CIM-9 est enfin reconnu."],
-      diabete: [`+${m.std[1] - m.src[1]}`, "séjours de diabétiques retrouvés", "Codés en CIM-9 : sans eux, l'indicateur paraît meilleur qu'il n'est."] }[f];
-    return `<article class="rs-c tb-c" style="--c:var(--${c})"><header><span class="rs-fam">${NOM[f]}</span><h3>${q}</h3></header><ol class="rs-cas">${L}</ol>
-      <div class="tb-omop"><span class="tb-omop-t">Et sans OMOP&nbsp;? ${m.ind}</span><div class="rs-gain"><b>${G[0]}</b><span>${G[1]}</span></div>${bar("src", "Codes de MIMIC", m.src)}${bar("std", "Entrepôt OMOP", m.std)}<p class="petit">${G[2]}</p></div>
+  const omop = f => { const m = CODES_MIMIC(NOM[f]);
+    const [g, t, p, src] = { hypo: [`+${m.std[0] - m.src[0]}`, "séjours avec hypoglycémie retrouvés", "Une prise de sang sans numéro de séjour est rattachée au séjour par son heure.", "Codes de MIMIC"],
+      hyper: [`−${m.src[0] - m.std[0]}`, "séjours comptés à tort comme traités", "« Insulin » mêlait la basale et l'insuline de l'hyperkaliémie.", "Codes de MIMIC"],
+      depistage: [`−${m.src[0] - m.std[0]}`, "diabétiques connus pris pour des diabètes méconnus", "OMOP réunit la CIM-9 et la CIM-10&nbsp;: le diabète codé en CIM-9 est reconnu.", "CIM-10 seule"],
+      diabete: [`+${m.std[1] - m.src[1]}`, "séjours de diabétiques retrouvés, codés en CIM-9", "En CIM-10 seule, l'indicateur paraît meilleur qu'il n'est.", "CIM-10 seule"] }[f];
+    const l = (lib, [a, b]) => `<span>${lib}</span><b>${ent(a)}&nbsp;/&nbsp;${ent(b)}</b><em>${pcN(a, b)}</em>`;
+    return `<div class="tb-o"><span class="tb-o-t">Et sans OMOP&nbsp;?</span><div class="tb-o-g"><b>${g}</b><span>${t}</span></div><div class="tb-o-c">${l(src, m.src)}${l("Entrepôt OMOP", m.std)}</div><p class="tb-o-p">${p}</p></div>`; };
+  const carte = f => { const [, , c, , q] = VOLETS[f];
+    return `<article class="tb-c" style="--c:var(--${c})"><header><span class="rs-fam">${NOM[f]}</span><h3>${q}</h3></header><div class="tb-ts">${TUILES[f]}</div>${omop(f)}
       <a class="rs-go" href="#indicateurs/${f}@ind-branche">Le détail, par service et par patient →</a></article>`; };
   $("#rs-axes").innerHTML = `<div class="tb" id="rs-axe1"><div class="tb-axes"><span><b>Axe 1</b>La glycémie pendant le séjour</span><span><b>Axe 2</b>Le diabète, au-delà du séjour</span></div>
     <div class="tb-g" id="rs-stdz">${["hypo", "hyper", "depistage", "diabete"].map(carte).join("")}</div>
-    <p class="tb-note">Effectifs n&nbsp;/&nbsp;N, ceux de 1 à 4 masqués · chaque carte compare le même indicateur sur les codes de MIMIC et sur l'entrepôt OMOP · cliquez sur une famille pour le détail.</p></div>`;
+    <p class="tb-note">Effectifs n&nbsp;/&nbsp;N, ceux de 1 à 4 masqués · cliquez sur une famille pour le détail.</p></div>`;
   document.querySelectorAll("#rs-axes .tb-c").forEach(c => c.onclick = e => { if (!e.target.closest("a")) location.hash = c.querySelector(".rs-go").getAttribute("href"); });
 }
 
@@ -1935,7 +1945,7 @@ function router() {
   const nom = PAGES[page] ? page : "accueil";
   document.querySelectorAll("main > section").forEach(s => s.hidden = s.id !== nom);
   document.querySelectorAll(".barre nav a").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === `#${nom}`));
-  if (args.length || !rendues.has(nom) || nom === "carte") { PAGES[nom](...args.map(decodeURIComponent)); rendues.add(nom); }
+  if (args.length || !rendues.has(nom) || nom === "carte" || nom === "indicateurs") { PAGES[nom](...args.map(decodeURIComponent)); rendues.add(nom); }
   if (!ancreAttente && (!args.length || nom !== pageAvant)) scrollTo(0, 0);
   pageAvant = nom;
   if (ancreAttente) { const a = ancreAttente; ancreAttente = null; setTimeout(() => defiler(a, "auto"), 60); setTimeout(() => defiler(a, "auto"), 700); }
