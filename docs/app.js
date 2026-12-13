@@ -1188,22 +1188,21 @@ function resultats() {
   const PAT = [{ lib: "Au-dessus de la cible", sur: "patients avec une HbA1c dans l'année", num: () => DER.filter(x => x.a1c != null && x.a1c > cibleA1c(x)).length, den: () => DER.filter(x => x.a1c != null).length },
     { lib: "Complication codée", sur: "patients diabétiques", num: () => DER.filter(x => (x.complications || []).length || x.cv || x.ic || x.mrc).length, den: () => DER.length },
     { lib: "Statine si LDL ≥ 0,70 g/L", sur: "patients au LDL ≥ 0,70 g/L", num: () => DER.filter(x => ldlHaut(x) && aClasse(x, "statine")).length, den: () => DER.filter(ldlHaut).length }];
-  const carte = f => { const [nom, , c, , q] = VOLETS[f], I = f === "diabete" ? [INDICATEURS.diabete[0], ...PAT] : INDICATEURS[f];
+  const NOM = { hypo: "Hypoglycémie", hyper: "Hyperglycémie", depistage: "Dépistage", diabete: "Suivi du diabète" };
+  const bar = (k, t, [x, y]) => `<div class="rs-cb ${k}"><span>${t}</span><i><b style="width:${(100 * x / y).toFixed(1)}%"></b></i><strong>${nN(x, y)} <em>${pcN(x, y)}</em></strong></div>`;
+  const carte = f => { const [, , c, , q] = VOLETS[f], I = f === "diabete" ? [INDICATEURS.diabete[0], ...PAT] : INDICATEURS[f], m = CODES_MIMIC(NOM[f]);
     const L = I.map((x, k) => ligne(x, S, k) + (f === "hyper" && k === 1 ? ligne(x, S.filter(estDiabetique), k, "avec un diabète documenté") + ligne(x, S.filter(s => !estDiabetique(s)), k, "sans diabète connu") : "")).join("");
-    const m = CODES_MIMIC(nom === "Suivi" ? "Suivi du diabète" : nom);
-    return `<article class="rs-c" style="--c:var(--${c})"><header><span class="rs-fam">${nom}</span><h3>${q}</h3></header><ol class="rs-cas">${L}</ol>
-            <a class="rs-go" href="#indicateurs/${f}">Le détail, par service et par patient →</a></article>`; };
-  $("#rs-axes").innerHTML = [["Axe 1", "La glycémie pendant le séjour", ["hypo", "hyper"]], ["Axe 2", "Le diabète, au-delà du séjour", ["depistage", "diabete"]]]
-    .map(([a, t, F], k) => `<section class="rs-axe" id="rs-axe${k + 1}"><h2><span>${a}</span>${t}</h2><div class="rs-g">${F.map(carte).join("")}</div></section>`).join("")
-    + `<section class="rs-axe rs-stdz" id="rs-stdz"><h2><span>Et sans OMOP&nbsp;?</span>Codes de MIMIC ou concepts standard</h2><p class="chapeau">Un indicateur par famille, calculé deux fois. Sur les codes sources, chacun change, sans aucun message d'erreur.</p>
-      <div class="rs-cmp">${[["hypo", "Hypoglycémie"], ["hyper", "Hyperglycémie"], ["depistage", "Dépistage"], ["diabete", "Suivi du diabète"]].map(([f, n]) => { const m = CODES_MIMIC(n), c = VOLETS[f][2];
-        const bar = (k, t, [x, y]) => `<div class="rs-cb ${k}"><span>${t}</span><i><b style="width:${(100 * x / y).toFixed(1)}%"></b></i><strong>${nN(x, y)} <em>${pcN(x, y)}</em></strong></div>`;
-        const G = { hypo: [`+${m.std[0] - m.src[0]}`, "séjours avec hypoglycémie retrouvés", "les analyses sans séjour sont rattachées par l'heure"],
-          hyper: [`−${m.src[0] - m.std[0]}`, "séjours comptés à tort comme traités", "« insulin » mêlait la basale et l'insuline de l'hyperkaliémie"],
-          depistage: [`−${m.src[0] - m.std[0]}`, "diabétiques connus pris pour des diabètes méconnus", "le diabète codé en CIM-9 est enfin vu"],
-          diabete: [`+${m.std[1] - m.src[1]}`, "séjours de diabétiques retrouvés", "codés en CIM-9 ; l'indicateur paraissait meilleur qu'il n'est"] }[f];
-        return `<article class="rs-c" style="--c:var(--${c})"><span class="rs-fam">${n}</span><h3>${m.ind}</h3><div class="rs-gain"><b>${G[0]}</b><span>${G[1]}</span></div>${bar("src", "Codes de MIMIC", m.src)}${bar("std", "Entrepôt OMOP", m.std)}<p class="petit">Pourquoi&nbsp;: ${G[2]}.</p></article>`; }).join("")}</div></section>`;
-  document.querySelectorAll("#rs-axes .rs-g .rs-c").forEach(c => c.onclick = e => { if (!e.target.closest("a")) location.hash = c.querySelector(".rs-go").getAttribute("href"); });
+    const G = { hypo: [`+${m.std[0] - m.src[0]}`, "séjours avec hypoglycémie retrouvés", "Une prise de sang sans numéro de séjour est rattachée au séjour par son heure."],
+      hyper: [`−${m.src[0] - m.std[0]}`, "séjours comptés à tort comme traités", "« Insulin » mêlait la basale et l'insuline de l'hyperkaliémie."],
+      depistage: [`−${m.src[0] - m.std[0]}`, "diabétiques connus pris pour des diabètes méconnus", "Le diabète codé en CIM-9 est enfin reconnu."],
+      diabete: [`+${m.std[1] - m.src[1]}`, "séjours de diabétiques retrouvés", "Codés en CIM-9 : sans eux, l'indicateur paraît meilleur qu'il n'est."] }[f];
+    return `<article class="rs-c tb-c" style="--c:var(--${c})"><header><span class="rs-fam">${NOM[f]}</span><h3>${q}</h3></header><ol class="rs-cas">${L}</ol>
+      <div class="tb-omop"><span class="tb-omop-t">Et sans OMOP&nbsp;? ${m.ind}</span><div class="rs-gain"><b>${G[0]}</b><span>${G[1]}</span></div>${bar("src", "Codes de MIMIC", m.src)}${bar("std", "Entrepôt OMOP", m.std)}<p class="petit">${G[2]}</p></div>
+      <a class="rs-go" href="#indicateurs/${f}@ind-branche">Le détail, par service et par patient →</a></article>`; };
+  $("#rs-axes").innerHTML = `<div class="tb" id="rs-axe1"><div class="tb-axes"><span><b>Axe 1</b>La glycémie pendant le séjour</span><span><b>Axe 2</b>Le diabète, au-delà du séjour</span></div>
+    <div class="tb-g" id="rs-stdz">${["hypo", "hyper", "depistage", "diabete"].map(carte).join("")}</div>
+    <p class="tb-note">Effectifs n&nbsp;/&nbsp;N, ceux de 1 à 4 masqués · chaque carte compare le même indicateur sur les codes de MIMIC et sur l'entrepôt OMOP · cliquez sur une famille pour le détail.</p></div>`;
+  document.querySelectorAll("#rs-axes .tb-c").forEach(c => c.onclick = e => { if (!e.target.closest("a")) location.hash = c.querySelector(".rs-go").getAttribute("href"); });
 }
 
 function conclusion() {
@@ -1900,7 +1899,7 @@ const ETAPES = [["accueil", null, "Baptiste · Accueil : le diabète à l'hôpit
   ["carte/1", null, "Baptiste · Les sources"], ["carte/2", "e2-s1", "Alan · OMOP CDM 5.4 plutôt que FHIR"], ["carte/2", "e2-s2", "Alan · Profiler la source avec WhiteRabbit"],
   ["carte/2", "e2-s3", "Alan · Les règles avec Rabbit-in-a-Hat"], ["carte/2", "e2-s4", "Alan · Standardiser et aligner"],
   ["carte/moteur", null, "Ella · Le moteur : construire.R, DuckDB et 16 fichiers SQL"], ["carte/3", null, "Ella · La couche diabète"], ["carte/4", null, "Ella · La qualité"],
-  ["indicateurs", "rs-axe1", "Baptiste · Les indicateurs de suivi"], ["indicateurs", "rs-stdz", "Baptiste · Ce que change la standardisation"],
+  ["indicateurs", null, "Baptiste · Les indicateurs de suivi, avec et sans OMOP"],
   ["explorer/recherche", null, "Baptiste · L'explorateur"], ["conclusion", null, "Baptiste · Conclusion"]];
 let etape = 0, ancreAttente = null, debutPresentation = 0, chrono, pageAvant = null;
 const presente = () => document.body.classList.contains("projection");
