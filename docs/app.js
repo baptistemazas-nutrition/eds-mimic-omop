@@ -1182,22 +1182,23 @@ const nN = (a, b) => !b ? "—" : `${petit(a) && a ? `&lt;&nbsp;${SEUIL}` : fr.f
 const pcN = (a, b) => !b || (petit(a) && a) ? "" : `${Math.round(100 * a / b)}&nbsp;%`;
 function resultats() {
   const DER = Object.values(S.filter(estDiabetique).reduce((m, x) => { if (!m[x.patient] || x.rang > m[x.patient].rang) m[x.patient] = x; return m; }, {}));
-  const compl = DER.filter(x => (x.complications || []).length || x.cv || x.ic || x.mrc).length, ldl = DER.filter(ldlHaut), stat = ldl.filter(x => aClasse(x, "statine")).length;
+  const compl = DER.filter(x => (x.complications || []).length || x.cv || x.ic || x.mrc).length;
   const masque = a => petit(a) && a, ent = n => fr.format(n);
   const enMots = (a, b) => masque(a) ? `moins de ${SEUIL} sur ${ent(b)}` : `${ent(a)} sur ${ent(b)}`;
-  const tuile = (a, b, lib, sous = "", cle = false) => `<div class="tb-t${cle ? " cle" : ""}"><div class="tb-t-v"><b>${masque(a) ? `&lt;&nbsp;${SEUIL}` : `${Math.round(100 * a / b)}&nbsp;%`}</b><small>${masque(a) ? `sur ${ent(b)}` : `${ent(a)}&nbsp;/&nbsp;${ent(b)}`}</small></div><p>${lib}${sous ? `<span>${sous}</span>` : ""}</p></div>`;
+  const tuile = (a, b, lib, sous = "", cle = false, fort = false) => `<div class="tb-t${cle ? " cle" : ""}"><div class="tb-t-v"><b>${masque(a) ? `&lt;&nbsp;${SEUIL}` : `${Math.round(100 * a / b)}&nbsp;%`}</b><small>${masque(a) ? `sur ${ent(b)}` : `${ent(a)}&nbsp;/&nbsp;${ent(b)}`}</small></div><p>${lib}${sous ? `<span${fort ? ' class="f"' : ""}>${sous}</span>` : ""}</p></div>`;
+  const nSur = (a, b) => masque(a) ? `&lt;&nbsp;${SEUIL}&nbsp;/&nbsp;${ent(b)}` : `${ent(a)}&nbsp;/&nbsp;${ent(b)}`;
   const [P, H, R, C] = INDICATEURS.hypo, [G, I6] = INDICATEURS.hyper, [D0, D1] = INDICATEURS.depistage, [A1] = INDICATEURS.diabete;
   const sansD = S.filter(s => !estDiabetique(s)), avecD = S.filter(estDiabetique);
   const TUILES = {
     hypo: tuile(P.den(S) - P.num(S), P.den(S), "des séjours sous insuline <b>sans protocole de resucrage</b>", "", true)
-      + tuile(H.num(S), H.den(S), "des séjours ont une <b>hypoglycémie de niveau 2</b>", `dont ${enMots(R.num(S), R.den(S))} resucrées, et ${enMots(C.num(S), C.den(S)).replace(/ sur \d+$/, "")} recontrôlées, dans l'heure`),
+      + tuile(H.num(S), H.den(S), "des séjours ont une <b>hypoglycémie &lt;&nbsp;0,54&nbsp;g/L</b>", masque(R.num(S)) && masque(C.num(S)) ? `dont ${nSur(R.num(S), R.den(S))} resucrées et recontrôlées dans l'heure` : `resucrées dans l'heure&nbsp;: ${nSur(R.num(S), R.den(S))}&nbsp;; recontrôlées&nbsp;: ${nSur(C.num(S), C.den(S))}`, false, true),
     hyper: tuile(G.num(S), G.den(S), "des séjours ont une <b>hyperglycémie majeure</b> (≥&nbsp;2,5&nbsp;g/L)")
-      + tuile(I6.den(S) - I6.num(S), I6.den(S), "d'entre eux <b>sans insuline rapide dans les 6&nbsp;h</b>", `traités&nbsp;: ${pct(I6.num(avecD), I6.den(avecD))} si diabète documenté, ${enMots(I6.num(sansD), I6.den(sansD))} sans diabète connu`, true),
-    depistage: tuile(D0.num(S), D0.den(S), "des séjours sans diabète documenté remplissent un <b>critère de diabète</b>")
+      + tuile(I6.den(S) - I6.num(S), I6.den(S), "d'entre eux <b>sans insuline rapide dans les 6&nbsp;h</b>", `inégal selon le diabète&nbsp;: traités à ${pct(I6.num(avecD), I6.den(avecD)).replace(' ', '&nbsp;')} si connu, ${nSur(I6.num(sansD), I6.den(sansD))} sinon`, true, true),
+    depistage: tuile(D0.num(S), D0.den(S), "des séjours sans diabète connu remplissent un <b>critère de diabète</b>")
       + tuile(D1.num(S), D1.den(S), "d'entre eux restent <b>sans traitement</b>", "", true),
     diabete: tuile(A1.num(S), A1.den(S), "des séjours de diabétiques ont une <b>HbA1c récente</b>", "", true)
       + tuile(compl, DER.length, "des patients diabétiques ont une <b>complication codée</b>")
-      + tuile(stat, ldl.length, "des patients au LDL ≥&nbsp;0,70&nbsp;g/L ont une <b>statine</b>") };
+      + tuile(DER.filter(x => x.ldl != null).length, DER.length, "des patients diabétiques ont un <b>LDL dosé</b>", "très peu d'informations sur leur risque cardiovasculaire", false, true) };
   const NOM = { hypo: "Hypoglycémie", hyper: "Hyperglycémie", depistage: "Dépistage", diabete: "Suivi du diabète" };
   const omop = f => { const m = CODES_MIMIC(NOM[f]);
     const [g, t, p, src] = { hypo: [`+${m.std[0] - m.src[0]}`, "séjours avec hypoglycémie retrouvés", "Une prise de sang sans numéro de séjour est rattachée au séjour par son heure.", "Codes de MIMIC"],
